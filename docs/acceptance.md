@@ -15,5 +15,5 @@
 | A08 | 三套案例 | VERIFIED | `examples/01-i2c-pullup`、`02-resistor-regression`、`03-interface-pinmap` 均保留 good/bad 原生 `.eprj3` 及规则。 |
 | A09 | 错误处理 | IN_PROGRESS | CLI envelope、缺页/歧义、陈旧计划、非法 AI schema 有阻断路径；更多 API 超时负向集成仍待扩展。 |
 | A10 | 原生检查 | VERIFIED | 原生 DRC 真实运行并记录结构化结果：0 fatal/error、13 warnings；warnings 未被静默当作全通过。 |
-| A11 | 开源交付 | IN_PROGRESS | 公开 GitHub 仓库、中文 README、许可、验收表和案例已准备；本轮提交推送后改为 VERIFIED。 |
+| A11 | 开源交付 | VERIFIED | 公开 GitHub 仓库、中文 README、MIT 许可、验收表、三套案例和连续 Git 历史已推送。 |
 | A12 | 演示 | VERIFIED | `docs/demo-script.md` 给出真实输入、失败、修复、重开、重验命令及证据路径。 |
