@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "good": {"exit_code": 0, "all_rules": "PASS"},
+  "bad": {"exit_code": 1, "must_fail": ["R1-VALUE", "R1-SDA-PULLUP"], "diff_types": ["COMPONENT_VALUE_CHANGED"]},
+  "repaired": {"exit_code": 0, "all_rules": "PASS", "repair_status": "VERIFIED_FIX"}
+}

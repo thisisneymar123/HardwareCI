@@ -18,15 +18,7 @@ except ImportError:  # pragma: no cover - packaging error is reported clearly
 SUPPORTED_RULES = {"component_value", "pin_connected_to", "passive_between", "nets_distinct", "native_drc"}
 
 
-def load_rules(path: Path) -> dict[str, Any]:
-    if not path.exists():
-        raise RuleConfigError(f"rules file does not exist: {path}")
-    if yaml is None:
-        raise RuleConfigError("PyYAML is required to read YAML rules")
-    try:
-        document = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except yaml.YAMLError as exc:
-        raise RuleConfigError(f"invalid YAML: {exc}") from exc
+def validate_rules_document(document: Any) -> dict[str, Any]:
     if not isinstance(document, dict) or document.get("schema_version") != 1:
         raise RuleConfigError("rules must be a mapping with schema_version: 1")
     rules = document.get("rules")
@@ -42,8 +34,36 @@ def load_rules(path: Path) -> dict[str, Any]:
             raise RuleConfigError(f"rule ids must be unique non-empty strings: {rule_id!r}")
         if rule_type not in SUPPORTED_RULES:
             raise RuleConfigError(f"unsupported rule type for {rule_id}: {rule_type!r}")
+        if rule_type == "component_value":
+            if not isinstance(rule.get("component"), str) or not isinstance(rule.get("value"), dict) or not isinstance(rule["value"].get("unit"), str) or not any(key in rule["value"] for key in ("equals", "min", "max")):
+                raise RuleConfigError(f"{rule_id}: component_value requires component and value.unit")
+        elif rule_type == "pin_connected_to":
+            if not all(isinstance(rule.get(key), str) for key in ("component", "pin", "net")):
+                raise RuleConfigError(f"{rule_id}: pin_connected_to requires component, pin, and net")
+        elif rule_type == "passive_between":
+            value = rule.get("value")
+            if not isinstance(rule.get("nets"), list) or len(rule["nets"]) != 2 or not all(isinstance(item, str) for item in rule["nets"]):
+                raise RuleConfigError(f"{rule_id}: passive_between requires two named nets")
+            if not isinstance(value, dict) or not isinstance(value.get("unit"), str) or not any(key in value for key in ("equals", "min", "max")):
+                raise RuleConfigError(f"{rule_id}: passive_between requires value.unit")
+        elif rule_type == "nets_distinct":
+            anchors = rule.get("anchors")
+            if not isinstance(anchors, list) or len(anchors) != 2 or not all(isinstance(item, dict) and isinstance(item.get("component"), str) and isinstance(item.get("pin"), str) for item in anchors):
+                raise RuleConfigError(f"{rule_id}: nets_distinct requires two component/pin anchors")
         seen.add(rule_id)
     return document
+
+
+def load_rules(path: Path) -> dict[str, Any]:
+    if not path.exists():
+        raise RuleConfigError(f"rules file does not exist: {path}")
+    if yaml is None:
+        raise RuleConfigError("PyYAML is required to read YAML rules")
+    try:
+        document = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as exc:
+        raise RuleConfigError(f"invalid YAML: {exc}") from exc
+    return validate_rules_document(document)
 
 
 def _components(snapshot: dict[str, Any], refdes: str | None = None) -> list[dict[str, Any]]:
@@ -190,6 +210,19 @@ def _check_nets_distinct(rule: dict[str, Any], snapshot: dict[str, Any]) -> dict
     return _base_result(rule, "PASS" if passed else "FAIL", {"net_tokens": observed}, "两个锚点网络不同" if passed else "两个锚点被同一网络合并", affected=affected)
 
 
+def _check_native_drc(rule: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]:
+    evidence = (snapshot.get("evidence") or {}).get("native_drc")
+    if not isinstance(evidence, list) or not evidence:
+        return _base_result(rule, "UNKNOWN", None, "快照没有经验证的原生 DRC 结果")
+    if any(item.get("status") == "ERROR" for item in evidence if isinstance(item, dict)):
+        return _base_result(rule, "UNKNOWN", {"pages": evidence}, "原生 DRC 至少一个图页返回错误")
+    violations = [violation for page in evidence if isinstance(page, dict) for violation in (page.get("violations") or [])]
+    counts = {level: sum(1 for violation in violations if isinstance(violation, dict) and violation.get("type") == level) for level in ("fatalError", "error", "warn")}
+    allow_warnings = bool(rule.get("allow_warnings", False))
+    passed = counts["fatalError"] == 0 and counts["error"] == 0 and (allow_warnings or counts["warn"] == 0)
+    return _base_result(rule, "PASS" if passed else "FAIL", {"pages": len(evidence), "violations": counts}, "原生 DRC 没有阻断性违规" if passed else "原生 DRC 存在违规", affected=[])
+
+
 def _check_one(rule: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]:
     rule_type = rule["type"]
     if rule_type == "component_value":
@@ -200,6 +233,8 @@ def _check_one(rule: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]
         return _check_passive_between(rule, snapshot)
     if rule_type == "nets_distinct":
         return _check_nets_distinct(rule, snapshot)
+    if rule_type == "native_drc":
+        return _check_native_drc(rule, snapshot)
     return _base_result(rule, "UNKNOWN", None, "当前版本尚未接入经验证的原生 ERC/DRC 结果")
 
 

@@ -1,0 +1,17 @@
+schema_version: 1
+rules:
+  - id: R1-VALUE
+    type: component_value
+    severity: error
+    component: R1
+    component_kind: resistor
+    value: {equals: 4700, unit: ohm}
+    source: case-02-manual-expected
+  - id: R1-SDA-PULLUP
+    type: passive_between
+    severity: error
+    component_kind: resistor
+    nets: [3V3, I2C_SDA]
+    min_count: 1
+    value: {min: 2200, max: 10000, unit: ohm}
+    source: case-02-manual-expected

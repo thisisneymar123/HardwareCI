@@ -209,4 +209,6 @@ def snapshot_from_payload(payload: dict[str, Any], project: Path, client_version
             "netlist_type": "JLCEDA",
         },
     }
+    if "native_drc" in payload:
+        snapshot["evidence"]["native_drc"] = payload.get("native_drc")
     return json.loads(json.dumps(snapshot, ensure_ascii=False, sort_keys=True))

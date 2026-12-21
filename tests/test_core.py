@@ -10,7 +10,7 @@ from pathlib import Path
 from hardwareci.diff.engine import diff_snapshots
 from hardwareci.ir.normalize import parse_value
 from hardwareci.repair.planner import make_plan
-from hardwareci.rules.engine import check_snapshot
+from hardwareci.rules.engine import check_snapshot, validate_rules_document
 
 
 def snapshot(value: str = "4.7k") -> dict:
@@ -80,6 +80,32 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(plan["status"], "DRY_RUN_ONLY")
         self.assertTrue(plan["requires_approval"])
         self.assertEqual(plan["operations"][0]["op"], "set_component_value")
+        self.assertEqual(len(plan["plan_sha256"]), 64)
+
+    def test_diff_matches_copied_projects_by_refdes(self):
+        base = snapshot("4.7k")
+        head = copy.deepcopy(base)
+        for component in head["components"]:
+            component["key"] = component["key"].replace("board-1", "copied-project")
+        for net in head["nets"]:
+            for endpoint in net["endpoints"]:
+                endpoint["component"] = endpoint["component"].replace("board-1", "copied-project")
+        head["components"][0]["value_raw"] = "47k"
+        head["components"][0]["value_si"] = 47000.0
+        result = diff_snapshots(base, head)
+        self.assertEqual([event["type"] for event in result["events"]], ["COMPONENT_VALUE_CHANGED"])
+
+    def test_native_drc_warning_can_be_explicitly_allowed(self):
+        current = snapshot()
+        current["evidence"] = {"native_drc": [{"page_id": "p1", "violations": [{"type": "warn", "rule": "OBJECTOUTSIDESHEET"}]}]}
+        strict = check_snapshot(current, {"schema_version": 1, "rules": [{"id": "DRC", "type": "native_drc"}]})
+        allowed = check_snapshot(current, {"schema_version": 1, "rules": [{"id": "DRC", "type": "native_drc", "allow_warnings": True}]})
+        self.assertEqual(strict["results"][0]["status"], "FAIL")
+        self.assertEqual(allowed["results"][0]["status"], "PASS")
+
+    def test_rules_document_validation_rejects_duplicate_ids(self):
+        with self.assertRaises(Exception):
+            validate_rules_document({"schema_version": 1, "rules": [{"id": "same", "type": "component_value"}, {"id": "same", "type": "component_value"}]})
 
 
 @unittest.skipUnless(os.environ.get("HARDWARECI_EDA_PROJECT"), "set HARDWARECI_EDA_PROJECT for a real EDA smoke test")

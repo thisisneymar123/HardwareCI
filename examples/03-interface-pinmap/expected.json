@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "good": {"exit_code": 0, "all_rules": "PASS"},
+  "bad": {"exit_code": 1, "must_fail": ["J1-SDA-PINMAP"], "must_pass": ["J1-SCL-PINMAP", "I2C-NETS-DISTINCT"], "diff_types": ["NET_RENAMED", "PIN_CONNECTION_CHANGED"]}
+}

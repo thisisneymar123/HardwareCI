@@ -13,7 +13,11 @@ def _component_map(snapshot: dict[str, Any]) -> tuple[dict[str, dict[str, Any]],
     mapping: dict[str, dict[str, Any]] = {}
     duplicates: list[str] = []
     for component in snapshot.get("components") or []:
-        key = str(component.get("key") or f"{component.get('refdes')}@{component.get('page_id')}")
+        # Project UUIDs are regenerated when a folder-based .eprj3 is copied
+        # into an isolated repair case.  A refdes plus page is the stable
+        # semantic identity for these comparisons; the original key remains
+        # in the component payload for repair targeting.
+        key = _component_identity(component)
         if key in mapping:
             duplicates.append(key)
         else:
@@ -21,8 +25,24 @@ def _component_map(snapshot: dict[str, Any]) -> tuple[dict[str, dict[str, Any]],
     return mapping, duplicates
 
 
-def _endpoints(net: dict[str, Any]) -> frozenset[tuple[str, str]]:
-    return frozenset((str(e.get("component")), str(e.get("pin"))) for e in net.get("endpoints") or [])
+def _component_identity(component: dict[str, Any]) -> str:
+    refdes = str(component.get("refdes") or "").strip()
+    page_id = str(component.get("page_id") or "")
+    if refdes:
+        return f"{refdes}@{page_id}"
+    return str(component.get("key") or f"unknown@{page_id}")
+
+
+def _canonical_component(snapshot: dict[str, Any], token: Any) -> str:
+    raw = str(token)
+    for component in snapshot.get("components") or []:
+        if raw == str(component.get("key")):
+            return _component_identity(component)
+    return raw
+
+
+def _endpoints(snapshot: dict[str, Any], net: dict[str, Any]) -> frozenset[tuple[str, str]]:
+    return frozenset((_canonical_component(snapshot, e.get("component")), str(e.get("pin"))) for e in net.get("endpoints") or [])
 
 
 def diff_snapshots(base: dict[str, Any], head: dict[str, Any]) -> dict[str, Any]:
@@ -60,19 +80,19 @@ def diff_snapshots(base: dict[str, Any], head: dict[str, Any]) -> dict[str, Any]
 
     base_nets = {str(net.get("id") or net.get("name")): net for net in base.get("nets") or []}
     head_nets = {str(net.get("id") or net.get("name")): net for net in head.get("nets") or []}
-    base_by_endpoints = {_endpoints(net): net for net in base_nets.values() if _endpoints(net)}
-    head_by_endpoints = {_endpoints(net): net for net in head_nets.values() if _endpoints(net)}
+    base_by_endpoints = {_endpoints(base, net): net for net in base_nets.values() if _endpoints(base, net)}
+    head_by_endpoints = {_endpoints(head, net): net for net in head_nets.values() if _endpoints(head, net)}
     for endpoint_set in sorted(set(base_by_endpoints) & set(head_by_endpoints), key=lambda value: sorted(value)):
         old = base_by_endpoints[endpoint_set]
         new = head_by_endpoints[endpoint_set]
         if old.get("name") != new.get("name"):
             events.append({"type": "NET_RENAMED", "object": str(old.get("id")), "before": old.get("name"), "after": new.get("name"), "endpoints": sorted(endpoint_set)})
     for key, net in sorted(base_nets.items()):
-        if key not in head_nets and _endpoints(net) not in head_by_endpoints:
-            events.append({"type": "NET_ENDPOINTS_CHANGED", "object": key, "before": sorted(_endpoints(net)), "after": []})
+        if key not in head_nets and _endpoints(base, net) not in head_by_endpoints:
+            events.append({"type": "NET_ENDPOINTS_CHANGED", "object": key, "before": sorted(_endpoints(base, net)), "after": []})
     for key, net in sorted(head_nets.items()):
-        if key not in base_nets and _endpoints(net) not in base_by_endpoints:
-            events.append({"type": "NET_ENDPOINTS_CHANGED", "object": key, "before": [], "after": sorted(_endpoints(net))})
+        if key not in base_nets and _endpoints(head, net) not in base_by_endpoints:
+            events.append({"type": "NET_ENDPOINTS_CHANGED", "object": key, "before": [], "after": sorted(_endpoints(head, net))})
     if base.get("coverage") != head.get("coverage"):
         events.append({"type": "COVERAGE_CHANGED", "object": "coverage", "before": base.get("coverage"), "after": head.get("coverage")})
 

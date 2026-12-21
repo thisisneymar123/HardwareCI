@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "good": {"exit_code": 0, "all_rules": "PASS"},
+  "bad": {"blocking": true, "must_fail_or_unknown": ["R2-VALUE", "SCL-PINMAP", "SCL-PULLUP"], "must_pass": ["R1-VALUE", "SDA-PINMAP", "SDA-PULLUP"], "diff_types": ["COMPONENT_REMOVED", "NET_ENDPOINTS_CHANGED", "PIN_CONNECTION_CHANGED"]}
+}

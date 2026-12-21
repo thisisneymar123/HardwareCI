@@ -23,7 +23,7 @@ def make_plan(snapshot: dict[str, Any], report: dict[str, Any]) -> dict[str, Any
         component = matches[0]
         operations.append({
             "op": "set_component_value",
-            "target": {"refdes": component.get("refdes"), "component_id": component.get("key")},
+            "target": {"refdes": component.get("refdes"), "component_id": component.get("key"), "page_id": component.get("page_id")},
             "precondition": {"kind": component.get("kind"), "value_raw": component.get("value_raw"), "value_si": component.get("value_si"), "unit": component.get("value_unit")},
             "new_value": {"value_si": float(value["equals"]), "unit": value.get("unit")},
             "reason": f"rule {result['rule_id']} failed",
@@ -37,6 +37,7 @@ def make_plan(snapshot: dict[str, Any], report: dict[str, Any]) -> dict[str, Any
         "operations": operations,
         "requires_approval": True,
         "status": "DRY_RUN_ONLY",
-        "limitations": ["No EDA write/apply operation is enabled in this version."],
+        "limitations": ["Only set_component_value is allow-listed; apply always uses an isolated project copy and rechecks the full rule set."],
     }
+    plan["plan_sha256"] = hashlib.sha256(json.dumps(plan, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     return plan

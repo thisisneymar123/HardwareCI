@@ -14,6 +14,12 @@
           "type": {"enum": ["component_value", "pin_connected_to", "passive_between", "nets_distinct", "native_drc"]},
           "severity": {"enum": ["error", "warning"]}
         },
+        "allOf": [
+          {"if": {"properties": {"type": {"const": "component_value"}}}, "then": {"required": ["component", "value"], "properties": {"component": {"type": "string"}, "value": {"type": "object", "required": ["unit"]}}}},
+          {"if": {"properties": {"type": {"const": "pin_connected_to"}}}, "then": {"required": ["component", "pin", "net"], "properties": {"component": {"type": "string"}, "pin": {"type": "string"}, "net": {"type": "string"}}}},
+          {"if": {"properties": {"type": {"const": "passive_between"}}}, "then": {"required": ["nets", "value"], "properties": {"nets": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "string"}}, "value": {"type": "object", "required": ["unit"]}}}},
+          {"if": {"properties": {"type": {"const": "nets_distinct"}}}, "then": {"required": ["anchors"], "properties": {"anchors": {"type": "array", "minItems": 2, "maxItems": 2}}}}
+        ],
         "additionalProperties": true
       }
     }
