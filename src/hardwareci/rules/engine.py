@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -75,6 +76,81 @@ def _net_token(pin: dict[str, Any] | None) -> str | None:
     if not pin:
         return None
     return str(pin.get("net_name") or pin.get("net_id")) if (pin.get("net_name") or pin.get("net_id")) else None
+
+
+def _named_nets(snapshot: dict[str, Any], names: list[str]) -> tuple[dict[str, dict[str, Any]] | None, str | None]:
+    if not isinstance(names, list) or len(names) != 2 or len(set(names)) != 2:
+        return None, "规则必须指定两个不同的网络"
+    found: dict[str, dict[str, Any]] = {}
+    for name in names:
+        matches = [net for net in snapshot.get("nets", []) if net.get("name") == name]
+        if len(matches) != 1:
+            return None, f"网络不存在或不唯一: {name}"
+        found[name] = matches[0]
+    return found, None
+
+
+def _check_differential_pair(rule: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]:
+    unknown = _coverage_unknown(rule, snapshot)
+    if unknown:
+        return unknown
+    nets, error = _named_nets(snapshot, rule.get("nets"))
+    anchors = rule.get("anchors")
+    if error or not isinstance(anchors, list) or len(anchors) < 2:
+        return _base_result(rule, "UNKNOWN", {"error": error or "缺少唯一端点"}, "差分对网络或端点不完整")
+    observed: list[dict[str, Any]] = []
+    affected: list[str] = []
+    for anchor in anchors:
+        if not isinstance(anchor, dict):
+            return _base_result(rule, "ERROR", None, "差分对 anchor 必须是对象")
+        matches = _components(snapshot, str(anchor.get("component", "")))
+        if len(matches) != 1:
+            return _base_result(rule, "UNKNOWN", {"anchor": anchor, "matches": len(matches)}, "差分对端点位号不存在或不唯一")
+        component = matches[0]
+        pin = _pin(component, str(anchor.get("pin", "")))
+        expected = anchor.get("net")
+        actual = pin.get("net_name") if pin else None
+        affected.append(component["key"])
+        observed.append({"component": component["refdes"], "pin": str(anchor.get("pin")), "expected": expected, "actual": actual})
+        if pin is None or not isinstance(expected, str) or actual is None:
+            return _base_result(rule, "UNKNOWN", observed, "差分对端点的网络无法确定", affected=affected)
+    counts = {name: sum(1 for endpoint in (nets[name].get("endpoints") or []) if endpoint) for name in nets}
+    passed = all(item["actual"] == item["expected"] for item in observed) and all(counts[name] >= 2 for name in nets)
+    return _base_result(rule, "PASS" if passed else "FAIL", {"anchors": observed, "endpoint_counts": counts},
+                        "差分对正负端点和网络数量满足约束" if passed else "差分对端点或网络配对错误", affected=affected)
+
+
+def _check_length_match(rule: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]:
+    unknown = _coverage_unknown(rule, snapshot)
+    if unknown:
+        return unknown
+    nets, error = _named_nets(snapshot, rule.get("nets"))
+    if error:
+        return _base_result(rule, "UNKNOWN", {"error": error}, "长度匹配网络不存在或不唯一")
+    lengths = {name: net.get("length_mm") for name, net in nets.items()}
+    if any(not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) or value <= 0 for value in lengths.values()):
+        return _base_result(rule, "UNKNOWN", {"lengths_mm": lengths}, "快照没有可验证的走线长度")
+    skew = abs(lengths[rule["nets"][0]] - lengths[rule["nets"][1]])
+    lower, upper = rule.get("min_length_mm"), rule.get("max_length_mm")
+    passed = skew <= float(rule["max_skew_mm"]) and (lower is None or min(lengths.values()) >= float(lower)) and (upper is None or max(lengths.values()) <= float(upper))
+    return _base_result(rule, "PASS" if passed else "FAIL", {"lengths_mm": lengths, "skew_mm": round(skew, 6)},
+                        "差分对长度差在约束内" if passed else "差分对长度差超出约束")
+
+
+def _check_impedance(rule: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]:
+    unknown = _coverage_unknown(rule, snapshot)
+    if unknown:
+        return unknown
+    nets, error = _named_nets(snapshot, rule.get("nets"))
+    if error:
+        return _base_result(rule, "UNKNOWN", {"error": error}, "阻抗网络不存在或不唯一")
+    values = {name: net.get("impedance_ohm") for name, net in nets.items()}
+    if any(not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) or value <= 0 for value in values.values()):
+        return _base_result(rule, "UNKNOWN", {"impedance_ohm": values}, "快照没有可验证的阻抗")
+    target, tolerance = float(rule["target_ohm"]), float(rule["tolerance_ohm"])
+    passed = all(abs(value - target) <= tolerance for value in values.values())
+    return _base_result(rule, "PASS" if passed else "FAIL", {"impedance_ohm": values, "target_ohm": target, "tolerance_ohm": tolerance},
+                        "差分对阻抗在容差内" if passed else "差分对阻抗超出容差")
 
 
 def _base_result(
@@ -319,6 +395,12 @@ def _check_one(rule: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]
         return _check_nets_distinct(rule, snapshot)
     if rule_type == "native_drc":
         return _check_native_drc(rule, snapshot)
+    if rule_type == "differential_pair":
+        return _check_differential_pair(rule, snapshot)
+    if rule_type == "length_match":
+        return _check_length_match(rule, snapshot)
+    if rule_type == "impedance":
+        return _check_impedance(rule, snapshot)
     return _base_result(rule, "UNKNOWN", None, "当前版本尚未接入经验证的原生 ERC/DRC 结果")
 
 

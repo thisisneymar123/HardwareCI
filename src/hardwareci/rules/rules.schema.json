@@ -62,7 +62,40 @@
               }
             }
           },
-          {"properties": {"type": {"const": "native_drc"}, "allow_warnings": {"type": "boolean"}}}
+          {"properties": {"type": {"const": "native_drc"}, "allow_warnings": {"type": "boolean"}}},
+          {
+            "required": ["nets", "anchors"],
+            "properties": {
+              "type": {"const": "differential_pair"},
+              "nets": {"$ref": "#/$defs/pair"},
+              "anchors": {
+                "type": "array", "minItems": 2, "maxItems": 8,
+                "items": {
+                  "type": "object", "required": ["component", "pin", "net"], "additionalProperties": false,
+                  "properties": {"component": {"$ref": "#/$defs/text"}, "pin": {"$ref": "#/$defs/text"}, "net": {"$ref": "#/$defs/text"}}
+                }
+              }
+            }
+          },
+          {
+            "required": ["nets", "max_skew_mm"],
+            "properties": {
+              "type": {"const": "length_match"},
+              "nets": {"$ref": "#/$defs/pair"},
+              "max_skew_mm": {"$ref": "#/$defs/positive"},
+              "min_length_mm": {"$ref": "#/$defs/positive"},
+              "max_length_mm": {"$ref": "#/$defs/positive"}
+            }
+          },
+          {
+            "required": ["nets", "target_ohm", "tolerance_ohm"],
+            "properties": {
+              "type": {"const": "impedance"},
+              "nets": {"$ref": "#/$defs/pair"},
+              "target_ohm": {"$ref": "#/$defs/positive"},
+              "tolerance_ohm": {"$ref": "#/$defs/positive"}
+            }
+          }
         ]
       }
     }
@@ -70,6 +103,8 @@
   "$defs": {
     "text": {"type": "string", "minLength": 1, "maxLength": 256, "pattern": "^\\S(?:[^\\r\\n]*\\S)?$"},
     "kind": {"enum": ["resistor", "capacitor"]},
+    "pair": {"type": "array", "minItems": 2, "maxItems": 2, "uniqueItems": true, "items": {"$ref": "#/$defs/text"}},
+    "positive": {"type": "number", "exclusiveMinimum": 0, "maximum": 1e30},
     "number": {"type": "number", "minimum": 0, "maximum": 1e30},
     "value": {
       "type": "object", "additionalProperties": false, "required": ["unit"],
