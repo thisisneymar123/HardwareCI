@@ -13,6 +13,8 @@
 
 每个厂商需要本地配置 `_API_KEY` 和 `_MODEL`；Qwen 还需要控制台分配的 `_WORKSPACE_HOST`。适配器禁止跟随重定向，也不接受任意 URL 覆盖。
 
+要重复测试不同模型并保持输入完全一致，使用[标准 Agent 测试流程](standard-agent-test.md)：只提取一次在线证据，之后为每个模型复用同一个 `-Evidence` 目录。
+
 ## 在线请求
 
 ```powershell
