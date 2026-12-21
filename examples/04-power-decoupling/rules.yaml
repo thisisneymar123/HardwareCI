@@ -1,0 +1,27 @@
+schema_version: 1
+rules:
+  - id: U1-POWER
+    type: pin_connected_to
+    component: U1
+    pin: "1"
+    net: 3V3
+  - id: U1-GROUND
+    type: pin_connected_to
+    component: U1
+    pin: "2"
+    net: GND
+  - id: C1-DECOUPLING
+    type: passive_between
+    component_kind: capacitor
+    nets: [3V3, GND]
+    value: {equals: 1.0e-7, unit: farad}
+  - id: C2-BULK
+    type: passive_between
+    component_kind: capacitor
+    nets: [3V3, GND]
+    value: {equals: 1.0e-6, unit: farad}
+  - id: RESET-PULLUP
+    type: passive_between
+    component_kind: resistor
+    nets: [3V3, RESET]
+    value: {equals: 10000, unit: ohm}

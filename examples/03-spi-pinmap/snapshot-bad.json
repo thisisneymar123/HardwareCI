@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "project": {
+    "name": "03-spi-pinmap-bad",
+    "board_id": "offline-03-spi-pinmap"
+  },
+  "source": {
+    "adapter": "offline-fixture",
+    "mode": "offline",
+    "client_version": "hardwareci-fixture-2",
+    "project_sha256": "3a50c287c75006c2a4530826fa95482c31d122dd5978e01e6ea5a9b4a8fa2ab0",
+    "fixture_id": "03-spi-pinmap:bad"
+  },
+  "coverage": {
+    "complete": true,
+    "pages_expected": 1,
+    "pages_loaded": 1,
+    "unresolved": []
+  },
+  "components": [
+    {
+      "key": "offline-page-1:J1",
+      "refdes": "J1",
+      "page_id": "offline-page-1",
+      "device_id": "offline-connector",
+      "device_name": "OFFLINE_CONNECTOR",
+      "unique_id": "offline-J1",
+      "value_policy": "fixture-v1",
+      "fixed_part": false,
+      "kind": "connector",
+      "value_raw": "SPI",
+      "value_si": null,
+      "value_unit": null,
+      "footprint": "offline-fixture",
+      "pins": [
+        {
+          "number": "1",
+          "name": "1",
+          "net_id": "name:SPI_CS",
+          "net_name": "SPI_CS"
+        },
+        {
+          "number": "2",
+          "name": "2",
+          "net_id": "name:SPI_SCK",
+          "net_name": "SPI_SCK"
+        },
+        {
+          "number": "3",
+          "name": "3",
+          "net_id": "name:SPI_MISO",
+          "net_name": "SPI_MISO"
+        },
+        {
+          "number": "4",
+          "name": "4",
+          "net_id": "name:SPI_MOSI",
+          "net_name": "SPI_MOSI"
+        }
+      ]
+    },
+    {
+      "key": "offline-page-1:U1",
+      "refdes": "U1",
+      "page_id": "offline-page-1",
+      "device_id": "offline-ic",
+      "device_name": "OFFLINE_IC",
+      "unique_id": "offline-U1",
+      "value_policy": "fixture-v1",
+      "fixed_part": false,
+      "kind": "ic",
+      "value_raw": "SPI_CONTROLLER",
+      "value_si": null,
+      "value_unit": null,
+      "footprint": "offline-fixture",
+      "pins": [
+        {
+          "number": "10",
+          "name": "10",
+          "net_id": "name:SPI_CS",
+          "net_name": "SPI_CS"
+        },
+        {
+          "number": "11",
+          "name": "11",
+          "net_id": "name:SPI_SCK",
+          "net_name": "SPI_SCK"
+        },
+        {
+          "number": "12",
+          "name": "12",
+          "net_id": "name:SPI_MOSI",
+          "net_name": "SPI_MOSI"
+        },
+        {
+          "number": "13",
+          "name": "13",
+          "net_id": "name:SPI_MISO",
+          "net_name": "SPI_MISO"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "name:SPI_CS",
+      "name": "SPI_CS",
+      "endpoints": [
+        {
+          "component": "offline-page-1:J1",
+          "pin": "1"
+        },
+        {
+          "component": "offline-page-1:U1",
+          "pin": "10"
+        }
+      ]
+    },
+    {
+      "id": "name:SPI_SCK",
+      "name": "SPI_SCK",
+      "endpoints": [
+        {
+          "component": "offline-page-1:J1",
+          "pin": "2"
+        },
+        {
+          "component": "offline-page-1:U1",
+          "pin": "11"
+        }
+      ]
+    },
+    {
+      "id": "name:SPI_MOSI",
+      "name": "SPI_MOSI",
+      "endpoints": [
+        {
+          "component": "offline-page-1:J1",
+          "pin": "4"
+        },
+        {
+          "component": "offline-page-1:U1",
+          "pin": "12"
+        }
+      ]
+    },
+    {
+      "id": "name:SPI_MISO",
+      "name": "SPI_MISO",
+      "endpoints": [
+        {
+          "component": "offline-page-1:J1",
+          "pin": "3"
+        },
+        {
+          "component": "offline-page-1:U1",
+          "pin": "13"
+        }
+      ]
+    }
+  ],
+  "evidence": {
+    "mode": "offline",
+    "pages": [
+      {
+        "uuid": "offline-page-1",
+        "name": "P1"
+      }
+    ],
+    "note": "deterministic fixture; no EDA session"
+  },
+  "visual": {
+    "title": "SPI 引脚映射",
+    "variant": "bad"
+  }
+}

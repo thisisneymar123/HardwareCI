@@ -15,7 +15,7 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e '.[dev]'
       - run: python -m pytest
-      - run: python -m hardwareci examples --offline --out runs/replay
+      - run: python -m hardwareci examples --out runs/replay
       - run: python -m hardwareci agent benchmark --out runs/model-replay
       - uses: actions/upload-artifact@v4
         with:

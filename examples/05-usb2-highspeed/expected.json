@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "title": "USB 2.0 高速差分对",
+  "detail": "故障版的 D− 走线过长且阻抗偏低；两根线仍然没有短接。",
+  "rule_count": 5,
+  "good": {
+    "components": 2,
+    "exit_code": 0
+  },
+  "bad": {
+    "components": 2,
+    "exit_code": 1,
+    "fail": [
+      "USB-IMPEDANCE",
+      "USB-SKEW"
+    ],
+    "unknown": [],
+    "events": [
+      "NET_PROPERTY_CHANGED:USB_D_N:impedance_ohm",
+      "NET_PROPERTY_CHANGED:USB_D_N:length_mm"
+    ]
+  }
+}

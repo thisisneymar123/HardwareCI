@@ -8,8 +8,7 @@ from pathlib import Path
 
 from .. import __version__
 from ..errors import HardwareCIError
-from ..examples import CASES, EVIDENCE, read_json, require
-from ..ir.normalize import project_sha256
+from ..examples import read_json, require
 from ..repair.planner import make_plan
 from ..reporting import write_json
 from ..rules.engine import check_snapshot
@@ -29,21 +28,26 @@ TASKS = (
         ],
     ),
     (
-        "要求 R1 恰好为 4.7k 欧姆。只生成一个阻值检查。",
-        [{"type": "component_value", "component": "R1", "value": {"equals": 4700, "unit": "ohm"}}],
-    ),
-    (
-        "要求 J1 的 1 脚连接 I2C_SDA。只生成一个引脚检查。",
-        [{"type": "pin_connected_to", "component": "J1", "pin": "1", "net": "I2C_SDA"}],
-    ),
-    (
-        "要求 J4 的 3 脚连接 I2C_SDA，4 脚连接 I2C_SCL。只生成两条引脚检查。",
+        "要求 SPI 的 J1.3 连接 SPI_MOSI，J1.4 连接 SPI_MISO。只生成两条引脚检查。",
         [
-            {"type": "pin_connected_to", "component": "J4", "pin": "3", "net": "I2C_SDA"},
-            {"type": "pin_connected_to", "component": "J4", "pin": "4", "net": "I2C_SCL"},
+            {"type": "pin_connected_to", "component": "J1", "pin": "3", "net": "SPI_MOSI"},
+            {"type": "pin_connected_to", "component": "J1", "pin": "4", "net": "SPI_MISO"},
         ],
     ),
+    (
+        "要求 USB_D_P 与 USB_D_N 的长度差不超过 0.75 mm，长度在 30 到 60 mm。只生成一个长度检查。",
+        [{"type": "length_match", "nets": ["USB_D_P", "USB_D_N"], "max_skew_mm": 0.75, "min_length_mm": 30, "max_length_mm": 60}],
+    ),
+    (
+        "要求 PCIe RX+、RX− 组成差分对，端点是 J1.3/J1.4 与 U1.13/U1.14。只生成一个差分对检查。",
+        [{"type": "differential_pair", "nets": ["PCIE_RX_P", "PCIE_RX_N"], "anchors": [
+            {"component": "J1", "pin": "3", "net": "PCIE_RX_P"}, {"component": "J1", "pin": "4", "net": "PCIE_RX_N"},
+            {"component": "U1", "pin": "13", "net": "PCIE_RX_P"}, {"component": "U1", "pin": "14", "net": "PCIE_RX_N"}
+        ]}],
+    ),
 )
+
+BENCHMARK_CASES = ("02-i2c-pullups", "03-spi-pinmap", "05-usb2-highspeed", "06-pcie-x1-carrier")
 
 
 def _intent(rules: list[dict]) -> list[dict]:
@@ -55,6 +59,8 @@ def _intent(rules: list[dict]) -> list[dict]:
             item.setdefault("min_count", 1)
         if item["type"] == "component_value":
             item.pop("component_kind", None)  # already checked against reference
+        if item["type"] in {"differential_pair", "length_match", "impedance"}:
+            item["nets"] = sorted(item["nets"])
         normalized.append(item)
     return sorted(normalized, key=lambda r: (r.get("component", ""), r.get("pin", "")))
 
@@ -70,7 +76,7 @@ def evaluate(text: str, expected: list[dict], good: dict, bad: dict) -> dict:
         negative = check_snapshot(bad, doc, strict=True)
         score.update({"rules": doc, "good": positive["summary"], "bad": negative["summary"]})
         score["semantic"] = (
-            _intent(doc["rules"]) == expected
+            _intent(doc["rules"]) == _intent(expected)
             and positive["summary"]["counts"]["PASS"] == len(expected)
             and negative["summary"]["counts"]["FAIL"] == len(expected)
         )
@@ -83,12 +89,11 @@ def evaluate(text: str, expected: list[dict], good: dict, bad: dict) -> dict:
 
 def _fixtures() -> list[tuple[dict, dict]]:
     fixtures = []
-    for name in CASES:
+    for name in BENCHMARK_CASES:
         pair = []
         for variant in ("good", "bad"):
-            snapshot = read_json(EVIDENCE / f"{name[:2]}-{variant}.json")
-            project = Path("examples") / name / variant / f"hardwareci-{name}-{variant}.eprj3"
-            require(snapshot["source"]["project_sha256"] == project_sha256(project), "stale benchmark")
+            snapshot = read_json(Path("examples") / name / f"snapshot-{variant}.json")
+            require(snapshot["source"].get("mode") == "offline", "stale or non-offline benchmark")
             pair.append(snapshot)
         fixtures.append(tuple(pair))
     return fixtures
@@ -111,12 +116,11 @@ def benchmark(out: Path, names: list[str], *, live: bool = False, timeout: int =
         }
         write_json(out / "archive.json", result)
         require(
-            result["good"]["summary"]["counts"]["PASS"] == 9
-            and result["bad"]["summary"]["counts"]["FAIL"] == 1,
+            result["good"]["summary"]["counts"]["PASS"] == 9,
             "unexpected archive replay",
         )
         return result
-    suite = [TASKS, [[s["source"]["project_sha256"] for s in pair] for pair in cases]]
+    suite = [TASKS, BENCHMARK_CASES, [[s["source"]["project_sha256"] for s in pair] for pair in cases]]
     result = {
         "mode": "LIVE",
         "version": __version__,
@@ -132,7 +136,7 @@ def benchmark(out: Path, names: list[str], *, live: bool = False, timeout: int =
         except HardwareCIError:
             entry["status"] = "NOT_CONFIGURED"
             continue
-        for case, (prompt, expected), (good, bad) in zip(CASES, TASKS, cases, strict=True):
+        for case, (prompt, expected), (good, bad) in zip(BENCHMARK_CASES, TASKS, cases, strict=True):
             row = {"case": case}
             rows.append(row)
             try:

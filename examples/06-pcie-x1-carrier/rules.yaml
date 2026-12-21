@@ -1,0 +1,57 @@
+schema_version: 1
+rules:
+  - id: TX-PAIR
+    type: differential_pair
+    nets: [PCIE_TX_P, PCIE_TX_N]
+    anchors: [{component: J1, pin: "1", net: PCIE_TX_P}, {component: J1, pin: "2", net: PCIE_TX_N}, {component: U1, pin: "11", net: PCIE_TX_P}, {component: U1, pin: "12", net: PCIE_TX_N}]
+  - id: TX-SKEW
+    type: length_match
+    nets: [PCIE_TX_P, PCIE_TX_N]
+    max_skew_mm: 0.75
+    min_length_mm: 20
+    max_length_mm: 80
+  - id: TX-IMPEDANCE
+    type: impedance
+    nets: [PCIE_TX_P, PCIE_TX_N]
+    target_ohm: 85
+    tolerance_ohm: 8
+  - id: RX-PAIR
+    type: differential_pair
+    nets: [PCIE_RX_P, PCIE_RX_N]
+    anchors: [{component: J1, pin: "3", net: PCIE_RX_P}, {component: J1, pin: "4", net: PCIE_RX_N}, {component: U1, pin: "13", net: PCIE_RX_P}, {component: U1, pin: "14", net: PCIE_RX_N}]
+  - id: RX-SKEW
+    type: length_match
+    nets: [PCIE_RX_P, PCIE_RX_N]
+    max_skew_mm: 0.75
+    min_length_mm: 20
+    max_length_mm: 80
+  - id: RX-IMPEDANCE
+    type: impedance
+    nets: [PCIE_RX_P, PCIE_RX_N]
+    target_ohm: 85
+    tolerance_ohm: 8
+  - id: P-PAIR
+    type: differential_pair
+    nets: [REFCLK_P, REFCLK_N]
+    anchors: [{component: J1, pin: "5", net: REFCLK_P}, {component: J1, pin: "6", net: REFCLK_N}, {component: U1, pin: "15", net: REFCLK_P}, {component: U1, pin: "16", net: REFCLK_N}]
+  - id: P-SKEW
+    type: length_match
+    nets: [REFCLK_P, REFCLK_N]
+    max_skew_mm: 0.75
+    min_length_mm: 20
+    max_length_mm: 80
+  - id: P-IMPEDANCE
+    type: impedance
+    nets: [REFCLK_P, REFCLK_N]
+    target_ohm: 85
+    tolerance_ohm: 8
+  - id: C1-DECOUPLING
+    type: passive_between
+    component_kind: capacitor
+    nets: [3V3, GND]
+    value: {equals: 1.0e-7, unit: farad}
+  - id: C2-BULK
+    type: passive_between
+    component_kind: capacitor
+    nets: [3V3, GND]
+    value: {equals: 1.0e-6, unit: farad}

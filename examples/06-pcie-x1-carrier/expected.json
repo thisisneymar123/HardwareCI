@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "title": "PCIe x1 高速载板",
+  "detail": "故障版把 U1 的 RX− 接到 RX+，同时把 RX− 走线拉长。",
+  "rule_count": 11,
+  "good": {
+    "components": 4,
+    "exit_code": 0
+  },
+  "bad": {
+    "components": 4,
+    "exit_code": 1,
+    "fail": [
+      "RX-PAIR",
+      "RX-SKEW"
+    ],
+    "unknown": [],
+    "events": [
+      "NET_ENDPOINTS_CHANGED:PCIE_RX_N",
+      "NET_ENDPOINTS_CHANGED:PCIE_RX_P",
+      "PIN_CONNECTION_CHANGED:U1.14:PCIE_RX_N>PCIE_RX_P",
+      "NET_PROPERTY_CHANGED:PCIE_RX_N:length_mm"
+    ]
+  }
+}

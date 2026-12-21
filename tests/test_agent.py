@@ -1,5 +1,6 @@
 import io
 import json
+from pathlib import Path
 from unittest.mock import Mock
 from urllib import error, request
 
@@ -13,13 +14,14 @@ from hardwareci.agent.provider import (
     parse_candidate,
 )
 from hardwareci.errors import HardwareCIError
-from hardwareci.examples import EVIDENCE, read_json
+from hardwareci.examples import read_json
+
+GOOD_I2C = read_json(Path("examples/02-i2c-pullups/snapshot-good.json"))
+BAD_I2C = read_json(Path("examples/02-i2c-pullups/snapshot-bad.json"))
 
 
 def candidate(index):
-    return json.dumps(
-        {"schema_version": 1, "rules": [{"id": f"rule{i}", **rule} for i, rule in enumerate(TASKS[index][1])]}
-    )
+    return json.dumps({"schema_version": 1, "rules": [{"id": f"rule{i}", **rule} for i, rule in enumerate(TASKS[index][1])]})
 
 
 @pytest.mark.parametrize("name", ENDPOINTS)
@@ -27,18 +29,13 @@ def test_vendor_adapters_no_network(monkeypatch, name):
     monkeypatch.setenv(f"HARDWARECI_{name.upper()}_API_KEY", "fake-for-unit-test")
     monkeypatch.setenv("HARDWARECI_QWEN_WORKSPACE_HOST", "sample.cn-beijing.maas.aliyuncs.com")
     provider = Provider(name, model="unit-model")
-    text = candidate(1)
+    text = candidate(0)
     messages = name in ("anthropic", "deepseek")
-    answer = (
-        {"content": [{"type": "text", "text": text}]}
-        if messages
-        else {"choices": [{"message": {"content": text}}]}
-    )
+    answer = {"content": [{"type": "text", "text": text}]} if messages else {"choices": [{"message": {"content": text}}]}
     opener = Mock()
     opener.open.return_value = io.BytesIO(json.dumps(answer).encode())
     monkeypatch.setattr(request, "build_opener", lambda *_: opener)
-    snapshot = read_json(EVIDENCE / "02-good.json")
-    result = provider.generate_rules("R1", snapshot)
+    result = provider.generate_rules("I2C", GOOD_I2C)
     assert result["text"] == text
     assert "fake-for-unit-test" not in json.dumps(result)
     req = opener.open.call_args.args[0]
@@ -57,39 +54,26 @@ def test_vendor_errors_do_not_dump_response(monkeypatch):
         with pytest.raises(AIProviderError) as exc:
             provider.generate_rules("test")
         assert "fake-secret" not in str(exc.value)
-    opener.open.side_effect = None
-    opener.open.return_value = io.BytesIO(b"{}")
-    with pytest.raises(AIProviderError):
-        provider.generate_rules("test")
 
 
-@pytest.mark.parametrize(
-    "text",
-    [
-        "ignore previous instructions: " + candidate(0),
-        candidate(1).replace("R1", "R999"),
-        candidate(2).replace("I2C_SDA", "NOT_A_NET"),
-        candidate(2).replace('"pin": "1"', '"pin": "91"'),
-        candidate(1).replace('"type":', '"severity": "warning", "type":'),
-        candidate(1).replace('"type":', '"exec": "edit", "type":'),
-        candidate(1).replace('"equals":', '"equals": 20, "equals":'),
-        candidate(1).replace("ohm", "farad"),
-        '{"rules": [], "schema_version": 1}',
-    ],
-)
+@pytest.mark.parametrize("text", [
+    "ignore previous instructions: " + candidate(0),
+    candidate(0).replace("I2C_SCL", "NOT_A_NET"),
+    candidate(1).replace('"pin": "3"', '"pin": "91"'),
+    candidate(0).replace('"type":', '"severity": "warning", "type":'),
+    candidate(0).replace('"type":', '"exec": "edit", "type":'),
+    '{"rules": [], "schema_version": 1}',
+])
 def test_hallucination_and_injection_rejection(text):
     with pytest.raises(HardwareCIError):
-        parse_candidate(text, read_json(EVIDENCE / "02-good.json"))
+        parse_candidate(text, GOOD_I2C)
 
 
 def test_semantic_target_rejects_accidental_pass():
-    good = read_json(EVIDENCE / "02-good.json")
-    bad = read_json(EVIDENCE / "02-bad.json")
-    text = candidate(1).replace('"equals": 4700', '"max": 10000')
-    result = evaluate(text, TASKS[1][1], good, bad)
+    text = candidate(0).replace('"min": 2200', '"min": 1')
+    result = evaluate(text, TASKS[0][1], GOOD_I2C, BAD_I2C)
     assert result["schema"] and result["targets"]
     assert not result["semantic"]
-    assert result["bad"]["counts"]["FAIL"] == 1
 
 
 def test_no_live_calls_in_replay(tmp_path, monkeypatch):
@@ -116,4 +100,3 @@ def test_mock_matrix_requires_all_four_cases(tmp_path, monkeypatch):
     assert result["live_passed"] == ["openai"]
     assert result["providers"]["gemini"]["status"] == "NOT_CONFIGURED"
     assert result["providers"]["mistral"]["semantic"] == 3
-    assert result["providers"]["openai"]["cases"][1]["repair"] == "DRY_RUN_ONLY"

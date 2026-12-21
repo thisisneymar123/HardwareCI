@@ -2,33 +2,26 @@
 
 ## 数据流
 
-`EasyEDAAdapter` 只负责调用官方 CLI、打开隔离会话、逐页等待就绪并
-用画布唯一 ID 建立页归属，再读取一次 `JLCEDA` 网表。它不做“这个电路是否正确”的判断。网表进入
-`ir.normalize` 后生成确定性 JSON：引脚编号始终是字符串，原始值和可解析
-的 SI 数值同时保留，页覆盖不完整会留在 `coverage` 中。
+`examples/*/snapshot-{good,bad}.json` 是脱敏的 HardwareCI IR。运行器只读取这些文件，加载同目录的 `rules.yaml`，再交给规则引擎和 diff 引擎。没有 EDA session、文件复制、网络请求或用户路径。
 
-规则引擎和 diff 引擎只接受这个 IR，不直接解析画布图片，也不执行 YAML
-中的任意代码。失败、缺页、歧义和不支持的原生检查有不同状态，不能被
-模型或默认值改成 PASS。
+快照必须有完整覆盖、唯一位号、唯一引脚号和可追溯的 `source.mode=offline`。缺数据不补猜，返回 `UNKNOWN` 或退出码 2。
 
-## CLI 约束
+## 高速规则
 
-官方客户端的本机帮助写明 PowerShell 不捕获 stdout，因此适配器优先直接
-调用已解析到的 Windows `.exe`，拒绝脚本启动器并解析 JSON
-envelope。`ok: true` 只表示调用代码执行了；
-适配器还检查业务返回对象、页就绪状态和网表非空。
+- `differential_pair`：声明 P/N 网络和每个端点，验证两条网络分别落在正确的器件引脚上。
+- `length_match`：读取 fixture 中的 `length_mm`，计算两条线的 skew，并检查上下限。
+- `impedance`：读取两条网络的 `impedance_ohm`，检查目标值和容差。
 
-## 当前边界
+这些数字代表设计约束，不是仪器测量值，也不等于 USB/PCIe 认证或 SI sign-off。
 
-`set_component_value` 是当前唯一 allow-list 修复操作。`repair apply` 先检查
-完整计划哈希、规则摘要和源工程哈希，并根据实时快照重建计划，再复制到一个新目录；它通过 Source API
-修改真实属性，调用 `save`、`waitForPersistReady` 和
-`waitForAllDocsConsistent`，关闭后重新打开，独立提取网表，运行全量规则和
-semantic diff。只有目标规则通过、没有新增阻断问题、变化严格落在批准范围
-内才返回 `VERIFIED_FIX`。
+## Diff
 
-网络身份限同一个原理图内的网表名，不跨设计推断同名网络的关系。对比按位号与页匹配器件，
-在消除工程副本路径差异后，根据引脚重新计算端点集合。只有端点完全一致的新旧名称才报告改名。
+器件按 `refdes + page_id` 匹配，网络端点从组件引脚重新推导。端点集合相同而名称变化才报告 `NET_RENAMED`；走线长度、阻抗或 pair 元数据变化报告 `NET_PROPERTY_CHANGED`。工程副本路径不会进入语义比较。
 
-AI provider 只生成 schema/DSL 校验后的规则候选。模型不接触 EDA 写 API，
-也不能覆盖确定性规则结果。
+## AI 边界
+
+模型只生成规则候选。候选先过 JSON Schema，再检查位号、引脚和网络在离线快照中存在且唯一；同一确定性引擎分别跑正常/故障样本。模型不能覆盖 FAIL/UNKNOWN，也没有写工程的 API。
+
+## 旧集成边界
+
+仓库仍保留可选的 EasyEDA adapter，以便未来用户明确需要时单独验证真实 EDA；但它不再是案例、CI 或默认命令的一部分。半离线工程文件、原生截图和 EDA 回归脚本已删除。

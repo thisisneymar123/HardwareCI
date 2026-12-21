@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "title": "SPI 引脚映射",
+  "detail": "故障版把 MOSI 和 MISO 在 J1 端互换。",
+  "rule_count": 5,
+  "good": {
+    "components": 2,
+    "exit_code": 0
+  },
+  "bad": {
+    "components": 2,
+    "exit_code": 1,
+    "fail": [
+      "J1-SPI_MISO",
+      "J1-SPI_MOSI"
+    ],
+    "unknown": [],
+    "events": [
+      "NET_ENDPOINTS_CHANGED:SPI_MISO",
+      "NET_ENDPOINTS_CHANGED:SPI_MOSI",
+      "PIN_CONNECTION_CHANGED:J1.3:SPI_MOSI>SPI_MISO",
+      "PIN_CONNECTION_CHANGED:J1.4:SPI_MISO>SPI_MOSI"
+    ]
+  }
+}

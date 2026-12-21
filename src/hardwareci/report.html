@@ -149,6 +149,8 @@ function change(event){
    code.textContent=old.filter(x=>!next.includes(x)).map(x=>"− "+x).concat(next.filter(x=>!old.includes(x)).map(x=>"+ "+x)).join("   ");
  }else if(event.type==="COMPONENT_REMOVED"){
    div.append(el("strong",ref+" 移除"));code.textContent=a.value_raw+" Ω";
+ }else if(event.type==="NET_PROPERTY_CHANGED"){
+   div.append(el("strong",ref+" "+event.field));code.textContent=String(a)+" → "+String(b);
  }else{
    const value=event.type==="COMPONENT_VALUE_CHANGED";
    div.append(el("strong",ref+(value?" 阻值":"."+event.object.split(".").pop()+" 连接")));
@@ -165,6 +167,9 @@ function describe(r){
  case "passive_between":return e.nets.join(" ↔ ")+"：符合 "+(v.equals??((v.min??0)+" ~ "+(v.max??"∞")))+unit+" 的器件 "+o.qualifying_count+" 个，至少需要 "+(e.min_count??1)+" 个。";
  case "nets_distinct":return e.anchors.map(a=>a.component+"."+a.pin).join(" / ")+"："+r.explanation;
  case "native_drc":return o.pages+" 页 · 致命错误 "+o.violations.fatalError+" · 错误 "+o.violations.error+" · 警告 "+o.violations.warn;
+ case "differential_pair":return "端点 "+(o.anchors||[]).map(a=>a.component+"."+a.pin+"="+a.actual).join("，")+"；每条网络至少两个端点。";
+ case "length_match":return "长度 "+Object.values(o.lengths_mm||{}).join(" / ")+" mm，偏差 "+o.skew_mm+" mm。";
+ case "impedance":return "阻抗 "+Object.values(o.impedance_ohm||{}).join(" / ")+" Ω，目标 "+o.target_ohm+" ± "+o.tolerance_ohm+" Ω。";
  default:return r.explanation;
  }
 }
@@ -177,13 +182,13 @@ function render(index,version){
  $("heading").textContent=c.title;
  $("detail").textContent=c.detail;
  $("versions").replaceChildren(button("正常版",()=>render(index,"good"),version==="good"),button("故障版",()=>render(index,"bad"),version==="bad"));
- $("meta").textContent=(data.mode==="native"?"本机实测":"证据回放")+" · JLCEDA Pro "+entry.version;
+ $("meta").textContent="全离线 fixture"+" · "+entry.version;
  $("stats").textContent="P1  /  "+entry.components+" 个器件  /  "+entry.nets+" 条网络";
  $("sheet").classList.toggle("wide",index===3);
  $("sheet").dataset.case=index;
- $("focus").hidden=version==="good";
- $("flag").textContent=["缺少 R2","R1 · 47 kΩ","J1.1 · IRQ","J4.3 / J4.4"][index];
- $("picture").src="data:image/png;base64,"+entry.image;
+ $("focus").hidden=true;
+ $("flag").textContent="";
+ $("picture").src=`data:${entry.image_mime||"image/svg+xml"};base64,${entry.image}`;
  const stripe=el("div","","stripe");
  stripe.append(el("h2","语义变更 · "+c.diff.events.length),el("span","正常版 → 故障版","muted"));
  $("events").replaceChildren(stripe,...c.diff.events.map(change));
@@ -215,7 +220,7 @@ if(data.mode==="single"){
  $("meta").textContent=data.version?"JLCEDA Pro "+data.version:"快照检查";
  if(data.image){
    $("sheet").classList.add("entire");
-   $("picture").src="data:image/png;base64,"+data.image;
+   $("picture").src=`data:${data.image_mime||"image/svg+xml"};base64,${data.image}`;
    $("stats").textContent=data.counts[0]+" 个器件 / "+data.counts[1]+" 条网络";
  }else{
    $("source").hidden=true;

@@ -2,88 +2,81 @@
 
 [![Core CI](https://github.com/thisisneymar123/HardwareCI/actions/workflows/core-ci.yml/badge.svg)](https://github.com/thisisneymar123/HardwareCI/actions/workflows/core-ci.yml)
 
-**接线没有短路，不等于接线正确。** 在 ESP32-C3 扩展板样例中，传感器的 SDA、SCL 被对调，
-原生 DRC 没有报告违规。HardwareCI 把设计要求变成可重复执行的检查，
-指出 J4.3、J4.4 各自接错了哪条网络，并列出相对正常版的端点变化。
+**全离线的硬件设计回归检查工具。** 它把原理图/PCB 设计意图写成确定性规则，检查器件值、引脚网络、无源路径、高速差分对、长度匹配和阻抗约束，并生成可审阅的语义差异报告。
 
-面向嘉立创 EDA 专业版的原理图检查、语义比较和受控修复工具。
-参赛方向：嘉立创 EDA AI 驱动硬件开发工具生态热身赛 · AI Agent 赛道。
-**#嘉立创EDA AI生态热身赛**
+本版本已经移除之前的半离线案例工程（`.eprj3`、EDA 会话、原生截图证据和旧的运行脚本）。当前案例只使用仓库内的脱敏 JSON IR fixture，不登录嘉立创 EDA，不访问网络，不接触用户工程。
 
-## 第一次运行
-
-在仓库根目录使用 Python 3.11+。以下命令不需要 EDA 登录或模型密钥：
+## 运行
 
 ```powershell
 python -m pip install -e ".[dev]"
-python -m hardwareci examples --offline --out runs/replay
-Start-Process runs/replay/index.html
+python -m hardwareci examples --out runs/offline
+Start-Process runs/offline/index.html
 python -m pytest -ra
 ```
 
-离线模式按工程哈希核对已记录的原生快照，再重新算规则和差异，**不是重新运行 EDA**。
-每次案例运行需指定一个不存在的目录。也可以从 [Actions](https://github.com/thisisneymar123/HardwareCI/actions/workflows/core-ci.yml)
-已成功的任务下载 `hardwareci-offline-report`，解压后打开 `replay/index.html`。
-
-已有 Windows 专业版客户端及 `lceda-pro.exe` 时，真实提取、验证并导出原图：
+也可以运行：
 
 ```powershell
-python -m hardwareci doctor --json
-python -m hardwareci examples --out runs/native
-Start-Process runs/native/index.html
+./scripts/run_offline_examples.ps1
 ```
 
-| 原生样例 | 正常版 | 故障版必须命中 |
-|---|---:|---|
-| [01 I²C 上拉](examples/01-i2c-pullup/) | 7/7 | SCL 无合格上拉；R2 缺失，阻值未知 |
-| [02 电阻](examples/02-resistor-regression/) | 3/3 | 47kΩ 不等于 4.7kΩ，且超出允许范围 |
-| [03 接口](examples/03-interface-pinmap/) | 4/4 | J1.1 误接 IRQ；J1.2 保持不变 |
-| [04 ESP32-C3](examples/04-esp32-c3-carrier/) | 12/12 | J4.3 和 J4.4 互换，供电、上拉和去耦检查通过 |
+每次输出目录必须是新目录。报告是单文件 HTML，包含正常版/故障版、规则状态、网络变化和高速约束的实际观测值。
 
-8 个输入均由 JLCEDA Pro 4.1.126.e878aa07 实测，原生原理图 DRC 为 0 致命、0 错误、0 警告。
-每组都有独立的 `expected.json`，比较实际规则 ID、结果、退出码和预期变更，
-不会把解析异常当作故障检出。原生输出在 [docs/evidence/m45](docs/evidence/m45/)。
-示例使用自定义通用器件、演示焊盘和 EDA 图框，未做实物验证，不是生产文件。
+## 场景阶梯
 
-## 日常检查
+| 场景 | 难度 | 关注点 | 故障版 | 正常版规则 |
+|---|---:|---|---|---:|
+| [01 单个电阻](examples/01-resistor-value/) | 1 | 阻值解析和最小 diff | 1kΩ → 10kΩ | 1 |
+| [02 I²C 上拉](examples/02-i2c-pullups/) | 2 | SDA/SCL 引脚、上拉路径、缺件 | 移除 SCL 上拉 | 7 |
+| [03 SPI 映射](examples/03-spi-pinmap/) | 3 | 四条总线引脚和 MOSI/MISO 互换 | 两个引脚接反 | 5 |
+| [04 电源去耦](examples/04-power-decoupling/) | 4 | 100nF、1µF 去耦和复位上拉 | 两个值错误 | 5 |
+| [05 USB 2.0 高速](examples/05-usb2-highspeed/) | 5 | D+/D− 差分端点、长度差、90Ω 阻抗 | 长度和阻抗异常 | 5 |
+| [06 PCIe x1 高速载板](examples/06-pcie-x1-carrier/) | 6 | TX/RX/REFCLK 三组差分对、长度、阻抗和去耦 | RX− 接错且长度超差 | 11 |
+
+高速场景是离线约束演示：长度和阻抗数字是 fixture 中的设计约束，不是测量结果，不替代 PCB 场分析、阻抗仿真、EMC、制造审核或 PCIe/USB 认证。
+
+## 命令
+
+检查单个离线快照：
 
 ```powershell
-$case = "examples/04-esp32-c3-carrier"
-$project = (Get-Item "$case/bad/*.eprj3").FullName
-python -m hardwareci snapshot --project $project --out runs/board.json --preview runs/board.png
-python -m hardwareci native-check --project $project --out runs/native-drc.json
-python -m hardwareci check --project $project --rules "$case/rules.yaml" --strict --out runs/board.html
-python -m hardwareci check --snapshot runs/board.json --rules "$case/rules.yaml" --out runs/check
-python -m hardwareci diff --base docs/evidence/m45/04-good.json --head runs/board.json --out runs/diff
+python -m hardwareci check `
+  --snapshot examples/06-pcie-x1-carrier/snapshot-bad.json `
+  --rules examples/06-pcie-x1-carrier/rules.yaml `
+  --strict --out runs/pcie-bad.html
 ```
 
-- `check` 输出目录时生成 JSON、Markdown；输出 `.html` 时生成单文件报告。直接检查单页工程可带原图。
-- 退出码：0 无阻断项，1 规则失败，2 数据不全或执行错误。故障版退出 1 或 2 是预期结果。
-  `--strict` 将警告级规则也纳入阻断。原生 DRC 默认不忽略警告。
-- 读取时复制索引和 sch / pcb / panel 目录，不直接打开原件。同一原理图跨页按器件唯一 ID 归属，
-  多原理图、重复位号或网表缺页会阻断。单图 PNG 导出与写入限单页。
-- [规则格式](src/hardwareci/rules/rules.schema.json) 支持阻容值、引脚映射、无源路径、
-  网络分离和原生 DRC。只做结构检查，不推导时序、电气安全、EMC 或可制造性。
-
-## 修复与模型
+比较正常版和故障版：
 
 ```powershell
-$case = "examples/02-resistor-regression"
-$project = (Get-Item "$case/bad/*.eprj3").FullName
-python -m hardwareci repair plan --project $project --rules "$case/rules.yaml" --out runs/plan.json
-Get-Content runs/plan.json
+python -m hardwareci diff `
+  --base examples/06-pcie-x1-carrier/snapshot-good.json `
+  --head examples/06-pcie-x1-carrier/snapshot-bad.json `
+  --out runs/pcie-diff
 ```
 
-到这里不会写入。核对源工程、规则和精确差异后才可单独批准。旧版短计划 ID 不再有效。
-仅允许带明确可变值标记的 HC_Resistor，固定料号、歧义目标或多项数值修改会被拒绝。
-申请写入时输出必须是新目录，审计报告必须在两个工程目录之外。不要从计划自动读取审批参数。
+离线模型回放：
 
 ```powershell
-$approval = Read-Host "批准本次变更才输入完整 plan_sha256"
-python -m hardwareci repair apply --project $project --rules "$case/rules.yaml" --plan runs/plan.json --approve $approval --output runs/fixed/board.eprj3 --report runs/repair.json
+python -m hardwareci agent benchmark --out runs/model-replay
 ```
 
-`python -m hardwareci agent benchmark --out runs/archive` 离线回放历史 DeepSeek 候选。
-[模型接入与同题测试](docs/models.md) 将协议适配、离线回放与新版本真机调用分开记录。
-模型没有工程写权限，不能给自己评分。参阅 [设计](docs/design.md)、[能力矩阵](docs/capabilities.md)、
-[验收表](docs/acceptance.md) 和 [演示脚本](docs/demo-script.md)。
+模型只能生成规则候选；所有候选仍由本地 schema、对象存在性、确定性规则引擎和正常/故障双样本复核。默认不产生 API 请求。
+
+## 规则状态
+
+- `PASS`：当前 fixture 满足约束。
+- `FAIL`：确定观察到违反约束。
+- `UNKNOWN`：数据缺失、对象不唯一或无法可靠判断。
+- `ERROR`：规则或数据结构不可执行。
+
+退出码 `0` 表示无阻断项，`1` 表示规则失败，`2` 表示数据不完整或执行错误。
+
+## 仓库边界
+
+保留的 `snapshot`、`check`、`diff` 和可选 EDA adapter 代码彼此分离。CI 只运行全离线 fixture，不会启动 EDA，不会读取本机路径，也不会上传数据。
+
+仓库：[thisisneymar123/HardwareCI](https://github.com/thisisneymar123/HardwareCI)
+
+参阅：[规则 schema](src/hardwareci/rules/rules.schema.json)、[模型说明](docs/models.md)、[设计说明](docs/design.md)、[验收表](docs/acceptance.md)。

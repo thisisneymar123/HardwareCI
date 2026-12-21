@@ -1,0 +1,7 @@
+schema_version: 1
+rules:
+  - id: R1-VALUE
+    type: component_value
+    component: R1
+    component_kind: resistor
+    value: {equals: 1000, unit: ohm}

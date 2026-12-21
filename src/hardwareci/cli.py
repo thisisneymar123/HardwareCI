@@ -84,16 +84,13 @@ def _write_diff(out: Path, diff: dict[str, Any]) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="hardwareci", description="Deterministic checks and semantic diffs for EasyEDA Pro"
+        prog="hardwareci", description="Deterministic offline hardware checks and semantic diffs"
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    examples = sub.add_parser("examples", help="verify all four example pairs and export the offline report")
+    examples = sub.add_parser("examples", help="verify all fully offline scenario pairs and export the report")
     examples.add_argument("--out", required=True, help="a new output directory")
-    examples.add_argument(
-        "--offline", action="store_true", help="replay recorded evidence without launching EDA"
-    )
-    examples.add_argument("--executable")
+    examples.add_argument("--offline", action="store_true", default=True, help=argparse.SUPPRESS)
 
     doctor = sub.add_parser("doctor", help="probe the installed EasyEDA Pro CLI bridge")
     doctor.add_argument("--json", action="store_true", dest="as_json")
@@ -179,8 +176,8 @@ def run(args: argparse.Namespace) -> int:
     if args.command == "examples":
         from .examples import run_examples
 
-        data = run_examples(_path(args.out), offline=args.offline, executable=args.executable)
-        print(data["mode"], "4/4 OK", _path(args.out) / "index.html")
+        data = run_examples(_path(args.out), offline=True)
+        print(data["mode"], f"{len(data['cases'])}/{len(data['cases'])} OK", _path(args.out) / "index.html")
         return 0
     if args.command == "doctor":
         result = _adapter(args).probe()

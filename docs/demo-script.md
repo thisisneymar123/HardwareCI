@@ -1,18 +1,24 @@
-# 演示脚本（待录制）
+# 全离线演示脚本（3–5 分钟）
 
-1. 打开 ESP32-C3 故障版。说明约定 J4.3 为 SDA、J4.4 为 SCL。
-2. 运行原生 DRC，显示零违规。运行规则，显示相反的实际接线和两条 FAIL。
-3. 在 HTML 报告切换正常版、故障版，放大真实图页，复核网络端点变化。
-4. 打开案例 02，展示阻值变化、受影响的两条规则和完整审批哈希。
-   未批准时停在计划；只有获批并完成真实重开重验后才演示成功写入。
-5. 回放已归档的模型候选。说明实际接入的版本和本次是否联网，避免把预设数当作成绩。
+所有演示都使用仓库内的公开 fixture，不显示账号、密钥、本机路径或私人工程。
 
-```powershell
-python -m hardwareci doctor --json
-python -m hardwareci examples --out runs/demo
-Start-Process runs/demo/index.html
-Get-Content runs/demo/02-resistor-regression/plan.json
-python -m hardwareci agent benchmark --out runs/model-demo
-```
+1. 运行全部场景并打开报告：
 
-只录制公开样例。不要显示账号、密钥、私人文件路径或其他 EDA 标签页。
+   ```powershell
+   python -m hardwareci examples --out runs/demo
+   Start-Process runs/demo/index.html
+   ```
+
+2. 先看 `01-resistor-value`：正常版 PASS，故障版显示 `R1 1kΩ → 10kΩ`。
+3. 切到 `02-i2c-pullups`：说明 R2 被移除，J1.2 仍然接在 SCL，所以是“上拉缺失”而不是“引脚错接”。
+4. 切到 `05-usb2-highspeed`：正常版的 D+/D− 长度差和 90Ω 阻抗通过，故障版报告两个高速约束失败。
+5. 切到 `06-pcie-x1-carrier`：展示三组 TX/RX/REFCLK 差分对。故障版的 RX− 接到 RX+，同时长度变长，报告 `RX-PAIR` 和 `RX-SKEW`。
+6. 运行归档模型回放：
+
+   ```powershell
+   python -m hardwareci agent benchmark --out runs/model-replay
+   ```
+
+   强调这是离线回放，不是本次联网调用，也不能据此宣称模型厂商成绩。
+
+高速场景是结构约束演示，不要表述为已通过 PCB 生产、信号完整性、EMC 或协议认证。
