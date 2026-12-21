@@ -70,6 +70,8 @@ try {
         schema = if ($entry -and $null -ne $entry.schema) { $entry.schema } else { 0 }
         targets = if ($entry -and $null -ne $entry.targets) { $entry.targets } else { 0 }
         semantic = if ($entry -and $null -ne $entry.semantic) { $entry.semantic } else { 0 }
+        latency_ms = if ($entry) { @($entry.cases | ForEach-Object { $_.latency_ms } | Where-Object { $null -ne $_ }) } else { @() }
+        usage = if ($entry) { @($entry.cases | ForEach-Object { $_.usage } | Where-Object { $null -ne $_ }) } else { @() }
         live_passed = @($matrix.live_passed)
         benchmark_exit_code = $benchmarkCode
         started_at = $started.ToString("o")
