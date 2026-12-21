@@ -92,16 +92,6 @@ def diff_snapshots(base: dict[str, Any], head: dict[str, Any]) -> dict[str, Any]
                 }
             )
 
-    for name in sorted(set(old_nets) & set(new_nets)):
-        old_net = next((net for net in base.get("nets", []) if net.get("name") == name), None)
-        new_net = next((net for net in head.get("nets", []) if net.get("name") == name), None)
-        for field in ("length_mm", "impedance_ohm", "layer", "pair_id"):
-            if old_net and new_net and old_net.get(field) != new_net.get(field):
-                events.append({
-                    "type": "NET_PROPERTY_CHANGED", "object": name, "field": field,
-                    "before": old_net.get(field), "after": new_net.get(field),
-                })
-
     for key in sorted(set(base_components) - set(head_components)):
         events.append({"type": "COMPONENT_REMOVED", "object": key, "before": base_components[key]})
     for key in sorted(set(head_components) - set(base_components)):

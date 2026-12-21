@@ -1,0 +1,96 @@
+{
+  "name": "hardwareci-03-interface-pinmap-bad",
+  "owner_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "creator_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "created_at": "2026-12-21 08:43:23",
+  "updated_at": "2026-12-21 08:43:23",
+  "modifier_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "content": "HardwareCI schematic-only structural tests. Not for production.",
+  "archive": false,
+  "cbb_project": 0,
+  "thumb": "",
+  "ticket": 1,
+  "g_ticket": 1,
+  "boards": [],
+  "block_symbol_attrs_groups": {},
+  "default_sheet": "5173b367b111a842",
+  "branch_uuid": "",
+  "pcb_count": 0,
+  "format": "folder",
+  "profile": {
+    "boards": {
+      "06f1450ffb2a4ca2": {
+        "uuid": "06f1450ffb2a4ca2",
+        "title": "Board1",
+        "zIndex": 1
+      }
+    },
+    "schematics": {
+      "4636c10d7c51fd60": {
+        "uuid": "4636c10d7c51fd60",
+        "name": "Schematic1",
+        "board": "06f1450ffb2a4ca2",
+        "source": "",
+        "version": "1797814164687",
+        "updateTime": 1797814164687
+      }
+    },
+    "sheets": {
+      "3a51eecf1a5ed2a7": {
+        "uuid": "3a51eecf1a5ed2a7",
+        "title": "P1",
+        "schematic_uuid": "4636c10d7c51fd60",
+        "zIndex": 1,
+        "source": "",
+        "version": "1797814164687",
+        "updateTime": 1797814164687
+      }
+    },
+    "pcbs": {
+      "f47f62ed0d68c817": {
+        "uuid": "f47f62ed0d68c817",
+        "title": "PCB1",
+        "board": "06f1450ffb2a4ca2",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1797813871219",
+        "updateTime": 1797813871219
+      }
+    },
+    "panels": {
+      "cb596a7552f8fd8a": {
+        "uuid": "cb596a7552f8fd8a",
+        "title": "Panel1",
+        "zIndex": null
+      }
+    },
+    "blockSymbols": {},
+    "owner": {
+      "uuid": "0819f05c4eef4c71ace90d822a990e87"
+    },
+    "simSchematics": {},
+    "simulations": {}
+  },
+  "config": {
+    "defaultSheet": "5173b367b111a842",
+    "settings": {
+      "UNIVERSAL": {
+        "dataType": "UNIVERSAL",
+        "data": {
+          "allowLibRename": true,
+          "defaultNetName": true,
+          "wireMultipleNet": true,
+          "netFlagCrossLayerConnection": true,
+          "netLabelCrossPageConnection": true,
+          "busGenerateNetClass": true,
+          "relevanceDisplayRow": "SINGLE",
+          "relevanceBelongSchPage": "NAME",
+          "relevanceLocation": "ZONE",
+          "multipartCrossLayer": true,
+          "nonElectronicAddIntoBom": false,
+          "nonElectronicUpdatePcb": false
+        }
+      }
+    }
+  }
+}

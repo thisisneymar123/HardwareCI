@@ -1,0 +1,48 @@
+schema_version: 1
+rules:
+  - id: NATIVE-DRC
+    type: native_drc
+  - id: R1-VALUE
+    type: component_value
+    severity: error
+    component: R1
+    component_kind: resistor
+    value: {equals: 4700, unit: ohm}
+    source: case-01-manual-expected
+  - id: R2-VALUE
+    type: component_value
+    severity: error
+    component: R2
+    component_kind: resistor
+    value: {equals: 4700, unit: ohm}
+    source: case-01-manual-expected
+  - id: SDA-PINMAP
+    type: pin_connected_to
+    severity: error
+    component: J1
+    pin: "1"
+    net: I2C_SDA
+    source: case-01-manual-expected
+  - id: SCL-PINMAP
+    type: pin_connected_to
+    severity: error
+    component: J1
+    pin: "2"
+    net: I2C_SCL
+    source: case-01-manual-expected
+  - id: SDA-PULLUP
+    type: passive_between
+    severity: error
+    component_kind: resistor
+    nets: [3V3, I2C_SDA]
+    min_count: 1
+    value: {min: 2200, max: 10000, unit: ohm}
+    source: case-01-manual-expected
+  - id: SCL-PULLUP
+    type: passive_between
+    severity: error
+    component_kind: resistor
+    nets: [3V3, I2C_SCL]
+    min_count: 1
+    value: {min: 2200, max: 10000, unit: ohm}
+    source: case-01-manual-expected

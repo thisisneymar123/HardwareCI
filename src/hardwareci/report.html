@@ -182,7 +182,7 @@ function render(index,version){
  $("heading").textContent=c.title;
  $("detail").textContent=c.detail;
  $("versions").replaceChildren(button("正常版",()=>render(index,"good"),version==="good"),button("故障版",()=>render(index,"bad"),version==="bad"));
- $("meta").textContent="全离线 fixture"+" · "+entry.version;
+ $("meta").textContent="在线 EDA 提取"+" · "+entry.version;
  $("stats").textContent="P1  /  "+entry.components+" 个器件  /  "+entry.nets+" 条网络";
  $("sheet").classList.toggle("wide",index===3);
  $("sheet").dataset.case=index;

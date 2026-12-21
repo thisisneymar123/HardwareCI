@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "hardwareci"
 version = "0.2.0"
-description = "Deterministic offline hardware checks and semantic diffs"
+description = "Online EasyEDA hardware checks and semantic diffs"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "MIT"}

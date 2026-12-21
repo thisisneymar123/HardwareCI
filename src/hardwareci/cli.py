@@ -84,13 +84,13 @@ def _write_diff(out: Path, diff: dict[str, Any]) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="hardwareci", description="Deterministic offline hardware checks and semantic diffs"
+        prog="hardwareci", description="Online EasyEDA hardware checks and semantic diffs"
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    examples = sub.add_parser("examples", help="verify all fully offline scenario pairs and export the report")
+    examples = sub.add_parser("examples", help="run all real EasyEDA scenario pairs and export the report")
     examples.add_argument("--out", required=True, help="a new output directory")
-    examples.add_argument("--offline", action="store_true", default=True, help=argparse.SUPPRESS)
+    examples.add_argument("--executable")
 
     doctor = sub.add_parser("doctor", help="probe the installed EasyEDA Pro CLI bridge")
     doctor.add_argument("--json", action="store_true", dest="as_json")
@@ -161,11 +161,10 @@ def build_parser() -> argparse.ArgumentParser:
     agent_rules.add_argument("--model")
     agent_rules.add_argument("--timeout", type=int, default=60)
 
-    bench = agent_sub.add_parser("benchmark", help="replay the archive or run the frozen live evaluation")
+    bench = agent_sub.add_parser("benchmark", help="run the frozen live evaluation against an online EDA run")
     bench.add_argument("--out", required=True)
-    bench.add_argument(
-        "--live", action="store_true", help="make up to four billed requests per specified provider"
-    )
+    bench.add_argument("--input", help="existing online examples output; otherwise run the examples first")
+    bench.add_argument("--live", action="store_true", help="make up to four billed requests per specified provider")
     bench.add_argument("--provider", choices=ENDPOINTS, action="append", default=[])
     bench.add_argument("--timeout", type=int, default=60)
     return parser
@@ -176,7 +175,7 @@ def run(args: argparse.Namespace) -> int:
     if args.command == "examples":
         from .examples import run_examples
 
-        data = run_examples(_path(args.out), offline=True)
+        data = run_examples(_path(args.out), executable=args.executable)
         print(data["mode"], f"{len(data['cases'])}/{len(data['cases'])} OK", _path(args.out) / "index.html")
         return 0
     if args.command == "doctor":
@@ -280,7 +279,7 @@ def run(args: argparse.Namespace) -> int:
     if args.command == "agent" and args.agent_command == "benchmark":
         from .agent.benchmark import benchmark
 
-        result = benchmark(_path(args.out), args.provider, live=args.live, timeout=args.timeout)
+        result = benchmark(_path(args.out), args.provider, input_dir=_path(args.input) if args.input else None, live=args.live, timeout=args.timeout)
         print(json.dumps({"mode": result["mode"], "live_passed": result["live_passed"], "out": args.out}))
         return 0 if len(result["live_passed"]) == len(args.provider) else 2
     if args.command == "agent" and args.agent_command == "rules":

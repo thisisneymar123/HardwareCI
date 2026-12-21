@@ -1,27 +1,23 @@
 # 实现设计
 
-## 数据流
+## 在线数据流
 
-`examples/*/snapshot-{good,bad}.json` 是脱敏的 HardwareCI IR。运行器只读取这些文件，加载同目录的 `rules.yaml`，再交给规则引擎和 diff 引擎。没有 EDA session、文件复制、网络请求或用户路径。
+`examples/*/*.eprj3` 是真实嘉立创 EDA 工程。运行器先执行 `format validate`，再把工程复制到临时目录，通过 `lceda-pro` 打开 headless session，等待文档一致后读取真实 JLCEDA 网表和原生 DRC。session 关闭、工程哈希、客户端版本和命令证据都写入本次报告。
 
-快照必须有完整覆盖、唯一位号、唯一引脚号和可追溯的 `source.mode=offline`。缺数据不补猜，返回 `UNKNOWN` 或退出码 2。
-
-## 高速规则
-
-- `differential_pair`：声明 P/N 网络和每个端点，验证两条网络分别落在正确的器件引脚上。
-- `length_match`：读取 fixture 中的 `length_mm`，计算两条线的 skew，并检查上下限。
-- `impedance`：读取两条网络的 `impedance_ohm`，检查目标值和容差。
-
-这些数字代表设计约束，不是仪器测量值，也不等于 USB/PCIe 认证或 SI sign-off。
+`rules.yaml` 只表达设计意图；规则引擎不猜网络、不让模型给自己评分。正常版和故障版都必须重新从 EDA 提取，之后才做规则检查和语义 diff。
 
 ## Diff
 
-器件按 `refdes + page_id` 匹配，网络端点从组件引脚重新推导。端点集合相同而名称变化才报告 `NET_RENAMED`；走线长度、阻抗或 pair 元数据变化报告 `NET_PROPERTY_CHANGED`。工程副本路径不会进入语义比较。
+器件按 `refdes + page_id` 匹配，网络端点从组件引脚重新推导。端点集合相同而名称变化才报告 `NET_RENAMED`；器件值、器件移除和引脚网络变化分别报告独立事件。工程绝对路径不会进入比较键。
+
+## 修复边界
+
+修复先生成带 `plan_sha256` 的计划。只有明确标记为通用电阻、值可变、位号唯一且旧值匹配时，才允许复制到新目录并通过 EDA API 修改。保存后必须等待持久化、重新读取属性、重新提取快照并检查精确 diff；任何前置条件不符都会阻断。
 
 ## AI 边界
 
-模型只生成规则候选。候选先过 JSON Schema，再检查位号、引脚和网络在离线快照中存在且唯一；同一确定性引擎分别跑正常/故障样本。模型不能覆盖 FAIL/UNKNOWN，也没有写工程的 API。
+模型只生成规则候选。候选先过 JSON Schema，再检查位号、引脚和网络在本次在线快照中存在且唯一；确定性引擎负责最终 PASS/FAIL/UNKNOWN。模型不能打开工程、执行 shell 或修改 EDA。
 
-## 旧集成边界
+## 运行边界
 
-仓库仍保留可选的 EasyEDA adapter，以便未来用户明确需要时单独验证真实 EDA；但它不再是案例、CI 或默认命令的一部分。半离线工程文件、原生截图和 EDA 回归脚本已删除。
+真实 EDA 集成需要 Windows、本机嘉立创 EDA Pro 和可用 CLI bridge。GitHub Actions 只运行不依赖桌面客户端的 Python 单元测试；它不会把单元 fixture 宣称成 EDA 集成结果。

@@ -1,20 +1,19 @@
 # 验收表
 
-本表描述全离线版本 0.2.0。旧的半离线 EDA 案例和原生截图证据已从工作树删除。
+本表描述当前在线版本 0.3.0。案例必须连接本机嘉立创 EDA Pro CLI，不能用预设快照冒充真实运行。
 
 | ID | 目标 | 状态 | 证据 |
 |---|---|---|---|
-| A01 | 全离线运行 | VERIFIED | `hardwareci examples` 只读取 `examples/*/snapshot-*.json`，无 EDA 会话、登录或网络。 |
-| A02 | 由简单到复杂的案例 | VERIFIED | 6 组场景：单电阻、I²C、SPI、电源、USB2 高速、PCIe x1 高速载板。 |
-| A03 | 确定性规则 | VERIFIED | 34 条正常版规则通过；故障版 10 FAIL、1 UNKNOWN，结果由 `src/hardwareci/examples.py` 精确门禁。 |
-| A04 | 语义 diff | VERIFIED | 阻值、元件移除、引脚网络、网络端点、长度和阻抗属性均有可重放差异事件。 |
-| A05 | 高速约束 | VERIFIED | `differential_pair`、`length_match`、`impedance` 规则覆盖 USB2 和 PCIe x1 fixture。 |
-| A06 | 错误处理 | VERIFIED | 缺页/不完整覆盖、未知网络、缺失长度/阻抗、重复对象、非法规则和模型提示注入均有测试。 |
-| A07 | 模型工作流 | IN_PROGRESS | 6 个协议适配器和离线归档回放可用；新版联网四题尚未得到用户授权，不能宣称厂商通过。 |
-| A08 | 安全修复 | IN_PROGRESS | 计划哈希和精确 diff 逻辑保留；全离线版不对任何用户工程写入，不把 fixture 充当真实 EDA 修复。 |
-| A09 | CI | VERIFIED | GitHub Actions 运行 `pytest`、6 组离线案例和模型归档回放。 |
-| A10 | HTML 报告 | VERIFIED | 单文件报告含版本切换、规则状态、差异列表和离线 SVG 板图；无需本地服务器。 |
-| A11 | 开源交付 | VERIFIED | [公开仓库](https://github.com/thisisneymar123/HardwareCI)、MIT、README、规则 schema 和 CI。 |
-| A12 | 比赛视频/报名 | TODO | 尚未录屏，也没有代用户报名。 |
+| A01 | 在线 EDA 运行 | VERIFIED | `hardwareci doctor --json` 已验证 4.1.126.e878aa07；`hardwareci examples` 逐案打开真实工程并关闭 session；证据在 `docs/evidence/online/`。 |
+| A02 | 由简单到复杂的案例 | VERIFIED | 4 组真实 `.eprj3`：I²C 上拉、电阻回归、接口引脚、ESP32-C3 扩展板。 |
+| A03 | 确定性规则 | VERIFIED | 正常版共 26 条规则通过；故障版准确命中 4 组人工标注的失败/未知结果。 |
+| A04 | 语义 diff | VERIFIED | 阻值、元件移除、引脚网络和网络端点变化均来自两次在线提取。 |
+| A05 | 原生 DRC | VERIFIED | 每个变体都执行 `format validate` 和原生 `sch_Drc.check`，严格 DRC 结果必须 PASS。 |
+| A06 | 安全修复 | VERIFIED | 计划哈希、精确 diff、隔离副本、保存后重读和审批校验保留。 |
+| A07 | 模型工作流 | IN_PROGRESS | 六种在线协议适配器和结构化候选校验可用；厂商成绩必须在配置密钥后现场请求，不能预先宣称。 |
+| A08 | CI | VERIFIED | GitHub Actions 运行纯 Python 单元测试；真实 EDA 案例在 Windows + EDA 环境运行。 |
+| A09 | HTML 报告 | VERIFIED | 在线运行生成单文件报告，内嵌真实 EDA 导出的 PNG、规则状态和 diff。 |
+| A10 | 开源交付 | VERIFIED | [公开仓库](https://github.com/thisisneymar123/HardwareCI)、MIT、README、规则 schema 和 CI。 |
+| A11 | 比赛视频/发布信息 | VERIFIED | [视频发布信息](video-release.md) 已准备，并原样包含 `#嘉立创EDA AI生态热身赛`。 |
 
-高速检查是设计意图约束，不是 PCB 实测、阻抗仿真、EMC、制造或协议认证结论。
+当前案例验证的是原理图网表和规则逻辑，不等同于 PCB 场分析、阻抗实测、EMC、制造或协议认证。

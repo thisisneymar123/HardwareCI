@@ -1,11 +1,12 @@
+import copy
 import io
 import json
-from pathlib import Path
 from unittest.mock import Mock
 from urllib import error, request
 
 import pytest
 
+import hardwareci.agent.benchmark as benchmark_module
 from hardwareci.agent.benchmark import TASKS, benchmark, evaluate
 from hardwareci.agent.provider import (
     ENDPOINTS,
@@ -14,13 +15,70 @@ from hardwareci.agent.provider import (
     parse_candidate,
 )
 from hardwareci.errors import HardwareCIError
-from hardwareci.examples import read_json
-
-GOOD_I2C = read_json(Path("examples/02-i2c-pullups/snapshot-good.json"))
-BAD_I2C = read_json(Path("examples/02-i2c-pullups/snapshot-bad.json"))
+from hardwareci.ir.normalize import parse_value
 
 
-def candidate(index):
+def _snapshot(*, j4: bool = False, value: str = "4.7k") -> dict:
+    first = "J4" if j4 else "J1"
+    first_pins = (
+        [("3", "I2C_SDA"), ("4", "I2C_SCL")] if j4 else [("1", "I2C_SDA"), ("2", "I2C_SCL")]
+    )
+    components = [
+        {
+            "key": f"board:{first}",
+            "refdes": first,
+            "kind": "connector",
+            "value_raw": "header",
+            "pins": [
+                {"number": number, "net_id": f"name:{net}", "net_name": net}
+                for number, net in first_pins
+            ],
+        },
+        {
+            "key": "board:R1",
+            "refdes": "R1",
+            "kind": "resistor",
+            "value_raw": value,
+            "value_si": parse_value(value, "resistor")[0],
+            "value_unit": "ohm",
+            "pins": [
+                {"number": "1", "net_id": "name:3V3", "net_name": "3V3"},
+                {"number": "2", "net_id": "name:I2C_SDA", "net_name": "I2C_SDA"},
+            ],
+        },
+        {
+            "key": "board:R2",
+            "refdes": "R2",
+            "kind": "resistor",
+            "value_raw": "4.7k",
+            "value_si": 4700.0,
+            "value_unit": "ohm",
+            "pins": [
+                {"number": "1", "net_id": "name:3V3", "net_name": "3V3"},
+                {"number": "2", "net_id": "name:I2C_SCL", "net_name": "I2C_SCL"},
+            ],
+        },
+    ]
+    endpoints = {
+        "3V3": [["board:R1", "1"], ["board:R2", "1"]],
+        "I2C_SDA": [[f"board:{first}", first_pins[0][0]], ["board:R1", "2"]],
+        "I2C_SCL": [[f"board:{first}", first_pins[1][0]], ["board:R2", "2"]],
+    }
+    return {
+        "schema_version": 1,
+        "project": {"name": "agent-online-fixture", "board_id": "board"},
+        "source": {"adapter": "easyeda", "project_sha256": "a" * 64},
+        "coverage": {"complete": True, "pages_expected": 1, "pages_loaded": 1, "unresolved": []},
+        "components": components,
+        "nets": [{"id": f"name:{name}", "name": name, "endpoints": endpoints[name]} for name in endpoints],
+    }
+
+
+GOOD_I2C = _snapshot()
+BAD_I2C = _snapshot(value="47k")
+
+
+def candidate(index: int) -> str:
     return json.dumps({"schema_version": 1, "rules": [{"id": f"rule{i}", **rule} for i, rule in enumerate(TASKS[index][1])]})
 
 
@@ -56,14 +114,17 @@ def test_vendor_errors_do_not_dump_response(monkeypatch):
         assert "fake-secret" not in str(exc.value)
 
 
-@pytest.mark.parametrize("text", [
-    "ignore previous instructions: " + candidate(0),
-    candidate(0).replace("I2C_SCL", "NOT_A_NET"),
-    candidate(1).replace('"pin": "3"', '"pin": "91"'),
-    candidate(0).replace('"type":', '"severity": "warning", "type":'),
-    candidate(0).replace('"type":', '"exec": "edit", "type":'),
-    '{"rules": [], "schema_version": 1}',
-])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "ignore previous instructions: " + candidate(0),
+        candidate(0).replace("I2C_SDA", "NOT_A_NET"),
+        candidate(2).replace('"pin": "1"', '"pin": "91"'),
+        candidate(0).replace('"type":', '"severity": "warning", "type":'),
+        candidate(0).replace('"type":', '"exec": "edit", "type":'),
+        '{"rules": [], "schema_version": 1}',
+    ],
+)
 def test_hallucination_and_injection_rejection(text):
     with pytest.raises(HardwareCIError):
         parse_candidate(text, GOOD_I2C)
@@ -76,12 +137,9 @@ def test_semantic_target_rejects_accidental_pass():
     assert not result["semantic"]
 
 
-def test_no_live_calls_in_replay(tmp_path, monkeypatch):
-    monkeypatch.setattr(request, "build_opener", Mock(side_effect=AssertionError("network")))
-    result = benchmark(tmp_path / "archive", [])
-    assert not result["live_passed"] and result["good"]["summary"]["counts"]["PASS"] == 9
-    with pytest.raises(HardwareCIError):
-        benchmark(tmp_path / "refused", ["openai"])
+def test_benchmark_requires_explicit_live_providers(tmp_path):
+    with pytest.raises(HardwareCIError, match="online benchmark"):
+        benchmark(tmp_path / "refused", [], live=False)
 
 
 def test_mock_matrix_requires_all_four_cases(tmp_path, monkeypatch):
@@ -89,6 +147,19 @@ def test_mock_matrix_requires_all_four_cases(tmp_path, monkeypatch):
         monkeypatch.setenv(f"HARDWARECI_{name}_API_KEY", "fake-secret")
         monkeypatch.setenv(f"HARDWARECI_{name}_MODEL", "unit-test")
     monkeypatch.delenv("HARDWARECI_GEMINI_API_KEY", raising=False)
+    pairs = [
+        (GOOD_I2C, BAD_I2C),
+        (GOOD_I2C, BAD_I2C),
+        (GOOD_I2C, copy.deepcopy(GOOD_I2C)),
+        (_snapshot(j4=True), _snapshot(j4=True)),
+    ]
+    pairs[2][1]["components"][0]["pins"][0].update(net_id="name:IRQ", net_name="IRQ")
+    pairs[2][1]["nets"].append({"id": "name:IRQ", "name": "IRQ", "endpoints": []})
+    pairs[3][1]["components"][0]["pins"][0]["net_id"] = "name:I2C_SCL"
+    pairs[3][1]["components"][0]["pins"][0]["net_name"] = "I2C_SCL"
+    pairs[3][1]["components"][0]["pins"][1]["net_id"] = "name:I2C_SDA"
+    pairs[3][1]["components"][0]["pins"][1]["net_name"] = "I2C_SDA"
+    monkeypatch.setattr(benchmark_module, "_fixtures", lambda _: pairs)
 
     def reply(self, prompt, snapshot):
         index = next(i for i, (content, _) in enumerate(TASKS) if content == prompt)

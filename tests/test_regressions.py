@@ -1,41 +1,85 @@
 import copy
 import json
-from pathlib import Path
+import os
 
 import pytest
 
 from hardwareci.cli import main
 from hardwareci.diff.engine import diff_snapshots
 from hardwareci.errors import HardwareCIError, RuleConfigError
-from hardwareci.examples import read_json, run_examples
+from hardwareci.examples import run_examples
 from hardwareci.ir.normalize import parse_value
 from hardwareci.repair.planner import digest, make_plan
 from hardwareci.repair.transaction import verify_approval, verify_result
 from hardwareci.rules.engine import check_snapshot, load_rules, validate_rules_document
 
 
-def fixture(name: str, variant: str = "bad") -> dict:
-    return read_json(Path("examples") / name / f"snapshot-{variant}.json")
+def unit_snapshot(value: str = "4.7k") -> dict:
+    return {
+        "schema_version": 1,
+        "project": {"name": "unit", "board_id": "unit-board"},
+        "source": {"project_sha256": "a" * 64},
+        "coverage": {"complete": True, "pages_expected": 1, "pages_loaded": 1, "unresolved": []},
+        "components": [
+            {
+                "key": "unit-board:R1",
+                "refdes": "R1",
+                "kind": "resistor",
+                "device_name": "HC_Resistor",
+                "device_id": "generic",
+                "value_policy": "generic-ohm-v1",
+                "fixed_part": False,
+                "unique_id": "resistor-1",
+                "page_id": "p1",
+                "value_raw": value,
+                "value_si": parse_value(value, "resistor")[0],
+                "value_unit": "ohm",
+                "pins": [
+                    {"number": "1", "net_id": "name:3V3", "net_name": "3V3"},
+                    {"number": "2", "net_id": "name:I2C_SDA", "net_name": "I2C_SDA"},
+                ],
+            },
+            {
+                "key": "unit-board:U1",
+                "refdes": "U1",
+                "kind": "ic",
+                "value_raw": "MCU",
+                "pins": [
+                    {"number": "8", "net_id": "name:I2C_SDA", "net_name": "I2C_SDA"},
+                    {"number": "9", "net_id": "name:I2C_SCL", "net_name": "I2C_SCL"},
+                ],
+            },
+        ],
+        "nets": [
+            {"id": "name:3V3", "name": "3V3", "endpoints": [["unit-board:R1", "1"]]},
+            {"id": "name:I2C_SDA", "name": "I2C_SDA", "endpoints": [["unit-board:R1", "2"], ["unit-board:U1", "8"]]},
+            {"id": "name:I2C_SCL", "name": "I2C_SCL", "endpoints": [["unit-board:U1", "9"]]},
+        ],
+    }
 
 
-def test_strict_scenario_suite_and_no_stale_output(tmp_path):
+VALUE_RULES = {"schema_version": 1, "rules": [{"id": "R1-VALUE", "type": "component_value", "component": "R1", "component_kind": "resistor", "value": {"equals": 4700, "unit": "ohm"}}]}
+
+
+@pytest.mark.skipif(os.environ.get("HARDWARECI_RUN_ONLINE") != "1", reason="requires Windows EDA bridge")
+def test_online_scenario_suite_and_no_stale_output(tmp_path):
     out = tmp_path / "suite"
-    result = run_examples(out, offline=True)
-    assert len(result["cases"]) == 6
-    assert sum(c["good"]["report"]["summary"]["counts"]["PASS"] for c in result["cases"]) == 34
-    assert sum(c["bad"]["report"]["summary"]["counts"]["FAIL"] for c in result["cases"]) == 10
+    result = run_examples(out)
+    assert result["mode"] == "online"
+    assert len(result["cases"]) == 4
+    assert sum(c["good"]["report"]["summary"]["counts"]["PASS"] for c in result["cases"]) == 26
     assert (out / "index.html").stat().st_size > 10_000
     with pytest.raises(FileExistsError):
-        run_examples(out, offline=True)
+        run_examples(out)
 
 
-@pytest.mark.parametrize("raw,expected", [("1mΩ", 0.001), ("1MΩ", 1e6), ("4R7", 4.7), ("2m2", .0022), ("0", 0), ("4K7", 4700), ("4k7xyz", None), ("1e999", None), ("1e-999", None), ("100nF", None)])
+@pytest.mark.parametrize("raw,expected", [("1mΩ", 0.001), ("1MΩ", 1e6), ("4R7", 4.7), ("2m2", 0.0022), ("0", 0), ("4K7", 4700), ("4k7xyz", None), ("1e999", None), ("1e-999", None), ("100nF", None)])
 def test_values(raw, expected):
     assert parse_value(raw, "resistor") == (None if expected is None else (expected, "ohm"))
 
 
 def test_invalid_constraints():
-    rule = load_rules(Path("examples/01-resistor-value/rules.yaml"))["rules"][0]
+    rule = VALUE_RULES["rules"][0]
     for change in ({"severity": "off"}, {"exec": "shell"}, {"type": "unknown"}, {"component": " "}, {"value": {"unit": "ohm", "equals": True}}, {"value": {"unit": "ohm", "min": -1}}, {"value": {"unit": "ohm", "min": 4, "max": 3}}, {"value": {"unit": "farad", "min": 0}}):
         with pytest.raises(RuleConfigError):
             validate_rules_document({"schema_version": 1, "rules": [{**rule, **change}]})
@@ -50,30 +94,8 @@ def test_duplicate_yaml_and_empty_rules_are_rejected(tmp_path):
         validate_rules_document({"schema_version": 1, "rules": []})
 
 
-def test_high_speed_rules_are_deterministic():
-    usb_rules = load_rules(Path("examples/05-usb2-highspeed/rules.yaml"))
-    good = check_snapshot(fixture("05-usb2-highspeed", "good"), usb_rules, strict=True)
-    bad = check_snapshot(fixture("05-usb2-highspeed"), usb_rules, strict=True)
-    assert good["summary"]["exit_code"] == 0
-    assert {r["rule_id"] for r in bad["results"] if r["status"] == "FAIL"} == {"USB-IMPEDANCE", "USB-SKEW"}
-    pcie = load_rules(Path("examples/06-pcie-x1-carrier/rules.yaml"))
-    assert check_snapshot(fixture("06-pcie-x1-carrier", "good"), pcie, strict=True)["summary"]["exit_code"] == 0
-    assert {r["rule_id"] for r in check_snapshot(fixture("06-pcie-x1-carrier"), pcie, strict=True)["results"] if r["status"] == "FAIL"} == {"RX-PAIR", "RX-SKEW"}
-
-
-def test_incomplete_or_missing_high_speed_fields_are_unknown():
-    current = fixture("05-usb2-highspeed", "good")
-    current["coverage"]["pages_loaded"] = 0
-    rules = load_rules(Path("examples/05-usb2-highspeed/rules.yaml"))
-    assert check_snapshot(current, rules)["summary"]["exit_code"] == 2
-    current = fixture("05-usb2-highspeed", "good")
-    current["nets"][0].pop("length_mm")
-    report = check_snapshot(current, rules)
-    assert report["results"][1]["status"] == "UNKNOWN" or any(r["status"] == "UNKNOWN" for r in report["results"])
-
-
-def test_diff_rename_and_high_speed_property_changes():
-    base = fixture("02-i2c-pullups", "good")
+def test_diff_rename_and_pin_changes():
+    base = unit_snapshot()
     head = copy.deepcopy(base)
     for component in head["components"]:
         for pin in component["pins"]:
@@ -83,14 +105,11 @@ def test_diff_rename_and_high_speed_property_changes():
         if net["name"] == "I2C_SDA":
             net.update(name="SDA", id="name:SDA")
     assert [event["type"] for event in diff_snapshots(base, head)["events"]] == ["NET_RENAMED"]
-    usb_good, usb_bad = fixture("05-usb2-highspeed", "good"), fixture("05-usb2-highspeed")
-    assert {event["type"] for event in diff_snapshots(usb_good, usb_bad)["events"]} == {"NET_PROPERTY_CHANGED"}
 
 
 def test_approval_hash_and_exact_diff():
-    current = fixture("01-resistor-value")
-    rules = load_rules(Path("examples/01-resistor-value/rules.yaml"))
-    report = check_snapshot(current, rules, strict=True)
+    current = unit_snapshot("47k")
+    report = check_snapshot(current, VALUE_RULES, strict=True)
     plan = make_plan(current, report)
     assert plan["status"] == "DRY_RUN_ONLY"
     verify_approval(plan, plan["plan_sha256"], plan)
@@ -101,24 +120,25 @@ def test_approval_hash_and_exact_diff():
     changed["operations"][0]["new_value"]["raw"] = "2k"
     with pytest.raises(HardwareCIError):
         verify_approval(changed, plan["plan_sha256"], plan)
-    good = fixture("01-resistor-value", "good")
-    repaired_report = check_snapshot(good, rules, strict=True)
+    good = unit_snapshot("4.7k")
+    repaired_report = check_snapshot(good, VALUE_RULES, strict=True)
     diff = diff_snapshots(current, good)
     assert not verify_result(plan, report, repaired_report, diff)
-    assert digest({k: v for k, v in plan.items() if k != "plan_sha256"}) == plan["plan_sha256"]
+    assert digest({key: value for key, value in plan.items() if key != "plan_sha256"}) == plan["plan_sha256"]
 
 
-def test_full_offline_mode_rejects_native_replay(tmp_path):
-    with pytest.raises(HardwareCIError, match="全离线"):
-        run_examples(tmp_path / "native", offline=False)
+def test_examples_command_has_no_offline_switch():
+    with pytest.raises(SystemExit):
+        main(["examples", "--offline", "--out", "runs/invalid"])
 
 
 def test_cli_paths_and_safe_html(tmp_path):
-    snap = fixture("01-resistor-value")
+    snap = unit_snapshot("47k")
     snap["project"]["name"] = "</script><script>bad()</script>"
     src = tmp_path / "test.json"
     src.write_text(json.dumps(snap), encoding="utf-8")
-    rules = Path("examples/01-resistor-value/rules.yaml")
+    rules = tmp_path / "rules.yaml"
+    rules.write_text("schema_version: 1\nrules:\n  - id: R1-VALUE\n    type: component_value\n    component: R1\n    component_kind: resistor\n    value: {equals: 4700, unit: ohm}\n", encoding="utf-8")
     assert main(["check", "--snapshot", str(src), "--rules", str(rules), "--out", str(src)]) == 2
     html = tmp_path / "result.html"
     assert main(["check", "--snapshot", str(src), "--rules", str(rules), "--out", str(html)]) == 1
