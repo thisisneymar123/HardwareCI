@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..ir.normalize import covered
+
 
 def _net_token(pin: dict[str, Any]) -> str | None:
     return str(pin.get("net_name") or pin.get("net_id")) if (pin.get("net_name") or pin.get("net_id")) else None
@@ -18,7 +20,8 @@ def _component_map(snapshot: dict[str, Any]) -> tuple[dict[str, dict[str, Any]],
         # semantic identity for these comparisons; the original key remains
         # in the component payload for repair targeting.
         key = _component_identity(component)
-        if key in mapping:
+        pins = [p.get("number") for p in component.get("pins", [])]
+        if key in mapping or not component.get("refdes") or len(pins) != len(set(pins)) or not all(pins):
             duplicates.append(key)
         else:
             mapping[key] = component
@@ -33,16 +36,15 @@ def _component_identity(component: dict[str, Any]) -> str:
     return str(component.get("key") or f"unknown@{page_id}")
 
 
-def _canonical_component(snapshot: dict[str, Any], token: Any) -> str:
-    raw = str(token)
-    for component in snapshot.get("components") or []:
-        if raw == str(component.get("key")):
-            return _component_identity(component)
-    return raw
-
-
-def _endpoints(snapshot: dict[str, Any], net: dict[str, Any]) -> frozenset[tuple[str, str]]:
-    return frozenset((_canonical_component(snapshot, e.get("component")), str(e.get("pin"))) for e in net.get("endpoints") or [])
+def _connections(components: dict) -> dict[str, set[tuple[str, str]]]:
+    # Derive pin and net events from one source. Copy-specific UUIDs are not net identities.
+    nets: dict[str, set[tuple[str, str]]] = {}
+    for key, component in components.items():
+        for pin in component["pins"]:
+            token = _net_token(pin)
+            if token:
+                nets.setdefault(token, set()).add((key, str(pin["number"])))
+    return nets
 
 
 def diff_snapshots(base: dict[str, Any], head: dict[str, Any]) -> dict[str, Any]:
@@ -51,6 +53,44 @@ def diff_snapshots(base: dict[str, Any], head: dict[str, Any]) -> dict[str, Any]
     events: list[dict[str, Any]] = []
     for key in sorted(set(base_dupes + head_dupes)):
         events.append({"type": "AMBIGUOUS_MATCH", "object": key, "detail": "component identity is duplicated"})
+
+    if not covered(base) or not covered(head) or base.get("coverage") != head.get("coverage"):
+        events.append(
+            {
+                "type": "COVERAGE_CHANGED",
+                "object": "coverage",
+                "before": base.get("coverage"),
+                "after": head.get("coverage"),
+            }
+        )
+    if events:
+        return _result(base, head, events, comparable=False)
+
+    old_nets, new_nets = _connections(base_components), _connections(head_components)
+    old_only = sorted(old_nets.keys() - new_nets.keys())
+    new_only = sorted(new_nets.keys() - old_nets.keys())
+    renames = {old: new for old in old_only for new in new_only if old_nets[old] == new_nets[new]}
+    for old, new in renames.items():
+        events.append(
+            {
+                "type": "NET_RENAMED",
+                "object": old,
+                "before": old,
+                "after": new,
+                "endpoints": sorted(old_nets[old]),
+            }
+        )
+    for name in sorted((old_nets.keys() | new_nets.keys()) - renames.keys() - set(renames.values())):
+        previous, current = old_nets.get(name, set()), new_nets.get(name, set())
+        if previous != current:
+            events.append(
+                {
+                    "type": "NET_ENDPOINTS_CHANGED",
+                    "object": name,
+                    "before": sorted(previous),
+                    "after": sorted(current),
+                }
+            )
 
     for key in sorted(set(base_components) - set(head_components)):
         events.append({"type": "COMPONENT_REMOVED", "object": key, "before": base_components[key]})
@@ -61,45 +101,80 @@ def diff_snapshots(base: dict[str, Any], head: dict[str, Any]) -> dict[str, Any]
         before = base_components[key]
         after = head_components[key]
         if before.get("value_si") is not None and after.get("value_si") is not None:
-            changed_value = before.get("value_si") != after.get("value_si") or before.get("value_unit") != after.get("value_unit")
+            changed_value = before.get("value_si") != after.get("value_si") or before.get(
+                "value_unit"
+            ) != after.get("value_unit")
         else:
             changed_value = before.get("value_raw") != after.get("value_raw")
         if changed_value:
-            events.append({"type": "COMPONENT_VALUE_CHANGED", "object": key, "refdes": after.get("refdes"), "before": {"raw": before.get("value_raw"), "si": before.get("value_si"), "unit": before.get("value_unit")}, "after": {"raw": after.get("value_raw"), "si": after.get("value_si"), "unit": after.get("value_unit")}})
+            events.append(
+                {
+                    "type": "COMPONENT_VALUE_CHANGED",
+                    "object": key,
+                    "refdes": after.get("refdes"),
+                    "before": {
+                        "raw": before.get("value_raw"),
+                        "si": before.get("value_si"),
+                        "unit": before.get("value_unit"),
+                    },
+                    "after": {
+                        "raw": after.get("value_raw"),
+                        "si": after.get("value_si"),
+                        "unit": after.get("value_unit"),
+                    },
+                }
+            )
         if before.get("device_id") != after.get("device_id"):
-            events.append({"type": "DEVICE_CHANGED", "object": key, "before": before.get("device_id"), "after": after.get("device_id")})
+            events.append(
+                {
+                    "type": "DEVICE_CHANGED",
+                    "object": key,
+                    "before": before.get("device_id"),
+                    "after": after.get("device_id"),
+                }
+            )
         if before.get("footprint") != after.get("footprint"):
-            events.append({"type": "FOOTPRINT_CHANGED", "object": key, "before": before.get("footprint"), "after": after.get("footprint")})
+            events.append(
+                {
+                    "type": "FOOTPRINT_CHANGED",
+                    "object": key,
+                    "before": before.get("footprint"),
+                    "after": after.get("footprint"),
+                }
+            )
+        for attr in ("unique_id", "fixed_part", "value_policy", "kind", "device_name"):
+            if before.get(attr) != after.get(attr):
+                events.append(
+                    {
+                        "type": "COMPONENT_IDENTITY_CHANGED",
+                        "object": key,
+                        "field": attr,
+                        "before": before.get(attr),
+                        "after": after.get(attr),
+                    }
+                )
         old_pins = {str(pin.get("number")): pin for pin in before.get("pins") or []}
         new_pins = {str(pin.get("number")): pin for pin in after.get("pins") or []}
         for pin_number in sorted(set(old_pins) | set(new_pins)):
             old_net = _net_token(old_pins[pin_number]) if pin_number in old_pins else None
             new_net = _net_token(new_pins[pin_number]) if pin_number in new_pins else None
-            if old_net != new_net:
-                events.append({"type": "PIN_CONNECTION_CHANGED", "object": f"{key}.{pin_number}", "before": old_net, "after": new_net})
+            if renames.get(old_net, old_net) != new_net or (pin_number in old_pins) != (pin_number in new_pins):
+                events.append(
+                    {
+                        "type": "PIN_CONNECTION_CHANGED",
+                        "object": f"{key}.{pin_number}",
+                        "before": old_net,
+                        "after": new_net,
+                    }
+                )
 
-    base_nets = {str(net.get("id") or net.get("name")): net for net in base.get("nets") or []}
-    head_nets = {str(net.get("id") or net.get("name")): net for net in head.get("nets") or []}
-    base_by_endpoints = {_endpoints(base, net): net for net in base_nets.values() if _endpoints(base, net)}
-    head_by_endpoints = {_endpoints(head, net): net for net in head_nets.values() if _endpoints(head, net)}
-    for endpoint_set in sorted(set(base_by_endpoints) & set(head_by_endpoints), key=lambda value: sorted(value)):
-        old = base_by_endpoints[endpoint_set]
-        new = head_by_endpoints[endpoint_set]
-        if old.get("name") != new.get("name"):
-            events.append({"type": "NET_RENAMED", "object": str(old.get("id")), "before": old.get("name"), "after": new.get("name"), "endpoints": sorted(endpoint_set)})
-    for key, net in sorted(base_nets.items()):
-        if key not in head_nets and _endpoints(base, net) not in head_by_endpoints:
-            events.append({"type": "NET_ENDPOINTS_CHANGED", "object": key, "before": sorted(_endpoints(base, net)), "after": []})
-    for key, net in sorted(head_nets.items()):
-        if key not in base_nets and _endpoints(head, net) not in base_by_endpoints:
-            events.append({"type": "NET_ENDPOINTS_CHANGED", "object": key, "before": [], "after": sorted(_endpoints(head, net))})
-    if base.get("coverage") != head.get("coverage"):
-        events.append({"type": "COVERAGE_CHANGED", "object": "coverage", "before": base.get("coverage"), "after": head.get("coverage")})
+    return _result(base, head, events, comparable=True)
 
-    coverage_complete = bool((base.get("coverage") or {}).get("complete")) and bool((head.get("coverage") or {}).get("complete"))
+
+def _result(base: dict, head: dict, events: list, comparable: bool) -> dict:
     return {
         "schema_version": 1,
-        "comparable": coverage_complete and not (base_dupes or head_dupes),
+        "comparable": comparable,
         "base_project_sha256": base.get("source", {}).get("project_sha256"),
         "head_project_sha256": head.get("source", {}).get("project_sha256"),
         "events": events,

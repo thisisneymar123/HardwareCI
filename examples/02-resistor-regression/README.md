@@ -1,18 +1,10 @@
-# Case 02: Resistor Value Regression
+# 02 · 阻值回归
 
-Good has real R1/R2 `4.7k` properties. Bad is a real EDA copy in which the
-Source API changed R1's property to `47k` and persisted it before the session
-closed.
+正常版和故障版仅 R1 的 Value 属性不同：4.7kΩ 与 47kΩ。
+阻值和路径两条规则都失败，但语义差异应只有一个事件。
 
-```powershell
-hardwareci snapshot --project good/hardwareci-02-resistor-regression-good.eprj3 --out runs/c02-good.json
-hardwareci snapshot --project bad/hardwareci-02-resistor-regression-bad.eprj3 --out runs/c02-bad.json
-hardwareci check --snapshot runs/c02-bad.json --rules rules.yaml --out runs/c02-bad-check
-hardwareci diff --base runs/c02-good.json --head runs/c02-bad.json --out runs/c02-diff
-hardwareci repair plan --snapshot runs/c02-bad.json --rules rules.yaml --out runs/c02-plan.json
-```
+这是无固定供应商料号的自定义通用电阻。只允许对有明确标记的器件生成计划，
+禁止对固定物料仅修改显示文本。参照[审批说明](../../README.md)生成新副本。
+正常版是独立输入，不是自动修复的证明。
 
-Expected: bad fails R1 value and pull-up rules; diff contains one
-`COMPONENT_VALUE_CHANGED`. The checked-in `repaired/` project is the actual
-isolated output from the approved plan; it was reopened independently and both
-rules returned PASS.
+从仓库根目录运行 `python -m hardwareci examples --offline --out runs/replay`，选择本案例查看原图与差异。

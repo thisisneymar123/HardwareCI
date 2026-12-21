@@ -1,15 +1,6 @@
-# Case 03: Interface Pin Miswire
+# 03 · 引脚错接
 
-Good maps `J1.1=I2C_SDA` and `J1.2=I2C_SCL`. Bad is a real EDA copy in which
-the SDA wire/label was removed and `J1.1` was connected to `I2C_WRONG` using the
-Source wire and net-label APIs.
+正常版 J1.1 接 I2C_SDA，J1.2 接 I2C_SCL。故障版只把 J1.1 接至 IRQ。
+SDA 和 IRQ 的端点集合发生变化，不能归类为仅修改网络名称。J1.2 和网络分离检查仍通过。
 
-```powershell
-hardwareci snapshot --project good/hardwareci-03-interface-pinmap-good.eprj3 --out runs/c03-good.json
-hardwareci snapshot --project bad/hardwareci-03-interface-pinmap-bad.eprj3 --out runs/c03-bad.json
-hardwareci check --snapshot runs/c03-bad.json --rules rules.yaml --out runs/c03-bad-check
-hardwareci diff --base runs/c03-good.json --head runs/c03-bad.json --out runs/c03-diff
-```
-
-Expected: only `J1-SDA-PINMAP` fails; SCL and net-distinct rules remain PASS,
-and the diff identifies the SDA pin/network change.
+从仓库根目录运行 `python -m hardwareci examples --offline --out runs/replay`，选择本案例查看原图与差异。

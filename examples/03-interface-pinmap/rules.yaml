@@ -1,5 +1,7 @@
 schema_version: 1
 rules:
+  - id: NATIVE-DRC
+    type: native_drc
   - id: J1-SDA-PINMAP
     type: pin_connected_to
     severity: error

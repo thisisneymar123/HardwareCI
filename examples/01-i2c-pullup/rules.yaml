@@ -1,5 +1,7 @@
 schema_version: 1
 rules:
+  - id: NATIVE-DRC
+    type: native_drc
   - id: R1-VALUE
     type: component_value
     severity: error

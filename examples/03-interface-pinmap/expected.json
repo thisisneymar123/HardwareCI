@@ -1,5 +1,23 @@
 {
   "schema_version": 1,
-  "good": {"exit_code": 0, "all_rules": "PASS"},
-  "bad": {"exit_code": 1, "must_fail": ["J1-SDA-PINMAP"], "must_pass": ["J1-SCL-PINMAP", "I2C-NETS-DISTINCT"], "diff_types": ["NET_RENAMED", "PIN_CONNECTION_CHANGED"]}
+  "title": "接口引脚错接",
+  "detail": "J1 的 1 脚从 SDA 接到了 IRQ，2 脚的 SCL 连接不变。",
+  "rule_count": 4,
+  "good": {
+    "components": 4,
+    "exit_code": 0
+  },
+  "bad": {
+    "components": 4,
+    "exit_code": 1,
+    "fail": [
+      "J1-SDA-PINMAP"
+    ],
+    "unknown": [],
+    "events": [
+      "NET_ENDPOINTS_CHANGED:I2C_SDA",
+      "NET_ENDPOINTS_CHANGED:IRQ",
+      "PIN_CONNECTION_CHANGED:J1.1:I2C_SDA>IRQ"
+    ]
+  }
 }

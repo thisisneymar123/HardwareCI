@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hardwareci"
-version = "0.1.0"
+version = "0.2.0"
 description = "Deterministic checks and semantic diffs for EasyEDA Pro projects"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "MIT"}
-dependencies = ["PyYAML>=6.0"]
+dependencies = ["PyYAML>=6.0", "jsonschema>=4.20"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
@@ -19,6 +19,9 @@ hardwareci = "hardwareci.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+hardwareci = ["rules/*.json", "*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

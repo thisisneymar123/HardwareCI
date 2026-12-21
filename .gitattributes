@@ -1,0 +1,5 @@
+*.eprj3 -text
+*.esch2 -text
+*.ecfg -text
+*.epcb2 -text
+*.epan2 -text

@@ -4,71 +4,48 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
+import shutil
+import stat
+from decimal import Decimal, DecimalException
 from pathlib import Path
 from typing import Any
 
-
-_VALUE_RE = re.compile(
-    r"^\s*(?P<number>[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*"
-    r"(?P<suffix>[a-zA-ZµμΩΩ]*)\s*$"
-)
-_EMBEDDED_RE = re.compile(
-    r"^\s*(?P<whole>\d+)(?P<prefix>[kKmM])(?P<fraction>\d+)\s*"
-    r"(?P<unit>Ω|Ω|ohm|Ohm|[a-zA-Z]*)\s*$"
-)
+from ..errors import HardwareCIError
 
 
 def parse_value(raw: Any, kind: str | None = None) -> tuple[float, str] | None:
-    """Parse common resistor/capacitor values into SI units.
-
-    The original text is kept in the snapshot; this helper only supplies a
-    comparable numeric value when the type and unit are sufficiently clear.
-    """
-
-    if raw is None or isinstance(raw, bool):
-        return None
+    """Keep SI case significant. In particular 1m and 1M are not equivalent."""
     text = str(raw).strip().replace("Ω", "ohm").replace("Ω", "ohm")
-    if not text:
+    if len(text) > 64:
         return None
-    lower_kind = (kind or "").lower()
-    expected_unit = "farad" if lower_kind in {"capacitor", "cap"} else "ohm"
-
-    embedded = _EMBEDDED_RE.match(text)
-    if embedded and lower_kind in {"resistor", "res", ""}:
-        whole = float(embedded.group("whole"))
-        fraction = embedded.group("fraction")
-        number = whole + float(fraction) / (10 ** len(fraction))
-        prefix = embedded.group("prefix").lower()
-        multiplier = 1_000 if prefix == "k" else 1_000_000
-        return round(number * multiplier, 15), "ohm"
-
-    match = _VALUE_RE.match(text)
+    embedded = re.fullmatch(r"(\d+)([rRkKmM])(\d+)\s*(?:[oO]hms?)?", text)
+    if embedded:
+        text = f"{embedded[1]}.{embedded[3]}{embedded[2]}"
+    match = re.fullmatch(r"((?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*([a-zA-Zµμ]*)", text)
     if not match:
         return None
-    number = float(match.group("number"))
-    suffix = match.group("suffix").lower()
-    suffix = suffix.replace("ohms", "ohm")
-    if suffix in {"", "r"}:
-        if lower_kind and lower_kind not in {"resistor", "res"}:
-            return None
-        return round(number, 15), expected_unit
-
-    if suffix in {"ohm", "r"}:
-        return round(number, 15), "ohm"
-    if suffix in {"k", "kohm", "kr"}:
-        return round(number * 1_000, 15), "ohm"
-    if suffix in {"meg", "mohm", "m"} and lower_kind in {"resistor", "res", ""}:
-        return round(number * 1_000_000, 15), "ohm"
-    if suffix in {"g", "gohm"}:
-        return round(number * 1_000_000_000, 15), "ohm"
-
-    if lower_kind in {"capacitor", "cap", ""}:
-        cap_multipliers = {"f": 1.0, "mf": 1e-3, "uf": 1e-6, "µf": 1e-6,
-                           "μf": 1e-6, "nf": 1e-9, "pf": 1e-12}
-        if suffix in cap_multipliers:
-            return round(number * cap_multipliers[suffix], 15), "farad"
-    return None
+    suffix = match[2]
+    if suffix.endswith(("f", "F")) and kind in {None, "", "cap", "capacitor"}:
+        unit = "farad"
+        exponent = {"": 0, "m": -3, "u": -6, "µ": -6, "μ": -6, "n": -9, "p": -12}.get(suffix[:-1])
+    elif kind in {None, "", "res", "resistor"}:
+        unit = "ohm"
+        prefix = re.sub(r"(?i)(ohms?|r)$", "", suffix)
+        exponent = {"": 0, "m": -3, "k": 3, "K": 3, "M": 6, "meg": 6, "Meg": 6, "G": 9}.get(prefix)
+    else:
+        return None
+    if exponent is None:
+        return None
+    try:
+        number = Decimal(match[1])
+        value = float(number.scaleb(exponent))
+    except (DecimalException, ValueError, OverflowError):
+        return None
+    if not math.isfinite(value) or (number and not value):
+        return None
+    return value, unit
 
 
 def classify_kind(refdes: str, raw_kind: Any, raw_name: Any, value_raw: Any) -> str | None:
@@ -81,25 +58,59 @@ def classify_kind(refdes: str, raw_kind: Any, raw_name: Any, value_raw: Any) -> 
     if prefix == "L" or "inductor" in hint:
         return "inductor"
     if prefix in {"D", "Q", "U", "J", "Y", "F"}:
-        return {"D": "diode", "Q": "transistor", "U": "ic", "J": "connector",
-                "Y": "crystal", "F": "fuse"}[prefix]
+        return {"D": "diode", "Q": "transistor", "U": "ic", "J": "connector", "Y": "crystal", "F": "fuse"}[
+            prefix
+        ]
     return None
 
 
+def project_files(project: Path) -> list[Path]:
+    """Only folder-format design data. Never traverse links or junctions."""
+
+    def check(path: Path) -> None:
+        if (
+            path.is_symlink()
+            or getattr(path.lstat(), "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+        ):
+            raise HardwareCIError(f"linked project entry refused: {path}")
+
+    def visit(path: Path):
+        check(path)
+        if path.is_dir():
+            for child in path.iterdir():
+                yield from visit(child)
+        elif path.is_file():
+            yield path
+        else:
+            raise HardwareCIError(f"unexpected project entry: {path}")
+
+    check(project)
+    if project.suffix.lower() != ".eprj3" or not project.is_file():
+        raise HardwareCIError("expected a folder-format .eprj3 index")
+    files = [project]
+    for dirname in ("sch", "pcb", "panel"):
+        folder = project.parent / dirname
+        if folder.exists() or folder.is_symlink():
+            files.extend(visit(folder))
+    return files
+
+
+def copy_design(source: Path, destination: Path) -> Path:
+    """Copy the same files included in project_sha256, to a new directory."""
+    if destination.suffix.lower() != ".eprj3" or destination.resolve().is_relative_to(source.parent.resolve()):
+        raise HardwareCIError("choose a new .eprj3 location outside the source directory")
+    files = project_files(source)
+    destination.parent.mkdir(parents=True, exist_ok=False)
+    for path in files:
+        target = destination if path == source else destination.parent / path.relative_to(source.parent)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, target)
+    return destination
+
+
 def project_sha256(project: Path) -> str:
-    """Hash all project files in stable relative-path order."""
-    if project.is_dir():
-        root = project
-        files = [p for p in root.rglob("*") if p.is_file()]
-    else:
-        root = project.parent
-        # A folder-based project can sit next to archives, previews, or README
-        # files. Hash only the index and known project-data trees.
-        files = [project]
-        for dirname in ("sch", "pcb", "panel"):
-            folder = root / dirname
-            if folder.exists():
-                files.extend(p for p in folder.rglob("*") if p.is_file())
+    root = project.parent
+    files = project_files(project)
     digest = hashlib.sha256()
     for path in sorted(files, key=lambda p: p.relative_to(root).as_posix().lower()):
         rel = path.relative_to(root).as_posix().encode("utf-8")
@@ -111,8 +122,38 @@ def project_sha256(project: Path) -> str:
     return digest.hexdigest()
 
 
-def _endpoint_key(component: str, pin: str) -> tuple[str, str]:
-    return str(component), str(pin)
+def covered(snapshot: dict) -> bool:
+    c = snapshot.get("coverage") or {}
+    count = c.get("pages_expected")
+    components = snapshot.get("components")
+    if not (
+        c.get("complete") is True
+        and type(count) is int
+        and count > 0
+        and type(c.get("pages_loaded")) is int
+        and count == c["pages_loaded"]
+        and c.get("unresolved") == []
+        and isinstance(components, list)
+        and components
+    ):
+        return False
+    refs, keys = set(), set()
+    for component in components:
+        key, ref = component.get("key"), component.get("refdes")
+        pins = [pin.get("number") for pin in component.get("pins", [])]
+        if (
+            not key
+            or not ref
+            or ref in refs
+            or key in keys
+            or not pins
+            or not all(pins)
+            or len(set(pins)) != len(pins)
+        ):
+            return False
+        refs.add(ref)
+        keys.add(key)
+    return True
 
 
 def snapshot_from_payload(payload: dict[str, Any], project: Path, client_version: str | None) -> dict[str, Any]:
@@ -138,27 +179,35 @@ def snapshot_from_payload(payload: dict[str, Any], project: Path, client_version
             normalized_pin = {
                 "number": number,
                 "name": pin.get("name"),
-                "net_id": str(pin.get("net_id")) if pin.get("net_id") else None,
+                "net_id": pin.get("net_id") or (f"name:{net_name}" if net_name else None),
                 "net_name": net_name,
             }
             pins.append(normalized_pin)
             if net_name:
-                net = nets_by_name.setdefault(net_name, {"id": f"name:{net_name}", "name": net_name, "endpoints": []})
+                net = nets_by_name.setdefault(
+                    net_name, {"id": f"name:{net_name}", "name": net_name, "endpoints": []}
+                )
                 endpoint = {"component": key, "pin": number}
                 if endpoint not in net["endpoints"]:
                     net["endpoints"].append(endpoint)
-        components.append({
-            "key": key,
-            "refdes": refdes,
-            "page_id": str(raw.get("page_id")) if raw.get("page_id") else None,
-            "device_id": raw.get("device_id"),
-            "kind": kind,
-            "value_raw": str(raw_value) if raw_value is not None else None,
-            "value_si": value_si,
-            "value_unit": value_unit,
-            "footprint": raw.get("footprint"),
-            "pins": sorted(pins, key=lambda p: p["number"]),
-        })
+        components.append(
+            {
+                "key": key,
+                "refdes": refdes,
+                "page_id": str(raw.get("page_id")) if raw.get("page_id") else None,
+                "device_id": raw.get("device_id"),
+                "device_name": raw.get("device_name"),
+                "unique_id": raw.get("unique_id"),
+                "value_policy": raw.get("value_policy"),
+                "fixed_part": raw.get("fixed_part"),
+                "kind": kind,
+                "value_raw": str(raw_value) if raw_value is not None else None,
+                "value_si": value_si,
+                "value_unit": value_unit,
+                "footprint": raw.get("footprint"),
+                "pins": sorted(pins, key=lambda p: p["number"]),
+            }
+        )
 
     # Preserve adapter-reported nets too; they may contain a net with no parsed
     # component endpoints and are important evidence for incomplete coverage.
@@ -176,8 +225,14 @@ def snapshot_from_payload(payload: dict[str, Any], project: Path, client_version
     loaded_pages = payload.get("loaded_pages") or payload.get("loadedPages") or []
     unresolved = list(payload.get("unresolved") or [])
     coverage = payload.get("coverage") or {}
+    unresolved.extend(coverage.get("unresolved") or [])
     coverage = {
-        "complete": bool(coverage.get("complete", not unresolved and len(loaded_pages) == len(pages))),
+        "complete": (
+            coverage.get("complete") is True
+            and bool(pages)
+            and bool(components)
+            and {p["uuid"] for p in loaded_pages} == {p["uuid"] for p in pages}
+        ),
         "pages_expected": int(coverage.get("pages_expected", len(pages))),
         "pages_loaded": int(coverage.get("pages_loaded", len(loaded_pages))),
         "unresolved": sorted(str(item) for item in unresolved),
@@ -200,7 +255,10 @@ def snapshot_from_payload(payload: dict[str, Any], project: Path, client_version
         "coverage": coverage,
         "components": sorted(components, key=lambda c: (c["refdes"], c["key"])),
         "nets": sorted(
-            ({**net, "endpoints": sorted(net["endpoints"], key=lambda e: (e["component"], e["pin"]))} for net in nets_by_name.values()),
+            (
+                {**net, "endpoints": sorted(net["endpoints"], key=lambda e: (e["component"], e["pin"]))}
+                for net in nets_by_name.values()
+            ),
             key=lambda n: (str(n.get("name") or ""), str(n.get("id") or "")),
         ),
         "evidence": {

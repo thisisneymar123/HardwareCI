@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>HardwareCI | 原理图检查</title>
+<style>
+*{box-sizing:border-box;letter-spacing:0}
+:root{--ink:#192c29;--muted:#62716e;--line:#dce4e1;--accent:#007458;--paper:white}
+body{margin:0;color:var(--ink);background:#f6f8f7;font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+header{background:#152c28;color:white}
+.wrap{max-width:1350px;margin:auto;padding:0 4%}
+.row,nav,.stripe,.tabset,.brand{display:flex;align-items:center}
+.row,.stripe{justify-content:space-between;gap:12px}
+.brand{gap:12px;height:65px;font-size:19px;font-weight:650}
+.mark{color:#89efb9;border:2px solid;border-radius:4px;padding:2px 4px;font:700 14px/1.35 Consolas,monospace}
+header .meta{color:#cfdfd8;font-size:13px;text-align:right}
+header small{font-size:14px;border-left:1px solid #71817b;font-weight:400;padding-left:13px}
+nav{border-bottom:1px solid var(--line);gap:32px}
+button{cursor:pointer;background:none;border:0;font:inherit;color:inherit;padding:0}
+button:focus-visible,summary:focus-visible{outline:3px solid #389ae5;outline-offset:3px}
+nav button{padding:17px 1px 15px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;text-align:left;white-space:nowrap}
+nav button b{margin-right:9px;font:13px Consolas,monospace}
+nav button[aria-pressed=true],nav button:hover{color:var(--accent);border-bottom-color:currentColor}
+h1,h2,p{margin:0}
+h1{font-size:26px;line-height:1.4;overflow-wrap:anywhere}
+h2{font-size:15px}
+p,.muted,footer{color:var(--muted)}
+.title{margin:27px 0 22px;flex-wrap:wrap}
+.title p{margin-top:6px}
+.tabset{padding:3px;border-radius:6px;background:#e5ebe8}
+.tabset button{padding:6px 18px;border-radius:4px;min-width:80px;font-weight:600}
+.tabset button[aria-pressed=true]{color:var(--accent);background:white;box-shadow:0 1px 4px #243b3530}
+.tabset button:last-child[aria-pressed=true]{color:#b43525}
+.grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(380px,1fr);gap:24px;align-items:start}
+.stripe{min-height:46px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#sheet{width:100%;display:block;position:relative;overflow:hidden;aspect-ratio:1.85;background:#fffdf9;cursor:zoom-in;border:1px solid var(--line);border-top:none}
+#sheet img{display:block;position:absolute;width:136%;left:-15%;top:-5%}
+#sheet.wide{aspect-ratio:2.06}
+#sheet.wide img{width:106%;left:-3%;top:-20%}
+#sheet.entire{aspect-ratio:1.4}
+#sheet.entire img{width:100%;left:0;top:0}
+.single .grid{grid-template-columns:1fr}
+#focus{position:absolute;border:1px solid #c4422c;background:#f4986612;color:#96230d;border-radius:4px}
+#focus b{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);font:600 12px/1.7 Consolas,"Microsoft YaHei",monospace;white-space:nowrap;background:#ffe5df;padding:1px 7px;border-radius:4px}
+#sheet[data-case="0"] #focus{left:34%;top:56%;width:32%;height:15%;border-style:dashed}
+#sheet[data-case="0"] #focus b,#sheet[data-case="3"] #focus b{bottom:auto;top:calc(100% + 4px)}
+#sheet[data-case="1"] #focus{left:44%;top:37%;width:12%;height:13%}
+#sheet[data-case="2"] #focus{left:68%;top:39%;width:24%;height:7%}
+#sheet[data-case="3"] #focus{left:30%;top:79%;width:17%;height:11%}
+#sheet span{position:absolute;right:10px;bottom:8px;background:#fff;padding:3px 7px;border:1px solid var(--line);font-size:12px;color:var(--muted)}
+.mono,code{font-family:Consolas,"SFMono-Regular",monospace;overflow-wrap:anywhere}
+.badge{display:inline-block;font:600 12px/1.65 Consolas,monospace;border-radius:4px;padding:1px 7px}
+.PASS{color:#006144;background:#d8f3e6}
+.FAIL{color:#ac2c1a;background:#ffe5df}
+.UNKNOWN,.ERROR{color:#894503;background:#fff0ca}
+.count{display:flex;gap:6px;flex-wrap:wrap}
+#rules{min-width:0}
+details{border-bottom:1px solid var(--line)}
+summary{padding:12px 2px;cursor:pointer}
+summary::marker{color:#80938e}
+summary .badge{float:right;margin-left:8px}
+summary code{font-size:13px;font-weight:600}
+details[open] summary{padding-bottom:5px}
+details p{font-size:13px;margin:1px 16px 11px;overflow-wrap:anywhere}
+#events{margin-top:13px}
+.change{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);align-items:baseline;flex-wrap:wrap}
+.change strong{font-weight:600}
+.change code{font-size:13px}
+.change span{font-size:13px;color:var(--muted)}
+.change em{color:var(--accent);font-style:normal}
+#plan{border-left:3px solid var(--accent);padding:9px 13px;margin-top:18px;background:#e5f3ed}
+#plan p{font-size:13px}
+footer{font:12px/1.8 Consolas,"Microsoft YaHei",monospace;padding:20px 0 30px;overflow-wrap:anywhere}
+dialog{width:min(1150px,96%);max-width:96%;padding:0 15px 15px;border:none;color:var(--ink);border-radius:6px}
+dialog::backdrop{background:#081a19bb}
+dialog img{width:100%;display:block;cursor:zoom-in}
+dialog img.full{width:auto;cursor:zoom-out}
+dialog .stripe{position:sticky;top:0;background:white;z-index:1}
+dialog button{font-weight:600;color:var(--accent)}
+[hidden]{display:none!important}
+@media(max-width:910px){
+.grid{grid-template-columns:1fr}
+nav{gap:16px;overflow-x:auto}
+h1{font-size:22px}
+}
+@media(max-width:670px){
+.brand{height:54px;font-size:16px;gap:8px}
+header small{display:none}
+header .meta{font-size:11px}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+nav button{font-size:13px;padding:11px 0 9px;white-space:normal}
+nav button b{margin-right:4px;font-size:11px}
+.title{margin:18px 0 9px}
+.tabset{width:100%}
+.tabset button{flex:1}
+.stripe .muted{font-size:12px}
+#sheet span{font-size:11px;right:3px;bottom:2px;padding:1px 3px}
+#sheet[data-case="3"] #focus b{left:108%;bottom:0;top:auto;transform:none}
+}
+@media print{body{background:white}nav,dialog,#sheet span{display:none}.grid{display:block}details{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><div class="wrap row"><div class="brand"><span class="mark">HC</span>HardwareCI<small>原理图检查</small></div><span class="meta" id="meta"></span></div></header>
+<main class="wrap">
+<nav id="cases" aria-label="回归案例"></nav>
+<div class="title row">
+<div><h1 id="heading"></h1><p id="detail"></p></div>
+<div class="tabset" aria-label="对比版本" id="versions"></div>
+</div>
+<div class="grid">
+<section id="source">
+<div class="stripe"><h2>原理图</h2><span class="muted" id="stats"></span></div>
+<button id="sheet" title="查看完整原理图"><img alt="嘉立创 EDA 原生原理图" id="picture"><i id="focus"><b id="flag"></b></i><span>查看原图</span></button>
+<div id="events"></div>
+<div id="plan" hidden></div>
+</section>
+<section>
+<div class="stripe"><h2>规则结果</h2><div class="count" id="counts"></div></div>
+<div id="rules"></div>
+</section>
+</div>
+<footer id="foot"></footer>
+</main>
+<dialog id="zoom"><div class="stripe"><h2>原始图页</h2><button id="close">关闭</button></div><img id="original" alt="完整原理图"></dialog>
+<script id="evidence" type="application/json">__HARDWARECI_DATA__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), data=JSON.parse($("evidence").textContent);
+function el(tag,text,cls=""){
+ const node=document.createElement(tag);node.textContent=text;node.className=cls;return node;
+}
+function badge(status,amount=""){return el("span",status+amount,"badge "+status)}
+function button(text,fn,selected){
+ const node=el("button",text);
+ node.setAttribute("aria-pressed",String(selected));node.onclick=fn;return node;
+}
+const endName=t=>t[0].split("@")[0]+"."+t[1];
+function change(event){
+ const div=el("div","","change"), a=event.before,b=event.after;
+ const ref=event.object.split("@")[0];
+ const code=el("code","");
+ if(event.type==="NET_ENDPOINTS_CHANGED"){
+   const old=a.map(endName),next=b.map(endName);
+   div.append(el("strong",ref+" 端点"));
+   code.textContent=old.filter(x=>!next.includes(x)).map(x=>"− "+x).concat(next.filter(x=>!old.includes(x)).map(x=>"+ "+x)).join("   ");
+ }else if(event.type==="COMPONENT_REMOVED"){
+   div.append(el("strong",ref+" 移除"));code.textContent=a.value_raw+" Ω";
+ }else{
+   const value=event.type==="COMPONENT_VALUE_CHANGED";
+   div.append(el("strong",ref+(value?" 阻值":"."+event.object.split(".").pop()+" 连接")));
+   code.textContent=value?a.raw+" Ω → "+b.raw+" Ω":a+" → "+b;
+ }
+ div.append(code);return div;
+}
+function describe(r){
+ const e=r.expected,o=r.observed||{},v=e.value||{},unit=v.unit==="ohm"?" Ω":" F";
+ if(r.status==="UNKNOWN"||r.status==="ERROR")return r.explanation;
+ switch(r.type){
+ case "component_value":return e.component+" 实测 "+o.value_raw+unit+"，要求 "+(v.equals??((v.min??0)+" ~ "+(v.max??"∞")))+unit;
+ case "pin_connected_to":return e.component+"."+e.pin+" 实际连接 "+o.net+"，要求 "+e.net;
+ case "passive_between":return e.nets.join(" ↔ ")+"：符合 "+(v.equals??((v.min??0)+" ~ "+(v.max??"∞")))+unit+" 的器件 "+o.qualifying_count+" 个，至少需要 "+(e.min_count??1)+" 个。";
+ case "nets_distinct":return e.anchors.map(a=>a.component+"."+a.pin).join(" / ")+"："+r.explanation;
+ case "native_drc":return o.pages+" 页 · 致命错误 "+o.violations.fatalError+" · 错误 "+o.violations.error+" · 警告 "+o.violations.warn;
+ default:return r.explanation;
+ }
+}
+function render(index,version){
+ const c=data.cases[index],entry=c[version],report=entry.report;
+ $("cases").replaceChildren(...data.cases.map((item,i)=>{
+  const b=button(item.title,()=>render(i,version),i===index);
+  b.prepend(el("b",item.name.substring(0,2)));return b;
+ }));
+ $("heading").textContent=c.title;
+ $("detail").textContent=c.detail;
+ $("versions").replaceChildren(button("正常版",()=>render(index,"good"),version==="good"),button("故障版",()=>render(index,"bad"),version==="bad"));
+ $("meta").textContent=(data.mode==="native"?"本机实测":"证据回放")+" · JLCEDA Pro "+entry.version;
+ $("stats").textContent="P1  /  "+entry.components+" 个器件  /  "+entry.nets+" 条网络";
+ $("sheet").classList.toggle("wide",index===3);
+ $("sheet").dataset.case=index;
+ $("focus").hidden=version==="good";
+ $("flag").textContent=["缺少 R2","R1 · 47 kΩ","J1.1 · IRQ","J4.3 / J4.4"][index];
+ $("picture").src="data:image/png;base64,"+entry.image;
+ const stripe=el("div","","stripe");
+ stripe.append(el("h2","语义变更 · "+c.diff.events.length),el("span","正常版 → 故障版","muted"));
+ $("events").replaceChildren(stripe,...c.diff.events.map(change));
+ $("plan").hidden=!c.plan;
+ if(c.plan){
+   const op=c.plan.operations[0];
+   $("plan").replaceChildren(el("strong","待审批 · "+op.target.refdes+"  "+op.precondition.value_raw+" Ω → "+op.new_value.raw+" Ω"),el("p","仅生成修复计划，未写入工程。"),el("code",c.plan.plan_sha256));
+ }
+ showRules(report);
+}
+function showRules(report){
+ $("counts").replaceChildren(...Object.entries(report.summary.counts).filter(([,n])=>n).map(([s,n])=>badge(s," "+n)));
+ const rows=report.results.slice().sort((a,b)=>Number(a.status==="PASS")-Number(b.status==="PASS"));
+ $("rules").replaceChildren(...rows.map(r=>{
+  const d=el("details",""),s=el("summary","");
+  d.open=r.status!=="PASS";
+  s.append(badge(r.status),el("code",r.rule_id));
+  d.append(s,el("p",describe(r)));return d;
+ }));
+ $("foot").textContent="SHA-256  "+report.snapshot_sha256+"  ·  原理图结构检查，不代表可投产。";
+}
+$("sheet").onclick=()=>{$("original").classList.remove("full");$("original").src=$("picture").src;$("zoom").showModal()};
+$("original").onclick=()=>$("original").classList.toggle("full");
+$("close").onclick=()=>$("zoom").close();
+if(data.mode==="single"){
+ $("cases").hidden=$("versions").hidden=$("focus").hidden=true;
+ $("heading").textContent=data.title;
+ $("detail").textContent="退出码 "+data.report.summary.exit_code+" · "+(data.report.summary.blocking?"存在阻断项":"无阻断项");
+ $("meta").textContent=data.version?"JLCEDA Pro "+data.version:"快照检查";
+ if(data.image){
+   $("sheet").classList.add("entire");
+   $("picture").src="data:image/png;base64,"+data.image;
+   $("stats").textContent=data.counts[0]+" 个器件 / "+data.counts[1]+" 条网络";
+ }else{
+   $("source").hidden=true;
+   document.body.classList.add("single");
+ }
+ showRules(data.report);
+}else render(0,"bad");
+</script>
+</body>
+</html>

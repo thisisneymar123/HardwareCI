@@ -1,43 +1,91 @@
-"""Dry-run repair plan generation; no EDA write operation is implemented yet."""
+"""Only propose one unambiguous generic resistor substitution at a time."""
 
 from __future__ import annotations
 
 import hashlib
 import json
-from typing import Any
+import re
+
+from ..ir.normalize import covered, parse_value
 
 
-def make_plan(snapshot: dict[str, Any], report: dict[str, Any]) -> dict[str, Any]:
-    operations: list[dict[str, Any]] = []
-    components = {c.get("key"): c for c in snapshot.get("components") or []}
-    for result in report.get("results", []):
-        if result.get("status") != "FAIL" or result.get("rule_id") is None:
+def digest(data: dict) -> str:
+    encoded = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(encoded.encode()).hexdigest()
+
+
+def _proposal(snapshot: dict, report: dict) -> list[dict]:
+    if (
+        not covered(snapshot)
+        or snapshot["coverage"]["pages_expected"] != 1
+        or report["summary"]["exit_code"] == 2
+    ):
+        return []
+    candidates = []
+    for result in report["results"]:
+        if result["type"] != "component_value" or result["status"] != "FAIL":
             continue
-        expected = result.get("expected") or {}
-        if expected.get("component") is None or result.get("rule_id") is None:
+        expected = result["expected"]
+        value = expected["value"]
+        if value["unit"] != "ohm" or "equals" not in value:
             continue
-        matches = [c for c in snapshot.get("components") or [] if c.get("refdes") == expected.get("component")]
-        value = expected.get("value") or {}
-        if len(matches) != 1 or "equals" not in value:
-            continue
-        component = matches[0]
-        operations.append({
-            "op": "set_component_value",
-            "target": {"refdes": component.get("refdes"), "component_id": component.get("key"), "page_id": component.get("page_id")},
-            "precondition": {"kind": component.get("kind"), "value_raw": component.get("value_raw"), "value_si": component.get("value_si"), "unit": component.get("value_unit")},
-            "new_value": {"value_si": float(value["equals"]), "unit": value.get("unit")},
-            "reason": f"rule {result['rule_id']} failed",
-            "linked_rule_ids": [result["rule_id"]],
-        })
+        matches = [c for c in snapshot["components"] if c["refdes"] == expected["component"]]
+        if len(matches) != 1:
+            return []
+        c = matches[0]
+        if not (
+            c.get("kind") == "resistor"
+            and c.get("device_name") == "HC_Resistor"
+            and c.get("value_policy") == "generic-ohm-v1"
+            and c.get("fixed_part") is False
+            and all(c.get(k) for k in ("unique_id", "device_id", "page_id", "key"))
+            and re.fullmatch(r"R[1-9][0-9]*", c["refdes"])
+        ):
+            return []
+        new = float(value["equals"])
+        raw = f"{new / 1000:g}k" if new >= 1000 else f"{new:g}"
+        if parse_value(raw, "resistor") != (new, "ohm") or new <= 0:
+            return []
+        candidates.append(
+            {
+                "op": "set_component_value",
+                "target": {"refdes": c["refdes"], "component_id": c["key"], "page_id": c["page_id"]},
+                "precondition": {
+                    k: c[k]
+                    for k in ("unique_id", "device_id", "page_id", "value_raw", "value_si", "value_unit")
+                },
+                "new_value": {"raw": raw, "value_si": new, "unit": "ohm"},
+                "linked_rule_ids": [result["rule_id"]],
+            }
+        )
+    return candidates if len(candidates) == 1 else []
+
+
+def make_plan(snapshot: dict, report: dict) -> dict:
+    operations = _proposal(snapshot, report)
+    expected = []
+    if operations:
+        op = operations[0]
+        pre, target, new = op["precondition"], op["target"], op["new_value"]
+        expected.append(
+            {
+                "type": "COMPONENT_VALUE_CHANGED",
+                "object": f"{target['refdes']}@{target['page_id']}",
+                "refdes": target["refdes"],
+                "before": {"raw": pre["value_raw"], "si": pre["value_si"], "unit": "ohm"},
+                "after": {"raw": new["raw"], "si": new["value_si"], "unit": "ohm"},
+            }
+        )
     plan = {
         "schema_version": 1,
-        "plan_id": "plan-" + hashlib.sha256(json.dumps(operations, sort_keys=True).encode()).hexdigest()[:12],
-        "base_project_hash": snapshot.get("source", {}).get("project_sha256"),
-        "scope": {"board": snapshot.get("project", {}).get("board_id")},
+        "base_project_hash": snapshot["source"]["project_sha256"],
+        "rules_sha256": report["rules_sha256"],
+        "scope": {"board": snapshot["project"].get("board_id")},
         "operations": operations,
+        "expected_diff": expected,
         "requires_approval": True,
-        "status": "DRY_RUN_ONLY",
-        "limitations": ["Only set_component_value is allow-listed; apply always uses an isolated project copy and rechecks the full rule set."],
+        "status": "DRY_RUN_ONLY" if operations else "BLOCKED",
     }
-    plan["plan_sha256"] = hashlib.sha256(json.dumps(plan, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    plan["plan_id"] = "plan-" + digest(plan)[:12]
+    plan["plan_sha256"] = digest(plan)
     return plan

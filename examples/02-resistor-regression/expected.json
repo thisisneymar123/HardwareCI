@@ -1,6 +1,22 @@
 {
   "schema_version": 1,
-  "good": {"exit_code": 0, "all_rules": "PASS"},
-  "bad": {"exit_code": 1, "must_fail": ["R1-VALUE", "R1-SDA-PULLUP"], "diff_types": ["COMPONENT_VALUE_CHANGED"]},
-  "repaired": {"exit_code": 0, "all_rules": "PASS", "repair_status": "VERIFIED_FIX"}
+  "title": "电阻值回归",
+  "detail": "R1 由 4.7 kΩ 变成 47 kΩ，超过 SDA 上拉的允许范围。",
+  "rule_count": 3,
+  "good": {
+    "components": 4,
+    "exit_code": 0
+  },
+  "bad": {
+    "components": 4,
+    "exit_code": 1,
+    "fail": [
+      "R1-SDA-PULLUP",
+      "R1-VALUE"
+    ],
+    "unknown": [],
+    "events": [
+      "COMPONENT_VALUE_CHANGED:R1:4.7k>47k"
+    ]
+  }
 }

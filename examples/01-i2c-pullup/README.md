@@ -1,16 +1,7 @@
-# Case 01: I2C Pull-up Missing
+# 01 · SCL 上拉缺失
 
-Good has `R1=4.7k` between `3V3` and `I2C_SDA`, `R2=4.7k` between `3V3`
-and `I2C_SCL`, and `J1.1/J1.2` on SDA/SCL. Bad is a real EDA copy in which
-`R2` and its wires were removed with `SCH_SourcePrimitiveComponent.remove`.
+正常版 R1 和 R2 分别从 SDA、SCL 接到 3V3，均为 4.7kΩ。故障版只移除 R2 及其导线。
+J1.2 仍在 SCL，不能把上拉缺失误判为引脚错接。SCL-PULLUP 明确失败，
+R2-VALUE 因没有该器件返回 UNKNOWN，故障版退出码 2。
 
-```powershell
-hardwareci snapshot --project good/hardwareci-01-i2c-pullup-good.eprj3 --out runs/c01-good.json
-hardwareci snapshot --project bad/hardwareci-01-i2c-pullup-bad.eprj3 --out runs/c01-bad.json
-hardwareci check --snapshot runs/c01-good.json --rules rules.yaml --out runs/c01-good-check
-hardwareci check --snapshot runs/c01-bad.json --rules rules.yaml --out runs/c01-bad-check
-hardwareci diff --base runs/c01-good.json --head runs/c01-bad.json --out runs/c01-diff
-```
-
-Expected: good 6/6 PASS; bad has R2/SCL failures or unknown and the diff
-contains component removal plus pin/net endpoint changes.
+从仓库根目录运行 `python -m hardwareci examples --offline --out runs/replay`，选择本案例查看原图与差异。

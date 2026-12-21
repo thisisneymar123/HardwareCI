@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["schema_version", "rules"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "_ai": {"type": "object"},
+    "scope": {
+      "type": "object", "required": ["board"], "additionalProperties": false,
+      "properties": {"board": {"$ref": "#/$defs/text"}}
+    },
+    "rules": {
+      "type": "array", "minItems": 1, "maxItems": 500,
+      "items": {
+        "type": "object", "required": ["id", "type"], "unevaluatedProperties": false,
+        "properties": {
+          "id": {"$ref": "#/$defs/text"},
+          "severity": {"enum": ["error", "warning"]},
+          "description": {"type": "string"},
+          "source": {"type": "string"}
+        },
+        "oneOf": [
+          {
+            "required": ["component", "value"],
+            "properties": {
+              "type": {"const": "component_value"},
+              "component": {"$ref": "#/$defs/text"},
+              "component_kind": {"$ref": "#/$defs/kind"},
+              "value": {"$ref": "#/$defs/value"}
+            }
+          },
+          {
+            "required": ["component", "pin", "net"],
+            "properties": {
+              "type": {"const": "pin_connected_to"},
+              "component": {"$ref": "#/$defs/text"},
+              "pin": {"$ref": "#/$defs/text"},
+              "net": {"$ref": "#/$defs/text"}
+            }
+          },
+          {
+            "required": ["component_kind", "nets", "value"],
+            "properties": {
+              "type": {"const": "passive_between"},
+              "component_kind": {"$ref": "#/$defs/kind"},
+              "nets": {"type": "array", "minItems": 2, "maxItems": 2, "uniqueItems": true, "items": {"$ref": "#/$defs/text"}},
+              "min_count": {"type": "integer", "minimum": 1},
+              "value": {"$ref": "#/$defs/value"}
+            }
+          },
+          {
+            "required": ["anchors"],
+            "properties": {
+              "type": {"const": "nets_distinct"},
+              "anchors": {
+                "type": "array", "minItems": 2, "maxItems": 2, "uniqueItems": true,
+                "items": {
+                  "type": "object", "required": ["component", "pin"], "additionalProperties": false,
+                  "properties": {"component": {"$ref": "#/$defs/text"}, "pin": {"$ref": "#/$defs/text"}}
+                }
+              }
+            }
+          },
+          {"properties": {"type": {"const": "native_drc"}, "allow_warnings": {"type": "boolean"}}}
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "text": {"type": "string", "minLength": 1, "maxLength": 256, "pattern": "^\\S(?:[^\\r\\n]*\\S)?$"},
+    "kind": {"enum": ["resistor", "capacitor"]},
+    "number": {"type": "number", "minimum": 0, "maximum": 1e30},
+    "value": {
+      "type": "object", "additionalProperties": false, "required": ["unit"],
+      "properties": {
+        "unit": {"enum": ["ohm", "farad"]},
+        "equals": {"$ref": "#/$defs/number"},
+        "min": {"$ref": "#/$defs/number"},
+        "max": {"$ref": "#/$defs/number"}
+      },
+      "anyOf": [{"required": ["equals"]}, {"required": ["min"]}, {"required": ["max"]}]
+    }
+  }
+}
