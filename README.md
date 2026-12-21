@@ -61,4 +61,4 @@ python -m hardwareci repair plan --project $project --rules examples/02-resistor
 
 仓库：[thisisneymar123/HardwareCI](https://github.com/thisisneymar123/HardwareCI)
 
-参阅：[规则 schema](src/hardwareci/rules/rules.schema.json)、[在线设计说明](docs/design.md)、[验收表](docs/acceptance.md)、[标准 Agent 测试流程](docs/standard-agent-test.md)、[视频发布信息](docs/video-release.md)。
+参阅：[规则 schema](src/hardwareci/rules/rules.schema.json)、[在线设计说明](docs/design.md)、[验收表](docs/acceptance.md)、[标准 Agent 测试流程](docs/standard-agent-test.md)、[测试 Agent 交接说明](docs/test-agent-handoff.md)、[视频发布信息](docs/video-release.md)。
