@@ -38,4 +38,4 @@ Agent 侧已具备 DeepSeek、Anthropic、OpenAI、Gemini、Mistral、Qwen 的�
 
 1. 在已登录的全在线嘉立创 EDA 窗口中导入一个合并演示归档，并保存工程 UUID、文档清单、逐页回读和 DRC 结果。
 2. 取得至少一个真实模型的现场 benchmark 记录，再把 M3/A05 从 `PARTIAL` 提升。
-3. GitHub 已通过 API 正常提交并核对远端 commit `309226936354cf01dcabca5a825031b82706d55f` 与 Actions 成功；A11 已提升为 `VERIFIED`。
+3. GitHub 已通过 API 正常提交并核对远端 `main` 与 Actions 成功；A11 已提升为 `VERIFIED`。
