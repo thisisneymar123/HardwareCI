@@ -1,6 +1,6 @@
 # 能力矩阵
 
-当前仓库的案例入口是在线嘉立创 EDA Pro CLI。没有 EDA 桥接时，案例命令会明确失败，不会退回到 fixture。
+十组 `examples` 的入口是在线嘉立创 EDA Pro CLI。没有 EDA 桥接时，该命令会明确失败，不会退回到 fixture。`ddr3` 是独立下载原始 KiCad 文件的专项，不能替代上述在线验收。
 
 | ID | 能力 | 状态 | 说明 |
 |---|---|---|---|
@@ -15,4 +15,5 @@
 | CAP-09 | HTML 报告 | VERIFIED | 内嵌本次在线运行导出的 PNG，不引用用户原始路径。 |
 | CAP-10 | 在线模型候选 | IN_PROGRESS | DeepSeek、Anthropic、OpenAI、Gemini、Mistral、Qwen 协议适配器可配置；真实成绩需现场 API 请求。 |
 | CAP-11 | PCB 几何读回 | VERIFIED | USB/PCIe 案例从真实 PCB API 读回网络长度；源工程保存了走线和板框。 |
-| CAP-12 | PCB DRC / 阻抗实测 | NOT_TESTED | 批量快照明确记录 PCB DRC 为 `NOT_RUN`；阻抗是设计约束，不冒充场分析或 TDR 实测。 |
+| CAP-12 | PCB DRC / 阻抗实测 | PARTIAL | 批量快照记录 PCB DRC 为 `NOT_RUN`；USB / PCIe 四个变体单独执行原生 PCB DRC 均未通过。阻抗是设计约束，没有 TDR 实测。 |
+| CAP-13 | [DT01 DDR3 参考板](ddr3.md) | VERIFIED（限定） | 读取指定版本 KiCad 5 PCB 与导出网表，检查字节分组、端点、标称阻值及平面几何；未在嘉立创 EDA 导入、未做时序签核。 |

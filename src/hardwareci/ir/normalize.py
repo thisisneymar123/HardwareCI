@@ -231,6 +231,7 @@ def snapshot_from_payload(payload: dict[str, Any], project: Path, client_version
     # EasyEDA reports PCB routing length in mil. Normalize to millimetres and
     # retain the original unit/source for an auditable report.
     pcb_evidence = []
+    pcb_names_seen = set()
     for pcb in payload.get("pcbs") or []:
         pcb_row = {
             "uuid": pcb.get("uuid"),
@@ -246,9 +247,15 @@ def snapshot_from_payload(payload: dict[str, Any], project: Path, client_version
             name = str(name)
             net = nets_by_name.setdefault(name, {"id": f"name:{name}", "name": name, "endpoints": []})
             length = raw_net.get("length")
-            if isinstance(length, (int, float)) and math.isfinite(length) and length >= 0:
+            if name in pcb_names_seen:
+                # The IR currently keys by net name, not board UUID. Never let
+                # the last PCB silently supply a different board's length.
+                net.pop("length_mm", None)
+                net["length_source"] = "ambiguous-pcb-net"
+            elif type(length) in (int, float) and math.isfinite(length) and length >= 0:
                 net["length_mm"] = round(float(length) * 0.0254, 6)
                 net["length_source"] = "easyeda-pcb-net-length"
+            pcb_names_seen.add(name)
             pcb_row["nets"].append({"net": name, "length_mil": length})
         pcb_evidence.append(pcb_row)
 

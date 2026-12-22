@@ -88,6 +88,18 @@
             }
           },
           {
+            "required": ["nets", "dqs", "max_skew_mm"],
+            "properties": {
+              "type": {"const": "ddr_byte_lane"},
+              "dqs": {"$ref": "#/$defs/pair"},
+              "nets": {
+                "type": "array", "minItems": 9, "maxItems": 9, "uniqueItems": true,
+                "items": {"$ref": "#/$defs/text"}
+              },
+              "max_skew_mm": {"$ref": "#/$defs/positive"}
+            }
+          },
+          {
             "required": ["nets", "target_ohm", "tolerance_ohm"],
             "properties": {
               "type": {"const": "impedance"},

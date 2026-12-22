@@ -6,7 +6,7 @@
 
 **硬件设计回归检查工具。** HardwareCI 通过嘉立创 EDA 专业版桌面端读取真实 `.eprj3` 工程，提取网表、执行原生原理图 DRC，并输出设计规则检查结果和语义差异报告。
 
-旧的离线 fixture、离线回放和离线案例已删除。案例运行必须使用本机已连接的嘉立创 EDA CLI；程序不会把预设 JSON 当成真实 EDA 结果。
+原有十组 `examples` 回归必须使用本机已连接的嘉立创 EDA CLI，不会把预设 JSON 当成真实 EDA 结果。新增的 [8 层 Zynq DDR3 专项](docs/ddr3.md) 单独从上游获取 KiCad 原始 PCB 与网表，不计入嘉立创 EDA 或模型成绩。
 
 ## 运行
 
@@ -49,6 +49,12 @@ python -m pytest -ra
 | [06 PCIe x1 载板](examples/scenarios/06-pcie-x1-carrier/) | 6 | TX/RX/REFCLK、真实走线和去耦 | U1.14 误接、RX− 过长 | 12 |
 
 USB/PCIe 演示工程包含可在 EDA 里检查的 PCB 走线，长度由客户端 API 读回。阻抗规则读取 `hardwareci-constraints.json` 里的设计约束。此处的正常版通过列出的 HardwareCI 规则。单独复测时，USB/PCIe 的四个 PCB 变体均未通过原生 PCB DRC。
+
+## 开源实板专项：Zynq-7020 + 双颗 DDR3
+
+安装 `python -m pip install -e ".[ddr3]"`，然后执行 `python -m hardwareci ddr3 --out runs/board-ddr3`。每次新建目录、联网下载固定提交并核对 SHA-256。打开输出的 `index.html` 可查看原始走线投影、各字节组和逐个信号的路径。
+
+对照作者网表核验 313 个引脚和 29 个标称阻值；按两个接收端分别追踪时钟。8 个受控单故障、一次五故障组合和一次无故障顺序扰动均在解析后的独立副本上运行，不回写源板。原板存在需核实的内存料号和 6 项几何筛查提示。详见[方法和复现步骤](docs/ddr3.md)与[结果 JSON](docs/evidence/ddr3-dt01/summary.json)。本专项不代表原生 DRC、DDR 时序或硬件实测通过。
 
 ## 常用命令
 

@@ -1,0 +1,503 @@
+{
+  "baseline": {
+    "blocking": false,
+    "counts": {
+      "ERROR": 0,
+      "FAIL": 4,
+      "PASS": 346,
+      "SKIP": 0,
+      "UNKNOWN": 0
+    },
+    "exit_code": 0
+  },
+  "clock": {
+    "U15": {
+      "n_mm": 47.747339,
+      "p_mm": 46.22672,
+      "review": true,
+      "skew_mm": 1.520619
+    },
+    "U16": {
+      "n_mm": 34.764816,
+      "p_mm": 33.25664,
+      "review": true,
+      "skew_mm": 1.508176
+    }
+  },
+  "combined": {
+    "clock-via": true,
+    "cross-byte": true,
+    "trace-gap": true,
+    "vtt": true,
+    "zq": true
+  },
+  "commit": "5cb7c703f831d22c567289728a168692498f59f9",
+  "copper_layers": [
+    "TOP_GND",
+    "GND0",
+    "SIGNAL1",
+    "GND1",
+    "SIGNAL2",
+    "GND2",
+    "SIGNAL4",
+    "BOTTOM"
+  ],
+  "ddr_segments": 8612,
+  "ddr_vias": 169,
+  "detected": 8,
+  "exit_code": 0,
+  "inventory": {
+    "modules": 299,
+    "nets": 303,
+    "segments": 12613,
+    "tracks": 13577,
+    "vias": 964
+  },
+  "limits_mm": {
+    "byte": 2.5,
+    "pair": 0.5
+  },
+  "memory_identity": {
+    "U15": {
+      "mpn": "MT41K256M16TW-107",
+      "netlist_value": "MT41K256M16HA-125_E",
+      "pcb_value": "MT41K256M16HA-125_E",
+      "status": "REVIEW"
+    },
+    "U16": {
+      "mpn": "MT41K256M16TW-107",
+      "netlist_value": "MT41K256M16HA-125_E",
+      "pcb_value": "MT41K256M16HA-125_E",
+      "status": "REVIEW"
+    }
+  },
+  "mode": "KICAD5_SOURCE_STUDY",
+  "native_drc": "NOT_RUN",
+  "order_control": true,
+  "repository": "juliancoy/zynqPCB",
+  "screening": {
+    "DQS-0": {
+      "affected": [],
+      "expected": {
+        "max_skew_mm": 0.5,
+        "nets": [
+          "DDR3_DQS0_P",
+          "DDR3_DQS0_N"
+        ]
+      },
+      "explanation": "差分对长度差在约束内",
+      "observed": {
+        "lengths_mm": {
+          "DDR3_DQS0_N": 31.728844,
+          "DDR3_DQS0_P": 32.147487
+        },
+        "skew_mm": 0.418643
+      },
+      "rule_id": "DQS-0",
+      "severity": "warning",
+      "source": "screening-only",
+      "status": "PASS",
+      "type": "length_match"
+    },
+    "DQS-1": {
+      "affected": [],
+      "expected": {
+        "max_skew_mm": 0.5,
+        "nets": [
+          "DDR3_DQS1_P",
+          "DDR3_DQS1_N"
+        ]
+      },
+      "explanation": "差分对长度差在约束内",
+      "observed": {
+        "lengths_mm": {
+          "DDR3_DQS1_N": 18.799582,
+          "DDR3_DQS1_P": 18.367275
+        },
+        "skew_mm": 0.432307
+      },
+      "rule_id": "DQS-1",
+      "severity": "warning",
+      "source": "screening-only",
+      "status": "PASS",
+      "type": "length_match"
+    },
+    "DQS-2": {
+      "affected": [],
+      "expected": {
+        "max_skew_mm": 0.5,
+        "nets": [
+          "DDR3_DQS2_P",
+          "DDR3_DQS2_N"
+        ]
+      },
+      "explanation": "差分对长度差在约束内",
+      "observed": {
+        "lengths_mm": {
+          "DDR3_DQS2_N": 21.433383,
+          "DDR3_DQS2_P": 21.827498
+        },
+        "skew_mm": 0.394115
+      },
+      "rule_id": "DQS-2",
+      "severity": "warning",
+      "source": "screening-only",
+      "status": "PASS",
+      "type": "length_match"
+    },
+    "DQS-3": {
+      "affected": [],
+      "expected": {
+        "max_skew_mm": 0.5,
+        "nets": [
+          "DDR3_DQS3_P",
+          "DDR3_DQS3_N"
+        ]
+      },
+      "explanation": "差分对长度差超出约束",
+      "observed": {
+        "lengths_mm": {
+          "DDR3_DQS3_N": 18.346389,
+          "DDR3_DQS3_P": 19.179524
+        },
+        "skew_mm": 0.833135
+      },
+      "rule_id": "DQS-3",
+      "severity": "warning",
+      "source": "screening-only",
+      "status": "FAIL",
+      "type": "length_match"
+    },
+    "LANE-0": {
+      "affected": [],
+      "expected": {
+        "dqs": [
+          "DDR3_DQS0_P",
+          "DDR3_DQS0_N"
+        ],
+        "max_skew_mm": 2.5,
+        "nets": [
+          "DDR3_DQ0",
+          "DDR3_DQ1",
+          "DDR3_DQ2",
+          "DDR3_DQ3",
+          "DDR3_DQ4",
+          "DDR3_DQ5",
+          "DDR3_DQ6",
+          "DDR3_DQ7",
+          "DDR3_DM0"
+        ]
+      },
+      "explanation": "DQ/DM 与 DQS 平均线长差在筛查范围内",
+      "observed": {
+        "dqs_mean_mm": 31.938165,
+        "max_abs_mm": 1.848438,
+        "offsets_mm": {
+          "DDR3_DM0": -1.03257,
+          "DDR3_DQ0": -1.486721,
+          "DDR3_DQ1": 0.102994,
+          "DDR3_DQ2": -1.489365,
+          "DDR3_DQ3": 0.11722,
+          "DDR3_DQ4": -1.848438,
+          "DDR3_DQ5": -0.813154,
+          "DDR3_DQ6": 0.079117,
+          "DDR3_DQ7": -1.051806
+        },
+        "worst_net": "DDR3_DQ4"
+      },
+      "rule_id": "LANE-0",
+      "severity": "warning",
+      "source": "screening-only",
+      "status": "PASS",
+      "type": "ddr_byte_lane"
+    },
+    "LANE-1": {
+      "affected": [],
+      "expected": {
+        "dqs": [
+          "DDR3_DQS1_P",
+          "DDR3_DQS1_N"
+        ],
+        "max_skew_mm": 2.5,
+        "nets": [
+          "DDR3_DQ8",
+          "DDR3_DQ9",
+          "DDR3_DQ10",
+          "DDR3_DQ11",
+          "DDR3_DQ12",
+          "DDR3_DQ13",
+          "DDR3_DQ14",
+          "DDR3_DQ15",
+          "DDR3_DM1"
+        ]
+      },
+      "explanation": "DQ/DM 与 DQS 平均线长差超出筛查范围",
+      "observed": {
+        "dqs_mean_mm": 18.583429,
+        "max_abs_mm": 4.594638,
+        "offsets_mm": {
+          "DDR3_DM1": 2.03107,
+          "DDR3_DQ10": 0.782273,
+          "DDR3_DQ11": 4.594638,
+          "DDR3_DQ12": 2.077485,
+          "DDR3_DQ13": 1.946586,
+          "DDR3_DQ14": 0.894264,
+          "DDR3_DQ15": 4.213828,
+          "DDR3_DQ8": 1.343062,
+          "DDR3_DQ9": 0.335151
+        },
+        "worst_net": "DDR3_DQ11"
+      },
+      "rule_id": "LANE-1",
+      "severity": "warning",
+      "source": "screening-only",
+      "status": "FAIL",
+      "type": "ddr_byte_lane"
+    },
+    "LANE-2": {
+      "affected": [],
+      "expected": {
+        "dqs": [
+          "DDR3_DQS2_P",
+          "DDR3_DQS2_N"
+        ],
+        "max_skew_mm": 2.5,
+        "nets": [
+          "DDR3_DQ16",
+          "DDR3_DQ17",
+          "DDR3_DQ18",
+          "DDR3_DQ19",
+          "DDR3_DQ20",
+          "DDR3_DQ21",
+          "DDR3_DQ22",
+          "DDR3_DQ23",
+          "DDR3_DM2"
+        ]
+      },
+      "explanation": "DQ/DM 与 DQS 平均线长差超出筛查范围",
+      "observed": {
+        "dqs_mean_mm": 21.63044,
+        "max_abs_mm": 2.83042,
+        "offsets_mm": {
+          "DDR3_DM2": 0.010262,
+          "DDR3_DQ16": -2.83042,
+          "DDR3_DQ17": -2.111945,
+          "DDR3_DQ18": 0.375468,
+          "DDR3_DQ19": -2.602176,
+          "DDR3_DQ20": 2.483376,
+          "DDR3_DQ21": -0.169265,
+          "DDR3_DQ22": 2.003865,
+          "DDR3_DQ23": 1.369571
+        },
+        "worst_net": "DDR3_DQ16"
+      },
+      "rule_id": "LANE-2",
+      "severity": "warning",
+      "source": "screening-only",
+      "status": "FAIL",
+      "type": "ddr_byte_lane"
+    },
+    "LANE-3": {
+      "affected": [],
+      "expected": {
+        "dqs": [
+          "DDR3_DQS3_P",
+          "DDR3_DQS3_N"
+        ],
+        "max_skew_mm": 2.5,
+        "nets": [
+          "DDR3_DQ24",
+          "DDR3_DQ25",
+          "DDR3_DQ26",
+          "DDR3_DQ27",
+          "DDR3_DQ28",
+          "DDR3_DQ29",
+          "DDR3_DQ30",
+          "DDR3_DQ31",
+          "DDR3_DM3"
+        ]
+      },
+      "explanation": "DQ/DM 与 DQS 平均线长差超出筛查范围",
+      "observed": {
+        "dqs_mean_mm": 18.762957,
+        "max_abs_mm": 3.087414,
+        "offsets_mm": {
+          "DDR3_DM3": 3.087414,
+          "DDR3_DQ24": -1.50832,
+          "DDR3_DQ25": 2.037069,
+          "DDR3_DQ26": -1.950211,
+          "DDR3_DQ27": 1.137064,
+          "DDR3_DQ28": 2.597092,
+          "DDR3_DQ29": 1.937089,
+          "DDR3_DQ30": -1.941538,
+          "DDR3_DQ31": 2.337082
+        },
+        "worst_net": "DDR3_DM3"
+      },
+      "rule_id": "LANE-3",
+      "severity": "warning",
+      "source": "screening-only",
+      "status": "FAIL",
+      "type": "ddr_byte_lane"
+    }
+  },
+  "sha256": {
+    "DDR3.sch": "ded9daa042b3758b75f08a2b232fbe94540d1f98ef29afa6ffcbdf9e0801fd57",
+    "DFTBoard.kicad_pcb": "47de818404869c9907b4abd017d671519739c747d1cd0543d7c4bc5f8279d892",
+    "DFTBoard.net": "1011dba22d73cab5d5aa7fce76a9bc1ff3c9230bdde01c0ade93ebc806806a31",
+    "LICENSE": "099208fb16fcc2befc8d44ada8072d39b44c635417f9bf464dc6df7d70264b9d",
+    "README.md": "59c40d675d668b366ca4cc8941d16ea5c9bf67ed2c9cfc528db04e33dbf3fcf2"
+  },
+  "signal_pads": 195,
+  "signals": 71,
+  "timing": "NOT_RUN",
+  "traced": 71,
+  "variants": [
+    {
+      "before": {
+        "LANE-0": "PASS",
+        "LANE-1": "FAIL",
+        "PATH-DDR3_DQ0": "TRACED",
+        "PATH-DDR3_DQ8": "TRACED",
+        "PIN-U16.D7": "PASS",
+        "PIN-U16.E3": "PASS"
+      },
+      "case": "cross-byte",
+      "changed": {
+        "LANE-0": "UNKNOWN",
+        "LANE-1": "UNKNOWN",
+        "PATH-DDR3_DQ0": "UNKNOWN",
+        "PATH-DDR3_DQ8": "UNKNOWN",
+        "PIN-U16.D7": "FAIL",
+        "PIN-U16.E3": "FAIL"
+      },
+      "description": "U16 跨字节交换 DQ0 / DQ8",
+      "detected": true,
+      "expected": {
+        "PIN-U16.D7": "FAIL",
+        "PIN-U16.E3": "FAIL"
+      }
+    },
+    {
+      "before": {
+        "DQS-0": "PASS",
+        "LANE-0": "PASS",
+        "PATH-DDR3_DQS0_N": "TRACED",
+        "PATH-DDR3_DQS0_P": "TRACED",
+        "PIN-U16.F3": "PASS",
+        "PIN-U16.G3": "PASS"
+      },
+      "case": "reverse-dqs",
+      "changed": {
+        "DQS-0": "UNKNOWN",
+        "LANE-0": "UNKNOWN",
+        "PATH-DDR3_DQS0_N": "UNKNOWN",
+        "PATH-DDR3_DQS0_P": "UNKNOWN",
+        "PIN-U16.F3": "FAIL",
+        "PIN-U16.G3": "FAIL"
+      },
+      "description": "U16 反接 DQS0 P / N",
+      "detected": true,
+      "expected": {
+        "PIN-U16.F3": "FAIL",
+        "PIN-U16.G3": "FAIL"
+      }
+    },
+    {
+      "before": {
+        "PIN-R51.2": "PASS"
+      },
+      "case": "vtt",
+      "changed": {
+        "PIN-R51.2": "FAIL"
+      },
+      "description": "R51 端接由 VTT 改接地",
+      "detected": true,
+      "expected": {
+        "PIN-R51.2": "FAIL"
+      }
+    },
+    {
+      "before": {
+        "VALUE-R46": "PASS"
+      },
+      "case": "zq",
+      "changed": {
+        "VALUE-R46": "FAIL"
+      },
+      "description": "R46 校准电阻 240 → 24 Ω",
+      "detected": true,
+      "expected": {
+        "VALUE-R46": "FAIL"
+      }
+    },
+    {
+      "before": {
+        "LANE-0": "PASS"
+      },
+      "case": "dq-delay",
+      "changed": {
+        "LANE-0": "FAIL"
+      },
+      "description": "DQ0 路径增加 6 mm",
+      "detected": true,
+      "expected": {
+        "LANE-0": "FAIL"
+      }
+    },
+    {
+      "before": {
+        "DQS-0": "PASS",
+        "LANE-0": "PASS"
+      },
+      "case": "dqs-delay",
+      "changed": {
+        "DQS-0": "FAIL",
+        "LANE-0": "FAIL"
+      },
+      "description": "DQS0_P 路径增加 6 mm",
+      "detected": true,
+      "expected": {
+        "DQS-0": "FAIL"
+      }
+    },
+    {
+      "before": {
+        "LANE-2": "FAIL",
+        "PATH-DDR3_DQ23": "TRACED"
+      },
+      "case": "trace-gap",
+      "changed": {
+        "LANE-2": "UNKNOWN",
+        "PATH-DDR3_DQ23": "UNKNOWN"
+      },
+      "description": "移除 DQ23 最长线段",
+      "detected": true,
+      "expected": {
+        "LANE-2": "UNKNOWN",
+        "PATH-DDR3_DQ23": "UNKNOWN"
+      }
+    },
+    {
+      "before": {
+        "PATH-DDR3_CK_P": "TRACED"
+      },
+      "case": "clock-via",
+      "changed": {
+        "PATH-DDR3_CK_P": "UNKNOWN"
+      },
+      "description": "移除 CK_P 的一颗过孔",
+      "detected": true,
+      "expected": {
+        "PATH-DDR3_CK_P": "UNKNOWN"
+      }
+    }
+  ],
+  "via_contact_nets": [
+    "DDR3_A1",
+    "DDR3_DM3",
+    "DDR3_DQ20",
+    "DDR3_DQ21",
+    "DDR3_WE#"
+  ]
+}

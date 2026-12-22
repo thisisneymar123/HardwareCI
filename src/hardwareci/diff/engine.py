@@ -96,7 +96,7 @@ def diff_snapshots(base: dict[str, Any], head: dict[str, Any]) -> dict[str, Any]
     for name in sorted(set(old_nets) & set(new_nets)):
         old_net = next((net for net in base.get("nets", []) if net.get("name") == name), None)
         new_net = next((net for net in head.get("nets", []) if net.get("name") == name), None)
-        for field in ("length_mm", "impedance_ohm", "layer", "pair_id"):
+        for field in ("length_mm", "impedance_ohm", "layer", "pair_id", "path_status", "via_count"):
             old_value, new_value = (old_net or {}).get(field), (new_net or {}).get(field)
             # Native PCB extraction may round a route at a different segment
             # boundary by a few micrometres. Treat that as format noise, while

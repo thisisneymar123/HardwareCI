@@ -31,6 +31,13 @@ def validate_rules_document(document: Any) -> dict[str, Any]:
         if name in seen:
             raise RuleConfigError(f"duplicate rule id: {name}")
         seen.add(name)
+        if rule["type"] == "ddr_byte_lane" and set(rule["dqs"]).intersection(rule["nets"]):
+            raise RuleConfigError(f"{name}: strobe nets cannot double as data/mask nets")
+        if rule["type"] == "differential_pair":
+            anchors = rule["anchors"]
+            pins = {(a["component"], a["pin"]) for a in anchors}
+            if {a["net"] for a in anchors} != set(rule["nets"]) or len(pins) != len(anchors):
+                raise RuleConfigError(f"{name}: unique anchors must cover exactly the two declared nets")
         if "value" not in rule:
             continue
         val = rule["value"]
@@ -78,9 +85,9 @@ def _net_token(pin: dict[str, Any] | None) -> str | None:
     return str(pin.get("net_name") or pin.get("net_id")) if (pin.get("net_name") or pin.get("net_id")) else None
 
 
-def _named_nets(snapshot: dict[str, Any], names: list[str]) -> tuple[dict[str, dict[str, Any]] | None, str | None]:
-    if not isinstance(names, list) or len(names) != 2 or len(set(names)) != 2:
-        return None, "规则必须指定两个不同的网络"
+def _named_nets(snapshot: dict[str, Any], names: list[str], count: int = 2) -> tuple[dict[str, dict[str, Any]] | None, str | None]:
+    if not isinstance(names, list) or len(names) != count or len(set(names)) != count:
+        return None, f"规则必须指定 {count} 个不同的网络"
     found: dict[str, dict[str, Any]] = {}
     for name in names:
         matches = [net for net in snapshot.get("nets", []) if net.get("name") == name]
@@ -135,6 +142,45 @@ def _check_length_match(rule: dict[str, Any], snapshot: dict[str, Any]) -> dict[
     passed = skew <= float(rule["max_skew_mm"]) and (lower is None or min(lengths.values()) >= float(lower)) and (upper is None or max(lengths.values()) <= float(upper))
     return _base_result(rule, "PASS" if passed else "FAIL", {"lengths_mm": lengths, "skew_mm": round(skew, 6)},
                         "差分对长度差在约束内" if passed else "差分对长度差超出约束")
+
+
+def _check_ddr_byte_lane(rule: dict, snapshot: dict) -> dict:
+    unknown = _coverage_unknown(rule, snapshot)
+    if unknown:
+        return unknown
+    nets, error = _named_nets(snapshot, rule["dqs"] + rule["nets"], 11)
+    if error:
+        return _base_result(rule, "UNKNOWN", {"error": error}, "DDR 字节组不完整")
+    lengths = {}
+    devices = set()
+    connected = {name: set() for name in nets}
+    for component in snapshot["components"]:
+        for pin in component["pins"]:
+            if pin.get("net_name") in connected:
+                connected[pin["net_name"]].add((component["key"], pin["number"]))
+    for name, net in nets.items():
+        endpoints = net.get("endpoints") or []
+        pads = {(e.get("component"), e.get("pin")) for e in endpoints if isinstance(e, dict)}
+        refs = {ref for ref, pin in pads}
+        length = net.get("length_mm")
+        if (len(endpoints) != 2 or len(refs) != 2 or pads != connected[name]
+                or net.get("path_status", "TRACED") != "TRACED" or type(length) not in (int, float)
+                or not math.isfinite(length) or length <= 0):
+            return _base_result(rule, "UNKNOWN", {"net": name}, "缺少可验证的点对点走线长度或端点")
+        devices.add(tuple(sorted(refs)))
+        lengths[name] = length
+    if len(devices) != 1:
+        return _base_result(rule, "FAIL", {"devices": sorted(devices)}, "字节组跨越不同的器件对")
+    # Planar length screening only. Pin swaps and DQS P/N skew are separate checks.
+    reference = sum(lengths[n] for n in rule["dqs"]) / 2
+    offsets = {n: lengths[n] - reference for n in rule["nets"]}
+    worst = max(offsets, key=lambda n: abs(offsets[n]))
+    passed = abs(offsets[worst]) <= rule["max_skew_mm"]
+    observed = {"dqs_mean_mm": round(reference, 6), "worst_net": worst,
+                "max_abs_mm": round(abs(offsets[worst]), 6),
+                "offsets_mm": {n: round(v, 6) for n, v in offsets.items()}}
+    return _base_result(rule, "PASS" if passed else "FAIL", observed,
+                        "DQ/DM 与 DQS 平均线长差在筛查范围内" if passed else "DQ/DM 与 DQS 平均线长差超出筛查范围")
 
 
 def _check_impedance(rule: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]:
@@ -399,6 +445,8 @@ def _check_one(rule: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]
         return _check_differential_pair(rule, snapshot)
     if rule_type == "length_match":
         return _check_length_match(rule, snapshot)
+    if rule_type == "ddr_byte_lane":
+        return _check_ddr_byte_lane(rule, snapshot)
     if rule_type == "impedance":
         return _check_impedance(rule, snapshot)
     return _base_result(rule, "UNKNOWN", None, "当前版本尚未接入经验证的原生 ERC/DRC 结果")

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HardwareCI | DT01 DDR3 走线审查</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#172923;background:#fbfcfb;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main,header{max-width:1220px;margin:auto;padding:0 32px}
+header,.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header{min-height:60px;border-bottom:1px solid #cddbd4;color:#486157;font-size:14px}
+strong{color:#006c52}a{color:#006c52;text-underline-offset:3px}
+h1,h2,p,figure{margin:0}h1{font-size:30px;line-height:1.3;margin:26px 0 6px}
+h2{font-size:18px;margin-bottom:10px}p,figcaption{color:#4a6158;font-size:14px}
+section{padding:22px 0;border-top:1px solid #cddbd4}figure{min-width:0}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);padding:19px 0;gap:16px}
+.metrics span{display:block;color:#587064;font-size:13px}.metrics b{font:600 25px/1.4 system-ui}
+.focus{display:grid;grid-template-columns:minmax(340px,0.95fr) minmax(460px,1.25fr);gap:30px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+.scroll{overflow-x:auto}td,th{text-align:left;white-space:nowrap;border-bottom:1px solid #dce4e0;padding:9px 8px}
+td:first-child,th:first-child{padding-left:1px}th{font-weight:500;color:#50685f;background:#f1f5f3}
+.warn{color:#a0460c;font-weight:600}.ok{color:#007357;font-weight:600}
+.note{background:#fff4e4;color:#74370c;padding:11px 14px;margin:15px 0;border-left:3px solid #d07823}
+select{border:1px solid #abc1b5;border-radius:4px;background:white;color:#193d31;padding:6px;font-size:14px;max-width:100%}
+svg{display:block;width:100%;height:auto;max-height:495px;background:#122c29;margin:6px 0 8px}
+svg text{font:bold 0.74px monospace;fill:#eef8f5;text-anchor:middle}
+code{font:13px/1.5 Consolas,monospace}footer{margin:12px 0 30px;font-size:13px;color:#466057}
+@media(max-width:920px){.focus{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}
+main,header{padding:0 16px}header{padding-block:10px}h1{font-size:24px}.metrics b{font-size:22px}td,th{padding:8px 6px}}
+</style>
+<header><strong>HardwareCI &nbsp; / &nbsp; 开源板专项</strong><span>DT01 v3 &nbsp; · &nbsp; KiCad 5 源文件 &nbsp; / &nbsp; 非嘉立创 EDA 会话</span></header>
+<main>
+<h1>Zynq-7020 · DDR3 布线审查</h1>
+<p>8 层 PCB，32 位数据总线。控制器 U20 连接两颗 x16 内存 U16 和 U15。原设计与故障注入分开计分。</p>
+<div id="metrics" class="metrics"></div>
+<section class="focus">
+<figure>
+<div class="row"><h2>DDR3 局部走线</h2><select id="net" aria-label="查看走线"></select></div>
+<svg viewBox="154 107.5 28 33" role="img" aria-label="DDR3 真实布线投影，内存位于上侧，控制器位于下侧">
+<g id="traces" fill="none" stroke-width=".067" stroke-linecap="round"></g>
+<text x="160" y="108.9">U15 · DQ16-31</text><text x="172" y="108.9">U16 · DQ0-15</text>
+<text x="166" y="139.8">U20 · ZYNQ-7020</text>
+</svg>
+<figcaption id="detail"></figcaption>
+</figure>
+<div style="min-width:0">
+<h2>原板 · 四个字节组</h2>
+<p id="limits"></p>
+<div class="scroll"><table><thead><tr><th>组</th><th>DQS 线差</th><th>最偏信号</th><th>最大偏差</th></tr></thead><tbody id="lanes"></tbody></table></div>
+<p id="annotation" class="note"></p>
+<h2>时钟 · 分别量到两颗内存</h2>
+<div class="scroll"><table><thead><tr><th>终点</th><th>CK_P</th><th>CK_N</th><th>线差</th></tr></thead><tbody id="clock"></tbody></table></div>
+<p style="margin-top:12px">长度单位为 mm，只算 PCB 平面走线。时钟按 U20 到每个负载的路径分别计算，不把所有分支相加。</p>
+<p id="scope" style="margin-top:10px"></p>
+</div></section>
+<section>
+<h2>原板 · 内存料号核对</h2>
+<div class="scroll"><table><thead><tr><th>位号</th><th>PCB 标称</th><th>网表标称</th><th>采购料号 MPN</th><th>字段对照</th></tr></thead><tbody id="parts"></tbody></table></div>
+<p style="margin-top:10px">字段不同可能源于替代料或沿用旧符号。仅提示核对实际装配型号、封装和速率等级，不把字符串差异判作电路错误。</p>
+</section>
+<section>
+<h2>故障注入 · 独立内存副本</h2>
+<p>每次只改变一个条件后重新运行。FAIL 表示规则发现不匹配；UNKNOWN 表示路径证据不足，阻断判断。已有告警不计为新命中。</p>
+<div class="scroll"><table><thead><tr><th>改动</th><th>预期检查</th><th>实际变化</th><th>结果</th></tr></thead><tbody id="faults"></tbody></table></div>
+<p id="controls" style="margin-top:12px"></p>
+</section>
+<section>
+<h2>范围与证据</h2>
+<p id="evidence"></p>
+<p>阈值仅用于几何初筛，不是厂商时序要求。未包含过孔垂直长度、封装延迟、叠层传播速度、串扰或阻抗仿真。未运行原生 DRC，也未验证上电、训练或读写。</p>
+<p>引脚及标称阻值以作者导出的 DFTBoard.net 为对照，未重新生成网表。设计作者将 DDR3 功能列为未测试。</p>
+<footer><a href="summary.json">结果 JSON</a> · <a href="checks.json">逐条规则</a> · <a href="snapshot.json">路径数据</a> · <a id="upstream">原始提交</a> · <a href="source/LICENSE">MIT</a> © 2021 Julian Loiacono</footer>
+</section></main>
+<script>
+const {summary:s,routes,geometry}=__REPORT__;
+const el=id=>document.getElementById(id), fmt=n=>n==null?'未知':n.toFixed(3);
+const metrics=[['板上封装',s.inventory.modules],['信号路径可追踪',s.traced+' / '+s.signals],['DDR 线段 / 过孔',s.ddr_segments+' / '+s.ddr_vias],['故障响应符合预期',s.detected+' / '+s.variants.length]];
+el('metrics').innerHTML=metrics.map(([k,v])=>'<div><span>'+k+'</span><b>'+v+'</b></div>').join('');
+const cell=(v,attention)=>'<td class="'+(attention?'warn':'')+'">'+v+'</td>';
+const row=(id,cells)=>el(id).insertAdjacentHTML('beforeend','<tr>'+cells.join('')+'</tr>');
+el('limits').textContent='筛查线：差分对 '+s.limits_mm.pair+' mm，DQ / DM 相对同组 DQS 平均长度 '+s.limits_mm.byte+' mm。橙色表示需复核。';
+for(let i=0;i<4;i++){
+ const d=s.screening['DQS-'+i],l=s.screening['LANE-'+i],a=l.observed;
+ row('lanes',[cell(i<2?'U16 · '+i:'U15 · '+i),cell(fmt(d.observed.skew_mm),d.status!=='PASS'),
+ cell((a.worst_net||'未知').replace('DDR3_','')),cell(fmt(a.max_abs_mm),l.status!=='PASS')]);
+}
+for(const [ref,c] of Object.entries(s.clock)) row('clock',[cell(ref),cell(fmt(c.p_mm)),cell(fmt(c.n_mm)),cell(fmt(c.skew_mm),c.review!==false)]);
+const count=Object.values(s.screening).filter(x=>x.status==='FAIL').length+Object.values(s.clock).filter(x=>x.review).length;
+const screeningCount=Object.values(s.screening).length,totals=s.baseline.counts;
+el('annotation').textContent=count+' 项几何偏差超过本次筛查线。这些是复核线索，不代表 DDR3 一定无法工作。';
+el('scope').textContent='原板网表对照：'+(totals.PASS-Object.values(s.screening).filter(x=>x.status==='PASS').length)+' / '+(Object.values(totals).reduce((a,b)=>a+b,0)-screeningCount)+' 条引脚及标称阻值规则通过。';
+for(const [ref,m] of Object.entries(s.memory_identity)){
+ const tr=el('parts').insertRow();
+ for(const v of [ref,m.pcb_value,m.netlist_value,m.mpn,m.status])tr.insertCell().textContent=v||'未知';
+ tr.lastElementChild.className=m.status==='MATCH'?'ok':'warn';
+}
+for(const f of s.variants){
+ const names=Object.keys(f.expected);
+ const labels=names.map(k=>'<code>'+k+'</code>').join('<br>');
+ const changes=names.map(k=>(f.before[k]||'')+' → '+(f.changed[k]||'无变化')).join('<br>');
+ row('faults',[cell('<a href="variants/'+f.case+'.json">'+f.description+'</a>'),cell(labels),cell(changes),'<td class="'+(f.detected?'ok':'warn')+'">'+(f.detected?'命中':'未命中')+'</td>']);
+}
+el('controls').textContent='额外对照：五项故障同时注入，响应符合预期 '+Object.values(s.combined).filter(Boolean).length+' / 5。只调整线段存储顺序：'+(s.order_control?'判定不变，未产生误报。':'结果不一致，需复核。');
+el('evidence').textContent=s.signal_pads+' 个信号端点。'+s.via_contact_nets.length+' 个网络用同网通孔焊盘内的端点补充连接关系，不能替代完整铜皮连通性检查。';
+el('upstream').href='https://github.com/'+s.repository+'/tree/'+s.commit;
+const menu=el('net');
+menu.add(new Option('全部网络','all'));
+for(let i=0;i<4;i++) menu.add(new Option('字节组 '+i,String(i)));
+menu.add(new Option('时钟 CK_P / CK_N','clock'));
+for(const key of Object.keys(geometry).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}))) menu.add(new Option(key,key));
+function laneOf(n){
+ if(n.startsWith('DDR3_CK_')) return 'clock';
+ for(let i=0;i<4;i++){
+  const {nets,dqs}=s.screening['LANE-'+i].expected;
+  if(nets.includes(n)||dqs.includes(n))return String(i);
+ }
+ return 'control';
+}
+function draw(){
+ const selection=menu.value, colors=['#50e2c1','#8fbafa','#ffc672','#ea9fda'];
+ const active=[],context=[];
+ for(const [n,g] of Object.entries(geometry)){
+  const group=laneOf(n),on=selection==='all'||selection===group||selection===n;
+  const color=selection===n?'#fff7ad':colors[group]||(group==='clock'?'#ff7968':'#85a89e');
+  const dots=([x,y],r)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'"/>';
+  (on?active:context).push('<g stroke="'+color+'" opacity="'+(on?1:0.095)+'"><path d="'+g.lines+'"/>'+
+    g.vias.map(p=>dots(p,.16)).join('')+'<g fill="'+color+'">'+g.pads.map(p=>dots(p,.135)).join('')+'</g></g>');
+ }
+ el('traces').innerHTML=context.join('')+active.join('');
+ const route=routes[selection];
+ el('detail').textContent=route?.paths_mm?Object.entries(route.paths_mm).map(([u,d])=>'U20 → '+u+'：'+fmt(d)+' mm').join(' · ')+' | '+route.vias+' 个过孔 | '+route.layers.join(', '):
+ route?'路径证据不足':'多层投影 · 绿色 / 蓝色 / 黄色 / 粉色分别表示字节组 0 / 1 / 2 / 3，红色为时钟。';
+}
+menu.onchange=draw;draw();
+</script></html>

@@ -92,6 +92,11 @@ def build_parser() -> argparse.ArgumentParser:
     examples.add_argument("--out", required=True, help="a new output directory")
     examples.add_argument("--executable")
 
+    ddr = sub.add_parser("ddr3", help="fetch and stress-test the pinned 8-layer KiCad reference (not EasyEDA)")
+    ddr.add_argument("--out", required=True, help="a new output directory")
+    ddr.add_argument("--pair-mm", type=float, default=0.5, help="DQS and CK geometry review threshold")
+    ddr.add_argument("--lane-mm", type=float, default=2.5, help="DQ/DM to DQS mean geometry review threshold")
+
     doctor = sub.add_parser("doctor", help="probe the installed EasyEDA Pro CLI bridge")
     doctor.add_argument("--json", action="store_true", dest="as_json")
     doctor.add_argument("--executable")
@@ -172,6 +177,18 @@ def build_parser() -> argparse.ArgumentParser:
 
 def run(args: argparse.Namespace) -> int:
     _safe_outputs(args)
+    if args.command == "ddr3":
+        try:
+            from .ddr3 import run_ddr3
+        except ModuleNotFoundError as exc:
+            if exc.name not in {"networkx", "sexpdata"}:
+                raise
+            raise HardwareCIError('install the reference extras: python -m pip install -e ".[ddr3]"') from exc
+        result = run_ddr3(_path(args.out), args.pair_mm, args.lane_mm)
+        print(result["mode"], f"routes {result['traced']}/{result['signals']},",
+              f"variants {result['detected']}/{len(result['variants'])}, native DRC NOT_RUN;",
+              _path(args.out) / "index.html")
+        return result["exit_code"]
     if args.command == "examples":
         from .examples import run_examples
 
