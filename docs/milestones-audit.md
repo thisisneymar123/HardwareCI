@@ -4,9 +4,9 @@
 
 ## M1 工程提取与 IR
 
-**结论：VERIFIED。** `EasyEDAAdapter` 通过 `lceda-pro` headless session 读取工程索引、图页 UUID、JLCEDA 原理图网表、器件属性和原生原理图 DRC。格式校验、覆盖完整性、唯一位号和引脚完整性在进入规则引擎前执行。在线证据见 [`docs/evidence/online-six-20261221`](evidence/online-six-20261221/)，客户端为 EasyEDA Pro 4.1.126。
+**结论：VERIFIED。** `EasyEDAAdapter` 通过 `lceda-pro` 无界面会话读取本地工程索引、图页 UUID、JLCEDA 原理图网表、器件属性和原生原理图 DRC。格式校验、覆盖完整性、唯一位号和引脚完整性在进入规则引擎前执行。桌面端验证使用 EasyEDA Pro 4.1.126，证据见 [`docs/evidence/online-six-20261221`](evidence/online-six-20261221/)。
 
-本轮额外核对了 PCB：USB/PCIe 工程的网络长度由 `pcb_Net.getAllNets()` 在线读回，并把原始 mil 和归一化 mm 一起记录。空 PCB 不再触发 headless 枚举，避免把宿主等待误报成成功。
+USB/PCIe 工程的网络长度由 `pcb_Net.getAllNets()` 读回，并记录原始 mil 和归一化 mm。批量读取会跳过没有布线的 PCB。
 
 ## M2 Diff + Rule Engine
 
@@ -32,10 +32,15 @@ Agent 侧已具备 DeepSeek、Anthropic、OpenAI、Gemini、Mistral、Qwen 的�
 
 **结论：VERIFIED（范围受限）。** 以历史提交 `1e2709d` 的六组规则/期望为设计依据，重新生成了六组原生 `.eprj3` good/bad 工程，避免恢复离线 JSON fixture。USB/PCIe 工程经 EasyEDA Pro typed API 导入原理图变更、保存真实 PCB 走线、端点过孔和板框；在线套件重新提取并验证长度差、端点配对、坏例变化和 sidecar 约束来源。
 
-该阶段明确不包含：自动布线、阻抗场求解、板厂实测、生产 DRC 通过、云端发布成功。上述能力若未取得新鲜现场证据，必须保持 `NOT_TESTED` 或 `BLOCKED`。
+当前验证范围是设计规则回归和演示。详细 PCB DRC、阻抗场求解、板厂实测和生产验收均需独立证据。
+
+## 云端演示验收
+
+六组的正常版和故障版已通过嘉立创 EDA 网页版 4.1.128 导入一个个人工作区项目。打开后确认有 12 张原理图和 12 个 PCB 文档。通过「工程另存为（本地）」重新导出，与上传包按文档类型和 UUID 比对。忽略导出时重写的文档头和记录顺序，97 份文档的设计记录全部一致。
+
+导入前在桌面端 4.1.126 逐页核对了器件值、引脚网络和原生原理图 DRC。12 页共 6 个警告，0 个错误。USB 的 D− 在正常版和故障版分别为 42.4 mm 和 48.7 mm。PCIe 的 RX− 分别为 48.5 mm 和 61.4 mm。另对这四个 PCB 运行了原生 `pcb_Drc.check(true, false, false)`，均返回 `false`。云端归档对账及桌面端设计规则的结果独立于 PCB DRC 门禁。
 
 ## 复审后的下一步
 
-1. 在已登录的全在线嘉立创 EDA 窗口中导入一个合并演示归档，并保存工程 UUID、文档清单、逐页回读和 DRC 结果。
-2. 取得至少一个真实模型的现场 benchmark 记录，再把 M3/A05 从 `PARTIAL` 提升。
-3. GitHub 已通过 API 正常提交并核对远端 `main` 与 Actions 成功；A11 已提升为 `VERIFIED`。
+1. 取得至少一个真实模型的现场 benchmark 记录，再把 M3/A05 从 `PARTIAL` 提升。
+2. GitHub 已通过 API 正常提交并核对远端 `main` 与 Actions 成功；A11 已提升为 `VERIFIED`。
