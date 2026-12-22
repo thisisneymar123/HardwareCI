@@ -1,0 +1,111 @@
+{
+  "project": {
+    "board_id": "Board1",
+    "name": "hardwareci-03-interface-pinmap-bad",
+    "project_id": null
+  },
+  "results": [
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge3",
+        "3a51eecf1a5ed2a7:gge3"
+      ],
+      "expected": {
+        "anchors": [
+          {
+            "component": "J1",
+            "pin": "1"
+          },
+          {
+            "component": "J1",
+            "pin": "2"
+          }
+        ]
+      },
+      "explanation": "两个锚点网络不同",
+      "observed": {
+        "net_tokens": [
+          "name:IRQ",
+          "name:I2C_SCL"
+        ]
+      },
+      "rule_id": "I2C-NETS-DISTINCT",
+      "severity": "error",
+      "source": "case-03-manual-expected",
+      "status": "PASS",
+      "type": "nets_distinct"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge3"
+      ],
+      "expected": {
+        "component": "J1",
+        "net": "I2C_SCL",
+        "pin": "2"
+      },
+      "explanation": "引脚网络满足约束",
+      "observed": {
+        "net": "I2C_SCL",
+        "pin": "2"
+      },
+      "rule_id": "J1-SCL-PINMAP",
+      "severity": "error",
+      "source": "case-03-manual-expected",
+      "status": "PASS",
+      "type": "pin_connected_to"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge3"
+      ],
+      "expected": {
+        "component": "J1",
+        "net": "I2C_SDA",
+        "pin": "1"
+      },
+      "explanation": "引脚连接到错误网络",
+      "observed": {
+        "net": "IRQ",
+        "pin": "1"
+      },
+      "rule_id": "J1-SDA-PINMAP",
+      "severity": "error",
+      "source": "case-03-manual-expected",
+      "status": "FAIL",
+      "type": "pin_connected_to"
+    },
+    {
+      "affected": [],
+      "expected": {},
+      "explanation": "原生 DRC 没有阻断性违规",
+      "observed": {
+        "pages": 1,
+        "violations": {
+          "error": 0,
+          "fatalError": 0,
+          "warn": 0
+        }
+      },
+      "rule_id": "NATIVE-DRC",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "native_drc"
+    }
+  ],
+  "rules_sha256": "7a0aff6ba38516dedd0d727a7a6b22c9ba9880bd777c466feeb9d64816b16fb4",
+  "schema_version": 1,
+  "snapshot_sha256": "cfd451a882c04771fae2e3b582d574581174fa2fc715589ce6a07a1749b93805",
+  "summary": {
+    "blocking": true,
+    "counts": {
+      "ERROR": 0,
+      "FAIL": 1,
+      "PASS": 3,
+      "SKIP": 0,
+      "UNKNOWN": 0
+    },
+    "exit_code": 1
+  }
+}

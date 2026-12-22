@@ -1,0 +1,207 @@
+{
+  "project": {
+    "board_id": "Board1",
+    "name": "hardwareci-05-usb2-highspeed-good",
+    "project_id": null
+  },
+  "results": [
+    {
+      "affected": [],
+      "expected": {
+        "allow_warnings": true
+      },
+      "explanation": "原生 DRC 没有阻断性违规",
+      "observed": {
+        "pages": 1,
+        "violations": {
+          "error": 0,
+          "fatalError": 0,
+          "warn": 0
+        }
+      },
+      "rule_id": "NATIVE-DRC",
+      "severity": "error",
+      "source": "native-schematic-drc",
+      "status": "PASS",
+      "type": "native_drc"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge75d090e1e2425fb7",
+        "3a51eecf1a5ed2a7:gge75d090e1e2425fb7",
+        "3a51eecf1a5ed2a7:gged7fabc6df6e6dd83",
+        "3a51eecf1a5ed2a7:gged7fabc6df6e6dd83"
+      ],
+      "expected": {
+        "anchors": [
+          {
+            "component": "J1",
+            "net": "USB_D_P",
+            "pin": "1"
+          },
+          {
+            "component": "J1",
+            "net": "USB_D_N",
+            "pin": "2"
+          },
+          {
+            "component": "U1",
+            "net": "USB_D_P",
+            "pin": "5"
+          },
+          {
+            "component": "U1",
+            "net": "USB_D_N",
+            "pin": "6"
+          }
+        ],
+        "nets": [
+          "USB_D_P",
+          "USB_D_N"
+        ]
+      },
+      "explanation": "差分对正负端点和网络数量满足约束",
+      "observed": {
+        "anchors": [
+          {
+            "actual": "USB_D_P",
+            "component": "J1",
+            "expected": "USB_D_P",
+            "pin": "1"
+          },
+          {
+            "actual": "USB_D_N",
+            "component": "J1",
+            "expected": "USB_D_N",
+            "pin": "2"
+          },
+          {
+            "actual": "USB_D_P",
+            "component": "U1",
+            "expected": "USB_D_P",
+            "pin": "5"
+          },
+          {
+            "actual": "USB_D_N",
+            "component": "U1",
+            "expected": "USB_D_N",
+            "pin": "6"
+          }
+        ],
+        "endpoint_counts": {
+          "USB_D_N": 2,
+          "USB_D_P": 2
+        }
+      },
+      "rule_id": "USB-DIFF",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "differential_pair"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge75d090e1e2425fb7"
+      ],
+      "expected": {
+        "component": "J1",
+        "net": "GND",
+        "pin": "3"
+      },
+      "explanation": "引脚网络满足约束",
+      "observed": {
+        "net": "GND",
+        "pin": "3"
+      },
+      "rule_id": "USB-GROUND",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "pin_connected_to"
+    },
+    {
+      "affected": [],
+      "expected": {
+        "nets": [
+          "USB_D_P",
+          "USB_D_N"
+        ],
+        "target_ohm": 90,
+        "tolerance_ohm": 10
+      },
+      "explanation": "差分对阻抗在容差内",
+      "observed": {
+        "impedance_ohm": {
+          "USB_D_N": 90.0,
+          "USB_D_P": 90.0
+        },
+        "target_ohm": 90.0,
+        "tolerance_ohm": 10.0
+      },
+      "rule_id": "USB-IMPEDANCE",
+      "severity": "error",
+      "source": "design_constraint:hardwareci-constraints.json",
+      "status": "PASS",
+      "type": "impedance"
+    },
+    {
+      "affected": [],
+      "expected": {
+        "max_length_mm": 60,
+        "max_skew_mm": 0.75,
+        "min_length_mm": 30,
+        "nets": [
+          "USB_D_P",
+          "USB_D_N"
+        ]
+      },
+      "explanation": "差分对长度差在约束内",
+      "observed": {
+        "lengths_mm": {
+          "USB_D_N": 42.4,
+          "USB_D_P": 41.999999
+        },
+        "skew_mm": 0.400001
+      },
+      "rule_id": "USB-SKEW",
+      "severity": "error",
+      "source": "native-pcb-net-length",
+      "status": "PASS",
+      "type": "length_match"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge75d090e1e2425fb7"
+      ],
+      "expected": {
+        "component": "J1",
+        "net": "VBUS",
+        "pin": "4"
+      },
+      "explanation": "引脚网络满足约束",
+      "observed": {
+        "net": "VBUS",
+        "pin": "4"
+      },
+      "rule_id": "USB-VBUS",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "pin_connected_to"
+    }
+  ],
+  "rules_sha256": "98c621e3331cdabf15ded79325494445e4f05f053f9c1a0e244663f28a40f2fd",
+  "schema_version": 1,
+  "snapshot_sha256": "aa8e476cd53c506240f421a7ab7c7adc5209bf7a233b9a0421faf8fd4e3874c6",
+  "summary": {
+    "blocking": false,
+    "counts": {
+      "ERROR": 0,
+      "FAIL": 0,
+      "PASS": 6,
+      "SKIP": 0,
+      "UNKNOWN": 0
+    },
+    "exit_code": 0
+  }
+}

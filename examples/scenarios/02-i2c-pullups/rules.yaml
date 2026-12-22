@@ -1,0 +1,45 @@
+schema_version: 1
+rules:
+  - id: NATIVE-DRC
+    type: native_drc
+    allow_warnings: true
+    source: native-schematic-drc
+  - id: R1-VALUE
+    type: component_value
+    component: R1
+    component_kind: resistor
+    value: {equals: 4700, unit: ohm}
+    source: historical-six-manual-expected
+  - id: R2-VALUE
+    type: component_value
+    component: R2
+    component_kind: resistor
+    value: {equals: 4700, unit: ohm}
+    source: historical-six-manual-expected
+  - id: SDA-PINMAP
+    type: pin_connected_to
+    component: J1
+    pin: "1"
+    net: I2C_SDA
+    source: historical-six-manual-expected
+  - id: SCL-PINMAP
+    type: pin_connected_to
+    component: J1
+    pin: "2"
+    net: I2C_SCL
+    source: historical-six-manual-expected
+  - id: SDA-PULLUP
+    type: passive_between
+    component_kind: resistor
+    nets: [3V3, I2C_SDA]
+    value: {min: 2200, max: 10000, unit: ohm}
+    source: historical-six-manual-expected
+  - id: SCL-PULLUP
+    type: passive_between
+    component_kind: resistor
+    nets: [3V3, I2C_SCL]
+    value: {min: 2200, max: 10000, unit: ohm}
+    source: historical-six-manual-expected
+  - id: I2C-NETS-DISTINCT
+    type: nets_distinct
+    anchors: [{component: J1, pin: "1"}, {component: J1, pin: "2"}]

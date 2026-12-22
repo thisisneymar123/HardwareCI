@@ -1,0 +1,44 @@
+{
+  "base_project_sha256": "7fb4b93e328557f3fc6ea695dd34923421a45413617c9af8ccf572b303bc43f1",
+  "comparable": true,
+  "events": [
+    {
+      "after": {
+        "raw": "10nF",
+        "si": 1e-08,
+        "unit": "farad"
+      },
+      "before": {
+        "raw": "100nF",
+        "si": 1e-07,
+        "unit": "farad"
+      },
+      "object": "C1@3a51eecf1a5ed2a7",
+      "refdes": "C1",
+      "type": "COMPONENT_VALUE_CHANGED"
+    },
+    {
+      "after": {
+        "raw": "100k",
+        "si": 100000.0,
+        "unit": "ohm"
+      },
+      "before": {
+        "raw": "10k",
+        "si": 10000.0,
+        "unit": "ohm"
+      },
+      "object": "R1@3a51eecf1a5ed2a7",
+      "refdes": "R1",
+      "type": "COMPONENT_VALUE_CHANGED"
+    }
+  ],
+  "head_project_sha256": "466935a67fefda7e53daeadc818f4c28382ffb0bd01f833cddec3809a3065c50",
+  "schema_version": 1,
+  "summary": {
+    "event_count": 2,
+    "types": [
+      "COMPONENT_VALUE_CHANGED"
+    ]
+  }
+}

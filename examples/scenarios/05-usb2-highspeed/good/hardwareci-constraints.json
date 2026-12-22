@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "source": "design_constraint",
+  "method": "USB2 differential target from case specification; not a fabrication measurement",
+  "impedance_ohm": {"USB_D_P": 90, "USB_D_N": 90}
+}

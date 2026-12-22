@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "source": "design_constraint",
+  "method": "intentional bad geometry regression; impedance targets remain nominal and are not fabrication measurements",
+  "impedance_ohm": {"PCIE_TX_P": 85, "PCIE_TX_N": 85, "PCIE_RX_P": 85, "PCIE_RX_N": 85, "REFCLK_P": 85, "REFCLK_N": 85}
+}

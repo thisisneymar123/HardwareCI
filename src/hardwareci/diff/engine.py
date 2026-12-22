@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from ..ir.normalize import covered
@@ -96,10 +97,20 @@ def diff_snapshots(base: dict[str, Any], head: dict[str, Any]) -> dict[str, Any]
         old_net = next((net for net in base.get("nets", []) if net.get("name") == name), None)
         new_net = next((net for net in head.get("nets", []) if net.get("name") == name), None)
         for field in ("length_mm", "impedance_ohm", "layer", "pair_id"):
-            if old_net and new_net and old_net.get(field) != new_net.get(field):
+            old_value, new_value = (old_net or {}).get(field), (new_net or {}).get(field)
+            # Native PCB extraction may round a route at a different segment
+            # boundary by a few micrometres. Treat that as format noise, while
+            # retaining real length or impedance regressions.
+            same_geometry = (
+                field == "length_mm"
+                and isinstance(old_value, (int, float))
+                and isinstance(new_value, (int, float))
+                and math.isclose(old_value, new_value, rel_tol=0, abs_tol=1e-3)
+            )
+            if old_net and new_net and old_value != new_value and not same_geometry:
                 events.append({
                     "type": "NET_PROPERTY_CHANGED", "object": name, "field": field,
-                    "before": old_net.get(field), "after": new_net.get(field),
+                    "before": old_value, "after": new_value,
                 })
 
     for key in sorted(set(base_components) - set(head_components)):

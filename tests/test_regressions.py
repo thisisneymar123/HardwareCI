@@ -66,8 +66,8 @@ def test_online_scenario_suite_and_no_stale_output(tmp_path):
     out = tmp_path / "suite"
     result = run_examples(out)
     assert result["mode"] == "online"
-    assert len(result["cases"]) == 4
-    assert sum(c["good"]["report"]["summary"]["counts"]["PASS"] for c in result["cases"]) == 26
+    assert len(result["cases"]) == 10
+    assert sum(c["good"]["report"]["summary"]["counts"]["PASS"] for c in result["cases"]) == 66
     assert (out / "index.html").stat().st_size > 10_000
     with pytest.raises(FileExistsError):
         run_examples(out)

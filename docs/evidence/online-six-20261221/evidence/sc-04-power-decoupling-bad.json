@@ -1,0 +1,299 @@
+{
+  "components": [
+    {
+      "device_id": "f1575409d1be86db",
+      "device_name": "HC_C_2_0_1",
+      "fixed_part": false,
+      "footprint": "HC_C0603",
+      "key": "3a51eecf1a5ed2a7:ggef8f32700941a244a",
+      "kind": "capacitor",
+      "page_id": "3a51eecf1a5ed2a7",
+      "pins": [
+        {
+          "name": "1",
+          "net_id": "name:3V3",
+          "net_name": "3V3",
+          "number": "1"
+        },
+        {
+          "name": "2",
+          "net_id": "name:GND",
+          "net_name": "GND",
+          "number": "2"
+        }
+      ],
+      "refdes": "C1",
+      "unique_id": "ggef8f32700941a244a",
+      "value_policy": null,
+      "value_raw": "10nF",
+      "value_si": 1e-08,
+      "value_unit": "farad"
+    },
+    {
+      "device_id": "f1575409d1be86db",
+      "device_name": "HC_C_2_0_1",
+      "fixed_part": false,
+      "footprint": "HC_C0603",
+      "key": "3a51eecf1a5ed2a7:gge34148e51271ac928",
+      "kind": "capacitor",
+      "page_id": "3a51eecf1a5ed2a7",
+      "pins": [
+        {
+          "name": "1",
+          "net_id": "name:3V3",
+          "net_name": "3V3",
+          "number": "1"
+        },
+        {
+          "name": "2",
+          "net_id": "name:GND",
+          "net_name": "GND",
+          "number": "2"
+        }
+      ],
+      "refdes": "C2",
+      "unique_id": "gge34148e51271ac928",
+      "value_policy": null,
+      "value_raw": "1uF",
+      "value_si": 1e-06,
+      "value_unit": "farad"
+    },
+    {
+      "device_id": "2f7fd0b3db8d9fbd",
+      "device_name": "HC_J_3_-1_1",
+      "fixed_part": false,
+      "footprint": "HC_J_3_-1_1_test",
+      "key": "3a51eecf1a5ed2a7:gge43a3a76e4f743f6b",
+      "kind": "connector",
+      "page_id": "3a51eecf1a5ed2a7",
+      "pins": [
+        {
+          "name": "1",
+          "net_id": "name:3V3",
+          "net_name": "3V3",
+          "number": "1"
+        },
+        {
+          "name": "2",
+          "net_id": "name:GND",
+          "net_name": "GND",
+          "number": "2"
+        },
+        {
+          "name": "3",
+          "net_id": "name:RESET",
+          "net_name": "RESET",
+          "number": "3"
+        }
+      ],
+      "refdes": "J1",
+      "unique_id": "gge43a3a76e4f743f6b",
+      "value_policy": null,
+      "value_raw": "POWER",
+      "value_si": null,
+      "value_unit": null
+    },
+    {
+      "device_id": "de8a46619719de6e",
+      "device_name": "HC_R_2_0_1",
+      "fixed_part": false,
+      "footprint": "HC_R0603",
+      "key": "3a51eecf1a5ed2a7:gge6a62bf231a02c27f",
+      "kind": "resistor",
+      "page_id": "3a51eecf1a5ed2a7",
+      "pins": [
+        {
+          "name": "1",
+          "net_id": "name:3V3",
+          "net_name": "3V3",
+          "number": "1"
+        },
+        {
+          "name": "2",
+          "net_id": "name:RESET",
+          "net_name": "RESET",
+          "number": "2"
+        }
+      ],
+      "refdes": "R1",
+      "unique_id": "gge6a62bf231a02c27f",
+      "value_policy": "generic-ohm-v1",
+      "value_raw": "100k",
+      "value_si": 100000.0,
+      "value_unit": "ohm"
+    },
+    {
+      "device_id": "473856da08009f03",
+      "device_name": "HC_U_3_0_1",
+      "fixed_part": false,
+      "footprint": "HC_U_3_0_1_test",
+      "key": "3a51eecf1a5ed2a7:gge01a25226f92ee406",
+      "kind": "ic",
+      "page_id": "3a51eecf1a5ed2a7",
+      "pins": [
+        {
+          "name": "3V3",
+          "net_id": "name:3V3",
+          "net_name": "3V3",
+          "number": "1"
+        },
+        {
+          "name": "GND",
+          "net_id": "name:GND",
+          "net_name": "GND",
+          "number": "2"
+        },
+        {
+          "name": "RESET",
+          "net_id": "name:RESET",
+          "net_name": "RESET",
+          "number": "3"
+        }
+      ],
+      "refdes": "U1",
+      "unique_id": "gge01a25226f92ee406",
+      "value_policy": null,
+      "value_raw": "REGULATOR_LOAD",
+      "value_si": null,
+      "value_unit": null
+    }
+  ],
+  "coverage": {
+    "complete": true,
+    "pages_expected": 1,
+    "pages_loaded": 1,
+    "unresolved": []
+  },
+  "evidence": {
+    "cli": {
+      "commands": [
+        "doctor",
+        "open --headless true",
+        "invoke --code-file",
+        "session close --destroy"
+      ],
+      "session_id": "4f401ebc-3f9d-432b-877c-10f6aceda75a",
+      "version": "4.1.126.e878aa07"
+    },
+    "format": {
+      "command": "format validate --file",
+      "summary": {
+        "byCode": {
+          "REF_UNVERIFIABLE": 1
+        },
+        "error": 0,
+        "info": 1,
+        "warning": 0
+      }
+    },
+    "loaded_pages": [
+      {
+        "name": "P1",
+        "uuid": "3a51eecf1a5ed2a7"
+      }
+    ],
+    "native_drc": [
+      {
+        "page_id": "3a51eecf1a5ed2a7",
+        "page_name": "P1",
+        "violations": []
+      }
+    ],
+    "netlist_type": "JLCEDA",
+    "pages": [
+      {
+        "name": "P1",
+        "uuid": "3a51eecf1a5ed2a7"
+      }
+    ],
+    "pcb": [],
+    "session_close": {
+      "ok": true,
+      "value": {
+        "headless": true,
+        "sessionId": "4f401ebc-3f9d-432b-877c-10f6aceda75a",
+        "status": "closed"
+      }
+    }
+  },
+  "nets": [
+    {
+      "endpoints": [
+        {
+          "component": "3a51eecf1a5ed2a7:gge01a25226f92ee406",
+          "pin": "1"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gge34148e51271ac928",
+          "pin": "1"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gge43a3a76e4f743f6b",
+          "pin": "1"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gge6a62bf231a02c27f",
+          "pin": "1"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:ggef8f32700941a244a",
+          "pin": "1"
+        }
+      ],
+      "id": "name:3V3",
+      "name": "3V3"
+    },
+    {
+      "endpoints": [
+        {
+          "component": "3a51eecf1a5ed2a7:gge01a25226f92ee406",
+          "pin": "2"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gge34148e51271ac928",
+          "pin": "2"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gge43a3a76e4f743f6b",
+          "pin": "2"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:ggef8f32700941a244a",
+          "pin": "2"
+        }
+      ],
+      "id": "name:GND",
+      "name": "GND"
+    },
+    {
+      "endpoints": [
+        {
+          "component": "3a51eecf1a5ed2a7:gge01a25226f92ee406",
+          "pin": "3"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gge43a3a76e4f743f6b",
+          "pin": "3"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gge6a62bf231a02c27f",
+          "pin": "2"
+        }
+      ],
+      "id": "name:RESET",
+      "name": "RESET"
+    }
+  ],
+  "project": {
+    "board_id": "Board1",
+    "name": "hardwareci-04-power-decoupling-bad",
+    "project_id": null
+  },
+  "schema_version": 1,
+  "source": {
+    "adapter": "easyeda",
+    "client_version": "4.1.126.e878aa07",
+    "project_path": "examples/scenarios/04-power-decoupling/bad/hardwareci-04-power-decoupling-bad.eprj3",
+    "project_sha256": "466935a67fefda7e53daeadc818f4c28382ffb0bd01f833cddec3809a3065c50"
+  }
+}

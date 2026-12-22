@@ -17,13 +17,13 @@ from .provider import Provider, parse_candidate
 
 TASKS = (
     (
-        "要求 I2C_SDA 到 3V3 之间至少有一个 2200 到 10000 欧姆的电阻。只生成一个路径检查。",
+        "要求 I2C_SCL 到 3V3 之间至少有一个 2200 到 10000 欧姆的电阻。只生成一个路径检查。",
         [
-            {"type": "passive_between", "nets": ["3V3", "I2C_SDA"], "component_kind": "resistor", "min_count": 1, "value": {"min": 2200, "max": 10000, "unit": "ohm"}},
+            {"type": "passive_between", "nets": ["3V3", "I2C_SCL"], "component_kind": "resistor", "min_count": 1, "value": {"min": 2200, "max": 10000, "unit": "ohm"}},
         ],
     ),
     (
-        "要求 R1 是 4.7kΩ 电阻，并且位于 3V3 和 I2C_SDA 之间。只生成这两条检查。",
+        "要求 R1 是 4.7kΩ 电阻，并且位于 3V3 和 I2C_SDA 之间，路径电阻范围为 2.2kΩ 到 10kΩ。只生成这两条检查。",
         [
             {"type": "component_value", "component": "R1", "component_kind": "resistor", "value": {"equals": 4700, "unit": "ohm"}},
             {"type": "passive_between", "nets": ["3V3", "I2C_SDA"], "component_kind": "resistor", "min_count": 1, "value": {"min": 2200, "max": 10000, "unit": "ohm"}},
@@ -44,7 +44,10 @@ TASKS = (
     ),
 )
 
-BENCHMARK_CASES = CASES
+# The frozen model benchmark remains the four I2C/interface prompts.  The
+# scenario runner has two additional high-speed structural cases, but they do
+# not silently change the historical model score or billed request count.
+BENCHMARK_CASES = CASES[:4]
 
 
 def _intent(rules: list[dict]) -> list[dict]:

@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "title": "PCIe x1 高速载板",
+  "detail": "Good 版包含 TX/RX/REFCLK 三组差分对和去耦；Bad 版把 U1.14 RX_N 接到 RX_P，并把 RX_N 走线拉长。阻抗是受追踪的设计约束，不是生产板实测。",
+  "rule_count": 12,
+  "good": {"components": 4, "exit_code": 0},
+  "bad": {"components": 4, "exit_code": 1, "fail": ["RX-PAIR", "RX-SKEW"], "unknown": [], "events": ["NET_ENDPOINTS_CHANGED:PCIE_RX_N", "NET_ENDPOINTS_CHANGED:PCIE_RX_P", "PIN_CONNECTION_CHANGED:U1.14:PCIE_RX_N>PCIE_RX_P", "NET_PROPERTY_CHANGED:PCIE_RX_N:length_mm"]}
+}

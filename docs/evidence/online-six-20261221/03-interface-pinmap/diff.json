@@ -1,0 +1,77 @@
+{
+  "base_project_sha256": "016ab6b1dd30071a692d0681552a44915f994ee0aa477bc6490ead8d9573a8af",
+  "comparable": true,
+  "events": [
+    {
+      "after": [
+        [
+          "J2@3a51eecf1a5ed2a7",
+          "1"
+        ],
+        [
+          "R1@3a51eecf1a5ed2a7",
+          "2"
+        ]
+      ],
+      "before": [
+        [
+          "J1@3a51eecf1a5ed2a7",
+          "1"
+        ],
+        [
+          "J2@3a51eecf1a5ed2a7",
+          "1"
+        ],
+        [
+          "R1@3a51eecf1a5ed2a7",
+          "2"
+        ]
+      ],
+      "object": "I2C_SDA",
+      "type": "NET_ENDPOINTS_CHANGED"
+    },
+    {
+      "after": [
+        [
+          "J1@3a51eecf1a5ed2a7",
+          "1"
+        ],
+        [
+          "J1@3a51eecf1a5ed2a7",
+          "4"
+        ],
+        [
+          "J2@3a51eecf1a5ed2a7",
+          "4"
+        ]
+      ],
+      "before": [
+        [
+          "J1@3a51eecf1a5ed2a7",
+          "4"
+        ],
+        [
+          "J2@3a51eecf1a5ed2a7",
+          "4"
+        ]
+      ],
+      "object": "IRQ",
+      "type": "NET_ENDPOINTS_CHANGED"
+    },
+    {
+      "after": "IRQ",
+      "before": "I2C_SDA",
+      "object": "J1@3a51eecf1a5ed2a7.1",
+      "type": "PIN_CONNECTION_CHANGED"
+    }
+  ],
+  "head_project_sha256": "cfd451a882c04771fae2e3b582d574581174fa2fc715589ce6a07a1749b93805",
+  "schema_version": 1,
+  "summary": {
+    "event_count": 3,
+    "types": [
+      "NET_ENDPOINTS_CHANGED",
+      "PIN_CONNECTION_CHANGED"
+    ]
+  }
+}

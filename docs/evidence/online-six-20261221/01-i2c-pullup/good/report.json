@@ -1,0 +1,197 @@
+{
+  "project": {
+    "board_id": "Board1",
+    "name": "hardwareci-01-i2c-pullup-good",
+    "project_id": null
+  },
+  "results": [
+    {
+      "affected": [],
+      "expected": {},
+      "explanation": "原生 DRC 没有阻断性违规",
+      "observed": {
+        "pages": 1,
+        "violations": {
+          "error": 0,
+          "fatalError": 0,
+          "warn": 0
+        }
+      },
+      "rule_id": "NATIVE-DRC",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "native_drc"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge1"
+      ],
+      "expected": {
+        "component": "R1",
+        "component_kind": "resistor",
+        "value": {
+          "equals": 4700,
+          "unit": "ohm"
+        }
+      },
+      "explanation": "器件值满足约束",
+      "observed": {
+        "unit": "ohm",
+        "value_raw": "4.7k",
+        "value_si": 4700.0
+      },
+      "rule_id": "R1-VALUE",
+      "severity": "error",
+      "source": "case-01-manual-expected",
+      "status": "PASS",
+      "type": "component_value"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge2"
+      ],
+      "expected": {
+        "component": "R2",
+        "component_kind": "resistor",
+        "value": {
+          "equals": 4700,
+          "unit": "ohm"
+        }
+      },
+      "explanation": "器件值满足约束",
+      "observed": {
+        "unit": "ohm",
+        "value_raw": "4.7k",
+        "value_si": 4700.0
+      },
+      "rule_id": "R2-VALUE",
+      "severity": "error",
+      "source": "case-01-manual-expected",
+      "status": "PASS",
+      "type": "component_value"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge3"
+      ],
+      "expected": {
+        "component": "J1",
+        "net": "I2C_SCL",
+        "pin": "2"
+      },
+      "explanation": "引脚网络满足约束",
+      "observed": {
+        "net": "I2C_SCL",
+        "pin": "2"
+      },
+      "rule_id": "SCL-PINMAP",
+      "severity": "error",
+      "source": "case-01-manual-expected",
+      "status": "PASS",
+      "type": "pin_connected_to"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge2"
+      ],
+      "expected": {
+        "component_kind": "resistor",
+        "min_count": 1,
+        "nets": [
+          "3V3",
+          "I2C_SCL"
+        ],
+        "value": {
+          "max": 10000,
+          "min": 2200,
+          "unit": "ohm"
+        }
+      },
+      "explanation": "存在满足路径约束的无源器件",
+      "observed": {
+        "candidates": {
+          "R2": "4.7k"
+        },
+        "components": [
+          "R2"
+        ],
+        "qualifying_count": 1,
+        "unresolved": []
+      },
+      "rule_id": "SCL-PULLUP",
+      "severity": "error",
+      "source": "case-01-manual-expected",
+      "status": "PASS",
+      "type": "passive_between"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge3"
+      ],
+      "expected": {
+        "component": "J1",
+        "net": "I2C_SDA",
+        "pin": "1"
+      },
+      "explanation": "引脚网络满足约束",
+      "observed": {
+        "net": "I2C_SDA",
+        "pin": "1"
+      },
+      "rule_id": "SDA-PINMAP",
+      "severity": "error",
+      "source": "case-01-manual-expected",
+      "status": "PASS",
+      "type": "pin_connected_to"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge1"
+      ],
+      "expected": {
+        "component_kind": "resistor",
+        "min_count": 1,
+        "nets": [
+          "3V3",
+          "I2C_SDA"
+        ],
+        "value": {
+          "max": 10000,
+          "min": 2200,
+          "unit": "ohm"
+        }
+      },
+      "explanation": "存在满足路径约束的无源器件",
+      "observed": {
+        "candidates": {
+          "R1": "4.7k"
+        },
+        "components": [
+          "R1"
+        ],
+        "qualifying_count": 1,
+        "unresolved": []
+      },
+      "rule_id": "SDA-PULLUP",
+      "severity": "error",
+      "source": "case-01-manual-expected",
+      "status": "PASS",
+      "type": "passive_between"
+    }
+  ],
+  "rules_sha256": "054e5e1c4064955c5262dfcc61f492add0ae3c0dd59b7daf07ede98c0377ff8d",
+  "schema_version": 1,
+  "snapshot_sha256": "e4cd66a04e45233e270f1b3d3759dcdba67b7a68d79a107bae13119bb9d875be",
+  "summary": {
+    "blocking": false,
+    "counts": {
+      "ERROR": 0,
+      "FAIL": 0,
+      "PASS": 7,
+      "SKIP": 0,
+      "UNKNOWN": 0
+    },
+    "exit_code": 0
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "base_project_sha256": "aa8e476cd53c506240f421a7ab7c7adc5209bf7a233b9a0421faf8fd4e3874c6",
+  "comparable": true,
+  "events": [
+    {
+      "after": 48.700001,
+      "before": 42.4,
+      "field": "length_mm",
+      "object": "USB_D_N",
+      "type": "NET_PROPERTY_CHANGED"
+    },
+    {
+      "after": 72.0,
+      "before": 90.0,
+      "field": "impedance_ohm",
+      "object": "USB_D_N",
+      "type": "NET_PROPERTY_CHANGED"
+    }
+  ],
+  "head_project_sha256": "ed90297e67eb08b7aacc8f1ac942dcb0389fa64aa40919ca6d686965754ae527",
+  "schema_version": 1,
+  "summary": {
+    "event_count": 2,
+    "types": [
+      "NET_PROPERTY_CHANGED"
+    ]
+  }
+}

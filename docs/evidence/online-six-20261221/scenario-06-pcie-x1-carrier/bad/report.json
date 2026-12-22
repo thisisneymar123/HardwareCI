@@ -1,0 +1,483 @@
+{
+  "project": {
+    "board_id": "Board1",
+    "name": "hardwareci-06-pcie-x1-carrier-bad",
+    "project_id": null
+  },
+  "results": [
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge82deedad53bd06d9",
+        "3a51eecf1a5ed2a7:gged3efd35820e054a6"
+      ],
+      "expected": {
+        "component_kind": "capacitor",
+        "nets": [
+          "3V3",
+          "GND"
+        ],
+        "value": {
+          "equals": 1e-07,
+          "unit": "farad"
+        }
+      },
+      "explanation": "存在满足路径约束的无源器件",
+      "observed": {
+        "candidates": {
+          "C1": "100nF",
+          "C2": "1uF"
+        },
+        "components": [
+          "C1"
+        ],
+        "qualifying_count": 1,
+        "unresolved": []
+      },
+      "rule_id": "C1-DECOUPLING",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "passive_between"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge82deedad53bd06d9",
+        "3a51eecf1a5ed2a7:gged3efd35820e054a6"
+      ],
+      "expected": {
+        "component_kind": "capacitor",
+        "nets": [
+          "3V3",
+          "GND"
+        ],
+        "value": {
+          "equals": 1e-06,
+          "unit": "farad"
+        }
+      },
+      "explanation": "存在满足路径约束的无源器件",
+      "observed": {
+        "candidates": {
+          "C1": "100nF",
+          "C2": "1uF"
+        },
+        "components": [
+          "C2"
+        ],
+        "qualifying_count": 1,
+        "unresolved": []
+      },
+      "rule_id": "C2-BULK",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "passive_between"
+    },
+    {
+      "affected": [],
+      "expected": {
+        "allow_warnings": true
+      },
+      "explanation": "原生 DRC 没有阻断性违规",
+      "observed": {
+        "pages": 1,
+        "violations": {
+          "error": 0,
+          "fatalError": 0,
+          "warn": 1
+        }
+      },
+      "rule_id": "NATIVE-DRC",
+      "severity": "error",
+      "source": "native-schematic-drc",
+      "status": "PASS",
+      "type": "native_drc"
+    },
+    {
+      "affected": [],
+      "expected": {
+        "nets": [
+          "REFCLK_P",
+          "REFCLK_N"
+        ],
+        "target_ohm": 85,
+        "tolerance_ohm": 8
+      },
+      "explanation": "差分对阻抗在容差内",
+      "observed": {
+        "impedance_ohm": {
+          "REFCLK_N": 85.0,
+          "REFCLK_P": 85.0
+        },
+        "target_ohm": 85.0,
+        "tolerance_ohm": 8.0
+      },
+      "rule_id": "REFCLK-IMPEDANCE",
+      "severity": "error",
+      "source": "design_constraint:hardwareci-constraints.json",
+      "status": "PASS",
+      "type": "impedance"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+        "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+        "3a51eecf1a5ed2a7:gge5997bc0192f28ebc",
+        "3a51eecf1a5ed2a7:gge5997bc0192f28ebc"
+      ],
+      "expected": {
+        "anchors": [
+          {
+            "component": "J1",
+            "net": "REFCLK_P",
+            "pin": "5"
+          },
+          {
+            "component": "J1",
+            "net": "REFCLK_N",
+            "pin": "6"
+          },
+          {
+            "component": "U1",
+            "net": "REFCLK_P",
+            "pin": "15"
+          },
+          {
+            "component": "U1",
+            "net": "REFCLK_N",
+            "pin": "16"
+          }
+        ],
+        "nets": [
+          "REFCLK_P",
+          "REFCLK_N"
+        ]
+      },
+      "explanation": "差分对正负端点和网络数量满足约束",
+      "observed": {
+        "anchors": [
+          {
+            "actual": "REFCLK_P",
+            "component": "J1",
+            "expected": "REFCLK_P",
+            "pin": "5"
+          },
+          {
+            "actual": "REFCLK_N",
+            "component": "J1",
+            "expected": "REFCLK_N",
+            "pin": "6"
+          },
+          {
+            "actual": "REFCLK_P",
+            "component": "U1",
+            "expected": "REFCLK_P",
+            "pin": "15"
+          },
+          {
+            "actual": "REFCLK_N",
+            "component": "U1",
+            "expected": "REFCLK_N",
+            "pin": "16"
+          }
+        ],
+        "endpoint_counts": {
+          "REFCLK_N": 2,
+          "REFCLK_P": 2
+        }
+      },
+      "rule_id": "REFCLK-PAIR",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "differential_pair"
+    },
+    {
+      "affected": [],
+      "expected": {
+        "max_length_mm": 80,
+        "max_skew_mm": 0.75,
+        "min_length_mm": 20,
+        "nets": [
+          "REFCLK_P",
+          "REFCLK_N"
+        ]
+      },
+      "explanation": "差分对长度差在约束内",
+      "observed": {
+        "lengths_mm": {
+          "REFCLK_N": 40.200001,
+          "REFCLK_P": 40.000001
+        },
+        "skew_mm": 0.2
+      },
+      "rule_id": "REFCLK-SKEW",
+      "severity": "error",
+      "source": "native-pcb-net-length",
+      "status": "PASS",
+      "type": "length_match"
+    },
+    {
+      "affected": [],
+      "expected": {
+        "nets": [
+          "PCIE_RX_P",
+          "PCIE_RX_N"
+        ],
+        "target_ohm": 85,
+        "tolerance_ohm": 8
+      },
+      "explanation": "差分对阻抗在容差内",
+      "observed": {
+        "impedance_ohm": {
+          "PCIE_RX_N": 85.0,
+          "PCIE_RX_P": 85.0
+        },
+        "target_ohm": 85.0,
+        "tolerance_ohm": 8.0
+      },
+      "rule_id": "RX-IMPEDANCE",
+      "severity": "error",
+      "source": "design_constraint:hardwareci-constraints.json",
+      "status": "PASS",
+      "type": "impedance"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+        "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+        "3a51eecf1a5ed2a7:gge5997bc0192f28ebc",
+        "3a51eecf1a5ed2a7:gge5997bc0192f28ebc"
+      ],
+      "expected": {
+        "anchors": [
+          {
+            "component": "J1",
+            "net": "PCIE_RX_P",
+            "pin": "3"
+          },
+          {
+            "component": "J1",
+            "net": "PCIE_RX_N",
+            "pin": "4"
+          },
+          {
+            "component": "U1",
+            "net": "PCIE_RX_P",
+            "pin": "13"
+          },
+          {
+            "component": "U1",
+            "net": "PCIE_RX_N",
+            "pin": "14"
+          }
+        ],
+        "nets": [
+          "PCIE_RX_P",
+          "PCIE_RX_N"
+        ]
+      },
+      "explanation": "差分对端点或网络配对错误",
+      "observed": {
+        "anchors": [
+          {
+            "actual": "PCIE_RX_P",
+            "component": "J1",
+            "expected": "PCIE_RX_P",
+            "pin": "3"
+          },
+          {
+            "actual": "PCIE_RX_N",
+            "component": "J1",
+            "expected": "PCIE_RX_N",
+            "pin": "4"
+          },
+          {
+            "actual": "PCIE_RX_P",
+            "component": "U1",
+            "expected": "PCIE_RX_P",
+            "pin": "13"
+          },
+          {
+            "actual": "PCIE_RX_P",
+            "component": "U1",
+            "expected": "PCIE_RX_N",
+            "pin": "14"
+          }
+        ],
+        "endpoint_counts": {
+          "PCIE_RX_N": 1,
+          "PCIE_RX_P": 3
+        }
+      },
+      "rule_id": "RX-PAIR",
+      "severity": "error",
+      "source": null,
+      "status": "FAIL",
+      "type": "differential_pair"
+    },
+    {
+      "affected": [],
+      "expected": {
+        "max_length_mm": 80,
+        "max_skew_mm": 0.75,
+        "min_length_mm": 20,
+        "nets": [
+          "PCIE_RX_P",
+          "PCIE_RX_N"
+        ]
+      },
+      "explanation": "差分对长度差超出约束",
+      "observed": {
+        "lengths_mm": {
+          "PCIE_RX_N": 61.399999,
+          "PCIE_RX_P": 48.100002
+        },
+        "skew_mm": 13.299997
+      },
+      "rule_id": "RX-SKEW",
+      "severity": "error",
+      "source": "native-pcb-net-length",
+      "status": "FAIL",
+      "type": "length_match"
+    },
+    {
+      "affected": [],
+      "expected": {
+        "nets": [
+          "PCIE_TX_P",
+          "PCIE_TX_N"
+        ],
+        "target_ohm": 85,
+        "tolerance_ohm": 8
+      },
+      "explanation": "差分对阻抗在容差内",
+      "observed": {
+        "impedance_ohm": {
+          "PCIE_TX_N": 85.0,
+          "PCIE_TX_P": 85.0
+        },
+        "target_ohm": 85.0,
+        "tolerance_ohm": 8.0
+      },
+      "rule_id": "TX-IMPEDANCE",
+      "severity": "error",
+      "source": "design_constraint:hardwareci-constraints.json",
+      "status": "PASS",
+      "type": "impedance"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+        "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+        "3a51eecf1a5ed2a7:gge5997bc0192f28ebc",
+        "3a51eecf1a5ed2a7:gge5997bc0192f28ebc"
+      ],
+      "expected": {
+        "anchors": [
+          {
+            "component": "J1",
+            "net": "PCIE_TX_P",
+            "pin": "1"
+          },
+          {
+            "component": "J1",
+            "net": "PCIE_TX_N",
+            "pin": "2"
+          },
+          {
+            "component": "U1",
+            "net": "PCIE_TX_P",
+            "pin": "11"
+          },
+          {
+            "component": "U1",
+            "net": "PCIE_TX_N",
+            "pin": "12"
+          }
+        ],
+        "nets": [
+          "PCIE_TX_P",
+          "PCIE_TX_N"
+        ]
+      },
+      "explanation": "差分对正负端点和网络数量满足约束",
+      "observed": {
+        "anchors": [
+          {
+            "actual": "PCIE_TX_P",
+            "component": "J1",
+            "expected": "PCIE_TX_P",
+            "pin": "1"
+          },
+          {
+            "actual": "PCIE_TX_N",
+            "component": "J1",
+            "expected": "PCIE_TX_N",
+            "pin": "2"
+          },
+          {
+            "actual": "PCIE_TX_P",
+            "component": "U1",
+            "expected": "PCIE_TX_P",
+            "pin": "11"
+          },
+          {
+            "actual": "PCIE_TX_N",
+            "component": "U1",
+            "expected": "PCIE_TX_N",
+            "pin": "12"
+          }
+        ],
+        "endpoint_counts": {
+          "PCIE_TX_N": 2,
+          "PCIE_TX_P": 2
+        }
+      },
+      "rule_id": "TX-PAIR",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "differential_pair"
+    },
+    {
+      "affected": [],
+      "expected": {
+        "max_length_mm": 80,
+        "max_skew_mm": 0.75,
+        "min_length_mm": 20,
+        "nets": [
+          "PCIE_TX_P",
+          "PCIE_TX_N"
+        ]
+      },
+      "explanation": "差分对长度差在约束内",
+      "observed": {
+        "lengths_mm": {
+          "PCIE_TX_N": 52.599998,
+          "PCIE_TX_P": 52.200001
+        },
+        "skew_mm": 0.399997
+      },
+      "rule_id": "TX-SKEW",
+      "severity": "error",
+      "source": "native-pcb-net-length",
+      "status": "PASS",
+      "type": "length_match"
+    }
+  ],
+  "rules_sha256": "81dbdfc28ebdc4686e4a2c4463051a05c00b15b7588b721f2d7147e0e193132c",
+  "schema_version": 1,
+  "snapshot_sha256": "bcd7fab00be59c791a5708f6c46ddf362a955ff8d2c460b5ea62b0746b7be0ea",
+  "summary": {
+    "blocking": true,
+    "counts": {
+      "ERROR": 0,
+      "FAIL": 2,
+      "PASS": 10,
+      "SKIP": 0,
+      "UNKNOWN": 0
+    },
+    "exit_code": 1
+  }
+}

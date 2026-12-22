@@ -1,0 +1,67 @@
+{
+  "project": {
+    "board_id": "Board1",
+    "name": "hardwareci-01-resistor-value-good",
+    "project_id": null
+  },
+  "results": [
+    {
+      "affected": [],
+      "expected": {
+        "allow_warnings": true
+      },
+      "explanation": "原生 DRC 没有阻断性违规",
+      "observed": {
+        "pages": 1,
+        "violations": {
+          "error": 0,
+          "fatalError": 0,
+          "warn": 2
+        }
+      },
+      "rule_id": "NATIVE-DRC",
+      "severity": "error",
+      "source": "native-schematic-drc",
+      "status": "PASS",
+      "type": "native_drc"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gged8fdd78cbb37a3ab"
+      ],
+      "expected": {
+        "component": "R1",
+        "component_kind": "resistor",
+        "value": {
+          "equals": 1000,
+          "unit": "ohm"
+        }
+      },
+      "explanation": "器件值满足约束",
+      "observed": {
+        "unit": "ohm",
+        "value_raw": "1k",
+        "value_si": 1000.0
+      },
+      "rule_id": "R1-VALUE",
+      "severity": "error",
+      "source": "historical-six-manual-expected",
+      "status": "PASS",
+      "type": "component_value"
+    }
+  ],
+  "rules_sha256": "85520e7ccf02a33f0fb490af9434e25c68a65b09fb5d0aed3b963f7b7e57acbe",
+  "schema_version": 1,
+  "snapshot_sha256": "03b8810e6777e43b6a2e7829275d5df86620c7772eb4e6bb2339415a1bc66594",
+  "summary": {
+    "blocking": false,
+    "counts": {
+      "ERROR": 0,
+      "FAIL": 0,
+      "PASS": 2,
+      "SKIP": 0,
+      "UNKNOWN": 0
+    },
+    "exit_code": 0
+  }
+}

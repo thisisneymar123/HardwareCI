@@ -1,0 +1,153 @@
+{
+  "project": {
+    "board_id": "Board1",
+    "name": "hardwareci-03-spi-pinmap-good",
+    "project_id": null
+  },
+  "results": [
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge1e16e7d0d53a2e7b"
+      ],
+      "expected": {
+        "component": "J1",
+        "net": "SPI_CS",
+        "pin": "1"
+      },
+      "explanation": "引脚网络满足约束",
+      "observed": {
+        "net": "SPI_CS",
+        "pin": "1"
+      },
+      "rule_id": "J1-SPI-CS",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "pin_connected_to"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge1e16e7d0d53a2e7b"
+      ],
+      "expected": {
+        "component": "J1",
+        "net": "SPI_MISO",
+        "pin": "4"
+      },
+      "explanation": "引脚网络满足约束",
+      "observed": {
+        "net": "SPI_MISO",
+        "pin": "4"
+      },
+      "rule_id": "J1-SPI-MISO",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "pin_connected_to"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge1e16e7d0d53a2e7b"
+      ],
+      "expected": {
+        "component": "J1",
+        "net": "SPI_MOSI",
+        "pin": "3"
+      },
+      "explanation": "引脚网络满足约束",
+      "observed": {
+        "net": "SPI_MOSI",
+        "pin": "3"
+      },
+      "rule_id": "J1-SPI-MOSI",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "pin_connected_to"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge1e16e7d0d53a2e7b"
+      ],
+      "expected": {
+        "component": "J1",
+        "net": "SPI_SCK",
+        "pin": "2"
+      },
+      "explanation": "引脚网络满足约束",
+      "observed": {
+        "net": "SPI_SCK",
+        "pin": "2"
+      },
+      "rule_id": "J1-SPI-SCK",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "pin_connected_to"
+    },
+    {
+      "affected": [],
+      "expected": {
+        "allow_warnings": true
+      },
+      "explanation": "原生 DRC 没有阻断性违规",
+      "observed": {
+        "pages": 1,
+        "violations": {
+          "error": 0,
+          "fatalError": 0,
+          "warn": 0
+        }
+      },
+      "rule_id": "NATIVE-DRC",
+      "severity": "error",
+      "source": "native-schematic-drc",
+      "status": "PASS",
+      "type": "native_drc"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge1e16e7d0d53a2e7b",
+        "3a51eecf1a5ed2a7:gge1e16e7d0d53a2e7b"
+      ],
+      "expected": {
+        "anchors": [
+          {
+            "component": "J1",
+            "pin": "3"
+          },
+          {
+            "component": "J1",
+            "pin": "4"
+          }
+        ]
+      },
+      "explanation": "两个锚点网络不同",
+      "observed": {
+        "net_tokens": [
+          "name:SPI_MOSI",
+          "name:SPI_MISO"
+        ]
+      },
+      "rule_id": "SPI-DATA-DISTINCT",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "nets_distinct"
+    }
+  ],
+  "rules_sha256": "fc59c7866b0907c28e98e4f7130db0bee5e168099ca1e358c91a2ccbdb4a4dda",
+  "schema_version": 1,
+  "snapshot_sha256": "fc11de88ec0b5630b65b2453881448f1897fbe103dba2fe515ad4085b40b280f",
+  "summary": {
+    "blocking": false,
+    "counts": {
+      "ERROR": 0,
+      "FAIL": 0,
+      "PASS": 6,
+      "SKIP": 0,
+      "UNKNOWN": 0
+    },
+    "exit_code": 0
+  }
+}

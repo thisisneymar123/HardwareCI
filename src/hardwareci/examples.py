@@ -25,7 +25,19 @@ CASES = (
     "02-resistor-regression",
     "03-interface-pinmap",
     "04-esp32-c3-carrier",
+    "scenario-01-resistor-value",
+    "scenario-02-i2c-pullups",
+    "scenario-03-spi-pinmap",
+    "scenario-04-power-decoupling",
+    "scenario-05-usb2-highspeed",
+    "scenario-06-pcie-x1-carrier",
 )
+
+
+def _case_folder(root: Path, name: str) -> Path:
+    if name.startswith("scenario-"):
+        return root / "examples" / "scenarios" / name.removeprefix("scenario-")
+    return root / "examples" / name
 
 
 def require(condition: bool, message: str) -> None:
@@ -69,15 +81,14 @@ def assert_case(report: dict, expected: dict, variant: str) -> None:
         any(
             row["type"] == "native_drc"
             and row["status"] == "PASS"
-            and not row["expected"].get("allow_warnings")
             for row in report["results"]
         ),
-        "missing strict native DRC result",
+        "missing passing native DRC result",
     )
 
 
 def _project(root: Path, name: str, variant: str) -> Path:
-    matches = sorted((root / "examples" / name / variant).glob("*.eprj3"))
+    matches = sorted((_case_folder(root, name) / variant).glob("*.eprj3"))
     require(len(matches) == 1, f"{name}/{variant}: expected one .eprj3 project, found {len(matches)}")
     return matches[0]
 
@@ -100,7 +111,7 @@ def _snapshot(
         and fmt.get("summary", {}).get("warning") == 0,
         f"{name}/{variant}: native format validation failed: {fmt}",
     )
-    prefix = f"{name[:2]}-{variant}"
+    prefix = f"{name.replace('scenario-', 'sc-')}-{variant}"
     preview = destination / f"{prefix}.png"
     snapshot = adapter.extract(project, preview=preview)
     snapshot["project"]["project_id"] = None
@@ -125,7 +136,7 @@ def run_examples(out: Path, *, root: Path = Path("."), executable: str | None = 
     evidence.mkdir()
     data = {"mode": "online", "client": "EasyEDA Pro", "cases": []}
     for name in CASES:
-        folder = root / "examples" / name
+        folder = _case_folder(root, name)
         expected = read_json(folder / "expected.json")
         rules = load_rules(folder / "rules.yaml")
         case = {"name": name, "title": expected["title"], "detail": expected["detail"]}

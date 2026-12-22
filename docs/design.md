@@ -2,9 +2,13 @@
 
 ## 在线数据流
 
-`examples/*/*.eprj3` 是真实嘉立创 EDA 工程。运行器先执行 `format validate`，再把工程复制到临时目录，通过 `lceda-pro` 打开 headless session，等待文档一致后读取真实 JLCEDA 网表和原生 DRC。session 关闭、工程哈希、客户端版本和命令证据都写入本次报告。
+`examples/*/*.eprj3` 是真实嘉立创 EDA 工程。运行器先执行 `format validate`，再把工程复制到临时目录，通过 `lceda-pro` 打开 headless session，等待文档一致后读取真实 JLCEDA 网表和原生原理图 DRC。session 关闭、工程哈希、客户端版本和命令证据都写入本次报告。
 
 `rules.yaml` 只表达设计意图；规则引擎不猜网络、不让模型给自己评分。正常版和故障版都必须重新从 EDA 提取，之后才做规则检查和语义 diff。
+
+## 高速案例边界
+
+`examples/scenarios/05-usb2-highspeed` 和 `06-pcie-x1-carrier` 还包含真实 PCB 走线、端点过孔和板框。适配器通过 `pcb_Net.getAllNets()` 读回长度并换算为毫米；USB/PCIe 的阻抗值来自同目录公开的 `hardwareci-constraints.json` 设计约束，报告会标注 `design_constraint`，不是板厂阻抗测试。批量快照把 PCB DRC 记录为 `NOT_RUN`，避免把未完成的 PCB 规则检查宣传成通过。
 
 ## Diff
 

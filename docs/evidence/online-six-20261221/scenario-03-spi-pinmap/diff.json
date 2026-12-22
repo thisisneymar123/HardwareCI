@@ -1,0 +1,75 @@
+{
+  "base_project_sha256": "fc11de88ec0b5630b65b2453881448f1897fbe103dba2fe515ad4085b40b280f",
+  "comparable": true,
+  "events": [
+    {
+      "after": [
+        [
+          "J1@3a51eecf1a5ed2a7",
+          "3"
+        ],
+        [
+          "U1@3a51eecf1a5ed2a7",
+          "13"
+        ]
+      ],
+      "before": [
+        [
+          "J1@3a51eecf1a5ed2a7",
+          "4"
+        ],
+        [
+          "U1@3a51eecf1a5ed2a7",
+          "13"
+        ]
+      ],
+      "object": "SPI_MISO",
+      "type": "NET_ENDPOINTS_CHANGED"
+    },
+    {
+      "after": [
+        [
+          "J1@3a51eecf1a5ed2a7",
+          "4"
+        ],
+        [
+          "U1@3a51eecf1a5ed2a7",
+          "12"
+        ]
+      ],
+      "before": [
+        [
+          "J1@3a51eecf1a5ed2a7",
+          "3"
+        ],
+        [
+          "U1@3a51eecf1a5ed2a7",
+          "12"
+        ]
+      ],
+      "object": "SPI_MOSI",
+      "type": "NET_ENDPOINTS_CHANGED"
+    },
+    {
+      "after": "SPI_MISO",
+      "before": "SPI_MOSI",
+      "object": "J1@3a51eecf1a5ed2a7.3",
+      "type": "PIN_CONNECTION_CHANGED"
+    },
+    {
+      "after": "SPI_MOSI",
+      "before": "SPI_MISO",
+      "object": "J1@3a51eecf1a5ed2a7.4",
+      "type": "PIN_CONNECTION_CHANGED"
+    }
+  ],
+  "head_project_sha256": "eee28c5c342e394a9777e7db34c27dce76bc751a3fc958b3f64c0e669cb33ba2",
+  "schema_version": 1,
+  "summary": {
+    "event_count": 4,
+    "types": [
+      "NET_ENDPOINTS_CHANGED",
+      "PIN_CONNECTION_CHANGED"
+    ]
+  }
+}

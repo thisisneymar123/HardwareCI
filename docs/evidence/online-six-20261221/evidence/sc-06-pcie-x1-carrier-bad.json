@@ -1,0 +1,489 @@
+{
+  "components": [
+    {
+      "device_id": "4ff7fcaefa31416e",
+      "device_name": "HC_C_2_0_1",
+      "fixed_part": false,
+      "footprint": "HC_C0603",
+      "key": "3a51eecf1a5ed2a7:gge82deedad53bd06d9",
+      "kind": "capacitor",
+      "page_id": "3a51eecf1a5ed2a7",
+      "pins": [
+        {
+          "name": "1",
+          "net_id": "name:3V3",
+          "net_name": "3V3",
+          "number": "1"
+        },
+        {
+          "name": "2",
+          "net_id": "name:GND",
+          "net_name": "GND",
+          "number": "2"
+        }
+      ],
+      "refdes": "C1",
+      "unique_id": "gge82deedad53bd06d9",
+      "value_policy": null,
+      "value_raw": "100nF",
+      "value_si": 1e-07,
+      "value_unit": "farad"
+    },
+    {
+      "device_id": "4ff7fcaefa31416e",
+      "device_name": "HC_C_2_0_1",
+      "fixed_part": false,
+      "footprint": "HC_C0603",
+      "key": "3a51eecf1a5ed2a7:gged3efd35820e054a6",
+      "kind": "capacitor",
+      "page_id": "3a51eecf1a5ed2a7",
+      "pins": [
+        {
+          "name": "1",
+          "net_id": "name:3V3",
+          "net_name": "3V3",
+          "number": "1"
+        },
+        {
+          "name": "2",
+          "net_id": "name:GND",
+          "net_name": "GND",
+          "number": "2"
+        }
+      ],
+      "refdes": "C2",
+      "unique_id": "gged3efd35820e054a6",
+      "value_policy": null,
+      "value_raw": "1uF",
+      "value_si": 1e-06,
+      "value_unit": "farad"
+    },
+    {
+      "device_id": "22a5b59d0bf7b8b2",
+      "device_name": "HC_J_8_1_1",
+      "fixed_part": false,
+      "footprint": "HC_J_8_1_1_test",
+      "key": "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+      "kind": "connector",
+      "page_id": "3a51eecf1a5ed2a7",
+      "pins": [
+        {
+          "name": "PCIE_TX_P",
+          "net_id": "name:PCIE_TX_P",
+          "net_name": "PCIE_TX_P",
+          "number": "1"
+        },
+        {
+          "name": "PCIE_TX_N",
+          "net_id": "name:PCIE_TX_N",
+          "net_name": "PCIE_TX_N",
+          "number": "2"
+        },
+        {
+          "name": "PCIE_RX_P",
+          "net_id": "name:PCIE_RX_P",
+          "net_name": "PCIE_RX_P",
+          "number": "3"
+        },
+        {
+          "name": "PCIE_RX_N",
+          "net_id": "name:PCIE_RX_N",
+          "net_name": "PCIE_RX_N",
+          "number": "4"
+        },
+        {
+          "name": "REFCLK_P",
+          "net_id": "name:REFCLK_P",
+          "net_name": "REFCLK_P",
+          "number": "5"
+        },
+        {
+          "name": "REFCLK_N",
+          "net_id": "name:REFCLK_N",
+          "net_name": "REFCLK_N",
+          "number": "6"
+        },
+        {
+          "name": "GND",
+          "net_id": "name:GND",
+          "net_name": "GND",
+          "number": "7"
+        },
+        {
+          "name": "3V3",
+          "net_id": "name:3V3",
+          "net_name": "3V3",
+          "number": "8"
+        }
+      ],
+      "refdes": "J1",
+      "unique_id": "gge5c1a1533358b7cc5",
+      "value_policy": null,
+      "value_raw": "M2_EDGE",
+      "value_si": null,
+      "value_unit": null
+    },
+    {
+      "device_id": "f15623c60c01f917",
+      "device_name": "HC_U_8_-1_11",
+      "fixed_part": false,
+      "footprint": "HC_U_8_-1_11_test",
+      "key": "3a51eecf1a5ed2a7:gge5997bc0192f28ebc",
+      "kind": "ic",
+      "page_id": "3a51eecf1a5ed2a7",
+      "pins": [
+        {
+          "name": "PCIE_TX_P",
+          "net_id": "name:PCIE_TX_P",
+          "net_name": "PCIE_TX_P",
+          "number": "11"
+        },
+        {
+          "name": "PCIE_TX_N",
+          "net_id": "name:PCIE_TX_N",
+          "net_name": "PCIE_TX_N",
+          "number": "12"
+        },
+        {
+          "name": "PCIE_RX_P",
+          "net_id": "name:PCIE_RX_P",
+          "net_name": "PCIE_RX_P",
+          "number": "13"
+        },
+        {
+          "name": "PCIE_RX_N",
+          "net_id": "name:PCIE_RX_P",
+          "net_name": "PCIE_RX_P",
+          "number": "14"
+        },
+        {
+          "name": "REFCLK_P",
+          "net_id": "name:REFCLK_P",
+          "net_name": "REFCLK_P",
+          "number": "15"
+        },
+        {
+          "name": "REFCLK_N",
+          "net_id": "name:REFCLK_N",
+          "net_name": "REFCLK_N",
+          "number": "16"
+        },
+        {
+          "name": "GND",
+          "net_id": "name:GND",
+          "net_name": "GND",
+          "number": "17"
+        },
+        {
+          "name": "3V3",
+          "net_id": "name:3V3",
+          "net_name": "3V3",
+          "number": "18"
+        }
+      ],
+      "refdes": "U1",
+      "unique_id": "gge5997bc0192f28ebc",
+      "value_policy": null,
+      "value_raw": "PCIE_PHY",
+      "value_si": null,
+      "value_unit": null
+    }
+  ],
+  "coverage": {
+    "complete": true,
+    "pages_expected": 1,
+    "pages_loaded": 1,
+    "unresolved": []
+  },
+  "evidence": {
+    "cli": {
+      "commands": [
+        "doctor",
+        "open --headless true",
+        "invoke --code-file",
+        "session close --destroy"
+      ],
+      "session_id": "3f0049e7-2a44-486a-805d-6df085811061",
+      "version": "4.1.126.e878aa07"
+    },
+    "format": {
+      "command": "format validate --file",
+      "summary": {
+        "byCode": {
+          "REF_UNVERIFIABLE": 1
+        },
+        "error": 0,
+        "info": 1,
+        "warning": 0
+      }
+    },
+    "loaded_pages": [
+      {
+        "name": "P1",
+        "uuid": "3a51eecf1a5ed2a7"
+      }
+    ],
+    "native_drc": [
+      {
+        "page_id": "3a51eecf1a5ed2a7",
+        "page_name": "P1",
+        "violations": [
+          {
+            "primitives": [
+              {
+                "name": "$1N4",
+                "primitiveId": "f14ef91a1f7ca014",
+                "sheet": "3a51eecf1a5ed2a7"
+              }
+            ],
+            "rule": "SHOWDANDLING",
+            "type": "warn"
+          }
+        ]
+      }
+    ],
+    "netlist_type": "JLCEDA",
+    "pages": [
+      {
+        "name": "P1",
+        "uuid": "3a51eecf1a5ed2a7"
+      }
+    ],
+    "pcb": [
+      {
+        "drc": {
+          "reason": "separate opt-in PCB DRC operation",
+          "status": "NOT_RUN"
+        },
+        "lines": [],
+        "name": "PCB1",
+        "nets": [
+          {
+            "length_mil": 2055.1181464443453,
+            "net": "PCIE_TX_P"
+          },
+          {
+            "length_mil": 2070.8660623275473,
+            "net": "PCIE_TX_N"
+          },
+          {
+            "length_mil": 1893.7008715345091,
+            "net": "PCIE_RX_P"
+          },
+          {
+            "length_mil": 2417.3228,
+            "net": "PCIE_RX_N"
+          },
+          {
+            "length_mil": 1574.8031923208691,
+            "net": "REFCLK_P"
+          },
+          {
+            "length_mil": 1582.6772012470644,
+            "net": "REFCLK_N"
+          },
+          {
+            "length_mil": 673.9608668164644,
+            "net": "GND"
+          },
+          {
+            "length_mil": 835.2317343109037,
+            "net": "3V3"
+          }
+        ],
+        "uuid": "f47f62ed0d68c817"
+      }
+    ],
+    "pcb_constraints": {
+      "impedance_ohm": {
+        "PCIE_RX_N": 85,
+        "PCIE_RX_P": 85,
+        "PCIE_TX_N": 85,
+        "PCIE_TX_P": 85,
+        "REFCLK_N": 85,
+        "REFCLK_P": 85
+      },
+      "method": "intentional bad geometry regression; impedance targets remain nominal and are not fabrication measurements",
+      "schema_version": 1,
+      "source": "design_constraint"
+    },
+    "session_close": {
+      "ok": true,
+      "value": {
+        "headless": true,
+        "sessionId": "3f0049e7-2a44-486a-805d-6df085811061",
+        "status": "closed"
+      }
+    }
+  },
+  "nets": [
+    {
+      "endpoints": [
+        {
+          "component": "3a51eecf1a5ed2a7:gge5997bc0192f28ebc",
+          "pin": "18"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+          "pin": "8"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gge82deedad53bd06d9",
+          "pin": "1"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gged3efd35820e054a6",
+          "pin": "1"
+        }
+      ],
+      "id": "name:3V3",
+      "length_mm": 21.214886,
+      "length_source": "easyeda-pcb-net-length",
+      "name": "3V3"
+    },
+    {
+      "endpoints": [
+        {
+          "component": "3a51eecf1a5ed2a7:gge5997bc0192f28ebc",
+          "pin": "17"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+          "pin": "7"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gge82deedad53bd06d9",
+          "pin": "2"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gged3efd35820e054a6",
+          "pin": "2"
+        }
+      ],
+      "id": "name:GND",
+      "length_mm": 17.118606,
+      "length_source": "easyeda-pcb-net-length",
+      "name": "GND"
+    },
+    {
+      "endpoints": [
+        {
+          "component": "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+          "pin": "4"
+        }
+      ],
+      "id": "name:PCIE_RX_N",
+      "impedance_ohm": 85.0,
+      "impedance_source": "design_constraint",
+      "length_mm": 61.399999,
+      "length_source": "easyeda-pcb-net-length",
+      "name": "PCIE_RX_N"
+    },
+    {
+      "endpoints": [
+        {
+          "component": "3a51eecf1a5ed2a7:gge5997bc0192f28ebc",
+          "pin": "13"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gge5997bc0192f28ebc",
+          "pin": "14"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+          "pin": "3"
+        }
+      ],
+      "id": "name:PCIE_RX_P",
+      "impedance_ohm": 85.0,
+      "impedance_source": "design_constraint",
+      "length_mm": 48.100002,
+      "length_source": "easyeda-pcb-net-length",
+      "name": "PCIE_RX_P"
+    },
+    {
+      "endpoints": [
+        {
+          "component": "3a51eecf1a5ed2a7:gge5997bc0192f28ebc",
+          "pin": "12"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+          "pin": "2"
+        }
+      ],
+      "id": "name:PCIE_TX_N",
+      "impedance_ohm": 85.0,
+      "impedance_source": "design_constraint",
+      "length_mm": 52.599998,
+      "length_source": "easyeda-pcb-net-length",
+      "name": "PCIE_TX_N"
+    },
+    {
+      "endpoints": [
+        {
+          "component": "3a51eecf1a5ed2a7:gge5997bc0192f28ebc",
+          "pin": "11"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+          "pin": "1"
+        }
+      ],
+      "id": "name:PCIE_TX_P",
+      "impedance_ohm": 85.0,
+      "impedance_source": "design_constraint",
+      "length_mm": 52.200001,
+      "length_source": "easyeda-pcb-net-length",
+      "name": "PCIE_TX_P"
+    },
+    {
+      "endpoints": [
+        {
+          "component": "3a51eecf1a5ed2a7:gge5997bc0192f28ebc",
+          "pin": "16"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+          "pin": "6"
+        }
+      ],
+      "id": "name:REFCLK_N",
+      "impedance_ohm": 85.0,
+      "impedance_source": "design_constraint",
+      "length_mm": 40.200001,
+      "length_source": "easyeda-pcb-net-length",
+      "name": "REFCLK_N"
+    },
+    {
+      "endpoints": [
+        {
+          "component": "3a51eecf1a5ed2a7:gge5997bc0192f28ebc",
+          "pin": "15"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+          "pin": "5"
+        }
+      ],
+      "id": "name:REFCLK_P",
+      "impedance_ohm": 85.0,
+      "impedance_source": "design_constraint",
+      "length_mm": 40.000001,
+      "length_source": "easyeda-pcb-net-length",
+      "name": "REFCLK_P"
+    }
+  ],
+  "project": {
+    "board_id": "Board1",
+    "name": "hardwareci-06-pcie-x1-carrier-bad",
+    "project_id": null
+  },
+  "schema_version": 1,
+  "source": {
+    "adapter": "easyeda",
+    "client_version": "4.1.126.e878aa07",
+    "project_path": "examples/scenarios/06-pcie-x1-carrier/bad/hardwareci-06-pcie-x1-carrier-bad.eprj3",
+    "project_sha256": "bcd7fab00be59c791a5708f6c46ddf362a955ff8d2c460b5ea62b0746b7be0ea"
+  }
+}

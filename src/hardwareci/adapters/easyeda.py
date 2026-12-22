@@ -140,17 +140,39 @@ class EasyEDAAdapter:
             raise CliError("BLOCKED: select a single schematic; cross-design net names are ambiguous")
         if len(sheets) > 1 and preview:
             raise CliError("PNG export requires a single page")
+        pcb_sources = list((project.parent / "pcb").glob("*.epcb2"))
+        # Empty starter boards have a known EasyEDA headless quirk: opening
+        # them can wait forever. Only enter the PCB API path when the source
+        # actually contains native routed geometry.
+        include_pcb = any('"type":"LINE"' in source.read_text(encoding="utf-8") for source in pcb_sources)
         # Even opening a project may rewrite its index. Only ever open a disposable copy.
         with tempfile.TemporaryDirectory(prefix="hardwareci-read-") as temp:
             copy = copy_design(project, Path(temp) / "design" / project.name)
             if project_sha256(copy) != before:
                 raise CliError("project changed during copy")
             payload, evidence = self._invoke(
-                copy, _EXTRACT_JS.replace("__PNG__", json.dumps(preview is not None))
+                copy,
+                _EXTRACT_JS.replace("__PNG__", json.dumps(preview is not None)).replace("__PCB__", json.dumps(include_pcb)),
             )
+            sidecar = copy.parent / "hardwareci-constraints.json"
+            constraints = None
+            if sidecar.exists():
+                try:
+                    constraints = json.loads(sidecar.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError) as exc:
+                    raise CliError(f"invalid hardwareci-constraints.json: {exc}") from exc
         if expected != {p["uuid"] for p in payload["pages"]}:
             raise CliError("project index and loaded schematic pages disagree")
         snapshot = snapshot_from_payload(payload, project, evidence["cli"]["version"])
+        if constraints is not None:
+            snapshot["evidence"]["pcb_constraints"] = constraints
+            declared = constraints.get("impedance_ohm") if isinstance(constraints, dict) else None
+            if isinstance(declared, dict):
+                for net in snapshot.get("nets", []):
+                    name = net.get("name")
+                    if name in declared and isinstance(declared[name], (int, float)):
+                        net["impedance_ohm"] = float(declared[name])
+                        net["impedance_source"] = "design_constraint"
         if before != snapshot["source"]["project_sha256"]:
             raise CliError("project changed while extracting")
         if not covered(snapshot):
@@ -274,11 +296,43 @@ for (const page of loadedPages) {
 }
 let png;
 if (__PNG__) {
+  // Manufacture PNG must run while a schematic page is active. PCB readback
+  // below intentionally changes the active document.
+  if (loadedPages.length && !await eda.dmt_EditorControl.activateDocument(loadedPages[0].tabId)) throw Error('schematic activation failed for PNG');
   const file = await eda.sch_ManufactureData.getPngFile('sheet.png', {width: 2000});
   const bytes = new Uint8Array(await file.arrayBuffer());
   let s = '';
   for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.slice(i,i+8192));
   png = btoa(s);
+}
+const pcbs = __PCB__ ? await eda.dmt_Pcb.getAllPcbsInfo() : [];
+const pcbData = [];
+for (const pcb of pcbs || []) {
+  const pcbTab = await eda.dmt_EditorControl.openDocument(pcb.uuid);
+  if (!pcbTab || !(await eda.dmt_EditorControl.waitForDocumentReady(pcbTab, 120000))) throw new Error('PCB page not ready ' + pcb.uuid);
+  if (!await eda.dmt_EditorControl.activateDocument(pcbTab)) throw new Error('PCB page activation failed ' + pcb.uuid);
+  const pcbNets = await eda.pcb_Net.getAllNets();
+  // Net lengths are the stable typed readback used by the rules. Avoid the
+  // beta primitive enumeration here; on some 4.1.x hosts it can block after
+  // a routed board has been reopened. The native source still retains the
+  // line geometry and is archived with the project.
+  const pcbLines = [];
+  // PCB DRC is deliberately a separate, opt-in operation. Running the full
+  // detailed checker inside every schematic snapshot can block the headless
+  // host for minutes on a routed demonstration board; the geometry and net
+  // length are still read back here, while DRC status is disclosed as not run.
+  const pcbDrc = {status:'NOT_RUN', reason:'separate opt-in PCB DRC operation'};
+  pcbData.push({
+    uuid: pcb.uuid,
+    name: pcb.name,
+    nets: (pcbNets || []).map(net => ({net: net.net, length: net.length})),
+    lines: (pcbLines || []).map(line => ({
+      id: line.getState_PrimitiveId(), net: line.getState_Net(), layer: line.getState_Layer(),
+      startX: line.getState_StartX(), startY: line.getState_StartY(),
+      endX: line.getState_EndX(), endY: line.getState_EndY(), width: line.getState_LineWidth(),
+    })),
+    drc: pcbDrc,
+  });
 }
 return {
   png,
@@ -294,6 +348,7 @@ return {
     unresolved: [],
   },
   native_drc: nativeDrc,
+  pcbs: pcbData,
   netlist_meta: { type: 'JLCEDA', component_count: components.length },
 };
 """

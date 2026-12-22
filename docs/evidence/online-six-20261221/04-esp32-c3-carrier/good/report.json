@@ -1,0 +1,325 @@
+{
+  "project": {
+    "board_id": "Board1",
+    "name": "hardwareci-04-esp32-c3-carrier-good",
+    "project_id": null
+  },
+  "results": [
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge5",
+        "3a51eecf1a5ed2a7:gge6"
+      ],
+      "expected": {
+        "component_kind": "capacitor",
+        "nets": [
+          "3V3",
+          "GND"
+        ],
+        "value": {
+          "equals": 1e-06,
+          "unit": "farad"
+        }
+      },
+      "explanation": "存在满足路径约束的无源器件",
+      "observed": {
+        "candidates": {
+          "C1": "100nF",
+          "C2": "1uF"
+        },
+        "components": [
+          "C2"
+        ],
+        "qualifying_count": 1,
+        "unresolved": []
+      },
+      "rule_id": "BULK",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "passive_between"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge5",
+        "3a51eecf1a5ed2a7:gge6"
+      ],
+      "expected": {
+        "component_kind": "capacitor",
+        "nets": [
+          "3V3",
+          "GND"
+        ],
+        "value": {
+          "equals": 1e-07,
+          "unit": "farad"
+        }
+      },
+      "explanation": "存在满足路径约束的无源器件",
+      "observed": {
+        "candidates": {
+          "C1": "100nF",
+          "C2": "1uF"
+        },
+        "components": [
+          "C1"
+        ],
+        "qualifying_count": 1,
+        "unresolved": []
+      },
+      "rule_id": "DECOUPLING",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "passive_between"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge7",
+        "3a51eecf1a5ed2a7:gge7"
+      ],
+      "expected": {
+        "anchors": [
+          {
+            "component": "J4",
+            "pin": "3"
+          },
+          {
+            "component": "J4",
+            "pin": "4"
+          }
+        ]
+      },
+      "explanation": "两个锚点网络不同",
+      "observed": {
+        "net_tokens": [
+          "name:I2C_SDA",
+          "name:I2C_SCL"
+        ]
+      },
+      "rule_id": "I2C-NETS-DISTINCT",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "nets_distinct"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge3"
+      ],
+      "expected": {
+        "component": "J1",
+        "net": "I2C_SDA",
+        "pin": "9"
+      },
+      "explanation": "引脚网络满足约束",
+      "observed": {
+        "net": "I2C_SDA",
+        "pin": "9"
+      },
+      "rule_id": "IO0-SDA",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "pin_connected_to"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge3"
+      ],
+      "expected": {
+        "component": "J1",
+        "net": "I2C_SCL",
+        "pin": "10"
+      },
+      "explanation": "引脚网络满足约束",
+      "observed": {
+        "net": "I2C_SCL",
+        "pin": "10"
+      },
+      "rule_id": "IO1-SCL",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "pin_connected_to"
+    },
+    {
+      "affected": [],
+      "expected": {},
+      "explanation": "原生 DRC 没有阻断性违规",
+      "observed": {
+        "pages": 1,
+        "violations": {
+          "error": 0,
+          "fatalError": 0,
+          "warn": 0
+        }
+      },
+      "rule_id": "NATIVE-DRC",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "native_drc"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge2"
+      ],
+      "expected": {
+        "component_kind": "resistor",
+        "nets": [
+          "3V3",
+          "I2C_SCL"
+        ],
+        "value": {
+          "max": 10000,
+          "min": 2200,
+          "unit": "ohm"
+        }
+      },
+      "explanation": "存在满足路径约束的无源器件",
+      "observed": {
+        "candidates": {
+          "R2": "4.7k"
+        },
+        "components": [
+          "R2"
+        ],
+        "qualifying_count": 1,
+        "unresolved": []
+      },
+      "rule_id": "SCL-PULLUP",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "passive_between"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge1"
+      ],
+      "expected": {
+        "component_kind": "resistor",
+        "nets": [
+          "3V3",
+          "I2C_SDA"
+        ],
+        "value": {
+          "max": 10000,
+          "min": 2200,
+          "unit": "ohm"
+        }
+      },
+      "explanation": "存在满足路径约束的无源器件",
+      "observed": {
+        "candidates": {
+          "R1": "4.7k"
+        },
+        "components": [
+          "R1"
+        ],
+        "qualifying_count": 1,
+        "unresolved": []
+      },
+      "rule_id": "SDA-PULLUP",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "passive_between"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge7"
+      ],
+      "expected": {
+        "component": "J4",
+        "net": "GND",
+        "pin": "2"
+      },
+      "explanation": "引脚网络满足约束",
+      "observed": {
+        "net": "GND",
+        "pin": "2"
+      },
+      "rule_id": "SENSOR-GROUND",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "pin_connected_to"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge7"
+      ],
+      "expected": {
+        "component": "J4",
+        "net": "3V3",
+        "pin": "1"
+      },
+      "explanation": "引脚网络满足约束",
+      "observed": {
+        "net": "3V3",
+        "pin": "1"
+      },
+      "rule_id": "SENSOR-POWER",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "pin_connected_to"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge7"
+      ],
+      "expected": {
+        "component": "J4",
+        "net": "I2C_SCL",
+        "pin": "4"
+      },
+      "explanation": "引脚网络满足约束",
+      "observed": {
+        "net": "I2C_SCL",
+        "pin": "4"
+      },
+      "rule_id": "SENSOR-SCL",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "pin_connected_to"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge7"
+      ],
+      "expected": {
+        "component": "J4",
+        "net": "I2C_SDA",
+        "pin": "3"
+      },
+      "explanation": "引脚网络满足约束",
+      "observed": {
+        "net": "I2C_SDA",
+        "pin": "3"
+      },
+      "rule_id": "SENSOR-SDA",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "pin_connected_to"
+    }
+  ],
+  "rules_sha256": "cf391daa3a10bd317cb24d34d6c9ab6512e83e3e0f3a50408c10833a0aa6809b",
+  "schema_version": 1,
+  "snapshot_sha256": "daf784019b54625412e231c2fbda5d89078a3acd3e97f273831a021126ca6fcd",
+  "summary": {
+    "blocking": false,
+    "counts": {
+      "ERROR": 0,
+      "FAIL": 0,
+      "PASS": 12,
+      "SKIP": 0,
+      "UNKNOWN": 0
+    },
+    "exit_code": 0
+  }
+}

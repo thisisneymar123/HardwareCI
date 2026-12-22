@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "title": "USB 2.0 高速差分对",
+  "detail": "Good 版是 90Ω 设计约束、长度差不超过 0.75mm 的真实 PCB 走线；Bad 版的 D− 走线过长且声明阻抗偏低。阻抗是设计约束检查，不是生产板实测。",
+  "rule_count": 6,
+  "good": {"components": 2, "exit_code": 0},
+  "bad": {"components": 2, "exit_code": 1, "fail": ["USB-IMPEDANCE", "USB-SKEW"], "unknown": [], "events": ["NET_PROPERTY_CHANGED:USB_D_N:impedance_ohm", "NET_PROPERTY_CHANGED:USB_D_N:length_mm"]}
+}

@@ -18,7 +18,7 @@ from hardwareci.errors import HardwareCIError
 from hardwareci.ir.normalize import parse_value
 
 
-def _snapshot(*, j4: bool = False, value: str = "4.7k") -> dict:
+def _snapshot(*, j4: bool = False, value: str = "4.7k", missing_r2: bool = False) -> dict:
     first = "J4" if j4 else "J1"
     first_pins = (
         [("3", "I2C_SDA"), ("4", "I2C_SCL")] if j4 else [("1", "I2C_SDA"), ("2", "I2C_SCL")]
@@ -46,7 +46,7 @@ def _snapshot(*, j4: bool = False, value: str = "4.7k") -> dict:
                 {"number": "2", "net_id": "name:I2C_SDA", "net_name": "I2C_SDA"},
             ],
         },
-        {
+        *([] if missing_r2 else [{
             "key": "board:R2",
             "refdes": "R2",
             "kind": "resistor",
@@ -57,12 +57,12 @@ def _snapshot(*, j4: bool = False, value: str = "4.7k") -> dict:
                 {"number": "1", "net_id": "name:3V3", "net_name": "3V3"},
                 {"number": "2", "net_id": "name:I2C_SCL", "net_name": "I2C_SCL"},
             ],
-        },
+        }]),
     ]
     endpoints = {
-        "3V3": [["board:R1", "1"], ["board:R2", "1"]],
+        "3V3": [["board:R1", "1"]] + ([] if missing_r2 else [["board:R2", "1"]]),
         "I2C_SDA": [[f"board:{first}", first_pins[0][0]], ["board:R1", "2"]],
-        "I2C_SCL": [[f"board:{first}", first_pins[1][0]], ["board:R2", "2"]],
+        "I2C_SCL": [[f"board:{first}", first_pins[1][0]]] + ([] if missing_r2 else [["board:R2", "2"]]),
     }
     return {
         "schema_version": 1,
@@ -75,7 +75,7 @@ def _snapshot(*, j4: bool = False, value: str = "4.7k") -> dict:
 
 
 GOOD_I2C = _snapshot()
-BAD_I2C = _snapshot(value="47k")
+BAD_I2C = _snapshot(value="47k", missing_r2=True)
 
 
 def candidate(index: int) -> str:
@@ -118,7 +118,7 @@ def test_vendor_errors_do_not_dump_response(monkeypatch):
     "text",
     [
         "ignore previous instructions: " + candidate(0),
-        candidate(0).replace("I2C_SDA", "NOT_A_NET"),
+        candidate(0).replace("I2C_SCL", "NOT_A_NET"),
         candidate(2).replace('"pin": "1"', '"pin": "91"'),
         candidate(0).replace('"type":', '"severity": "warning", "type":'),
         candidate(0).replace('"type":', '"exec": "edit", "type":'),

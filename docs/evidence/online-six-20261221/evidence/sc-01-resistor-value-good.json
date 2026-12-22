@@ -1,0 +1,191 @@
+{
+  "components": [
+    {
+      "device_id": "5ba267602dfbff57",
+      "device_name": "HC_J_2_-1_1",
+      "fixed_part": false,
+      "footprint": "HC_J_2_-1_1_test",
+      "key": "3a51eecf1a5ed2a7:ggeaf45b2fae7f8be58",
+      "kind": "connector",
+      "page_id": "3a51eecf1a5ed2a7",
+      "pins": [
+        {
+          "name": "1",
+          "net_id": "name:LOAD",
+          "net_name": "LOAD",
+          "number": "1"
+        },
+        {
+          "name": "2",
+          "net_id": "name:GND",
+          "net_name": "GND",
+          "number": "2"
+        }
+      ],
+      "refdes": "J1",
+      "unique_id": "ggeaf45b2fae7f8be58",
+      "value_policy": null,
+      "value_raw": "LOAD",
+      "value_si": null,
+      "value_unit": null
+    },
+    {
+      "device_id": "4b6c13d3611a7057",
+      "device_name": "HC_R_2_0_1",
+      "fixed_part": false,
+      "footprint": "HC_R0603",
+      "key": "3a51eecf1a5ed2a7:gged8fdd78cbb37a3ab",
+      "kind": "resistor",
+      "page_id": "3a51eecf1a5ed2a7",
+      "pins": [
+        {
+          "name": "1",
+          "net_id": "name:VCC",
+          "net_name": "VCC",
+          "number": "1"
+        },
+        {
+          "name": "2",
+          "net_id": "name:LOAD",
+          "net_name": "LOAD",
+          "number": "2"
+        }
+      ],
+      "refdes": "R1",
+      "unique_id": "gged8fdd78cbb37a3ab",
+      "value_policy": "generic-ohm-v1",
+      "value_raw": "1k",
+      "value_si": 1000.0,
+      "value_unit": "ohm"
+    }
+  ],
+  "coverage": {
+    "complete": true,
+    "pages_expected": 1,
+    "pages_loaded": 1,
+    "unresolved": []
+  },
+  "evidence": {
+    "cli": {
+      "commands": [
+        "doctor",
+        "open --headless true",
+        "invoke --code-file",
+        "session close --destroy"
+      ],
+      "session_id": "754506a2-d96c-4558-9fc7-84e1f215d850",
+      "version": "4.1.126.e878aa07"
+    },
+    "format": {
+      "command": "format validate --file",
+      "summary": {
+        "byCode": {
+          "REF_UNVERIFIABLE": 1
+        },
+        "error": 0,
+        "info": 1,
+        "warning": 0
+      }
+    },
+    "loaded_pages": [
+      {
+        "name": "P1",
+        "uuid": "3a51eecf1a5ed2a7"
+      }
+    ],
+    "native_drc": [
+      {
+        "page_id": "3a51eecf1a5ed2a7",
+        "page_name": "P1",
+        "violations": [
+          {
+            "primitives": [
+              {
+                "name": "$1N4",
+                "primitiveId": "54a9ade864ea5ada",
+                "sheet": "3a51eecf1a5ed2a7"
+              }
+            ],
+            "rule": "SHOWDANDLING",
+            "type": "warn"
+          },
+          {
+            "primitives": [
+              {
+                "name": "$1N1",
+                "primitiveId": "0e2ada11f145e03b",
+                "sheet": "3a51eecf1a5ed2a7"
+              }
+            ],
+            "rule": "SHOWDANDLING",
+            "type": "warn"
+          }
+        ]
+      }
+    ],
+    "netlist_type": "JLCEDA",
+    "pages": [
+      {
+        "name": "P1",
+        "uuid": "3a51eecf1a5ed2a7"
+      }
+    ],
+    "pcb": [],
+    "session_close": {
+      "ok": true,
+      "value": {
+        "headless": true,
+        "sessionId": "754506a2-d96c-4558-9fc7-84e1f215d850",
+        "status": "closed"
+      }
+    }
+  },
+  "nets": [
+    {
+      "endpoints": [
+        {
+          "component": "3a51eecf1a5ed2a7:ggeaf45b2fae7f8be58",
+          "pin": "2"
+        }
+      ],
+      "id": "name:GND",
+      "name": "GND"
+    },
+    {
+      "endpoints": [
+        {
+          "component": "3a51eecf1a5ed2a7:ggeaf45b2fae7f8be58",
+          "pin": "1"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gged8fdd78cbb37a3ab",
+          "pin": "2"
+        }
+      ],
+      "id": "name:LOAD",
+      "name": "LOAD"
+    },
+    {
+      "endpoints": [
+        {
+          "component": "3a51eecf1a5ed2a7:gged8fdd78cbb37a3ab",
+          "pin": "1"
+        }
+      ],
+      "id": "name:VCC",
+      "name": "VCC"
+    }
+  ],
+  "project": {
+    "board_id": "Board1",
+    "name": "hardwareci-01-resistor-value-good",
+    "project_id": null
+  },
+  "schema_version": 1,
+  "source": {
+    "adapter": "easyeda",
+    "client_version": "4.1.126.e878aa07",
+    "project_path": "examples/scenarios/01-resistor-value/good/hardwareci-01-resistor-value-good.eprj3",
+    "project_sha256": "03b8810e6777e43b6a2e7829275d5df86620c7772eb4e6bb2339415a1bc66594"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "base_project_sha256": "03b8810e6777e43b6a2e7829275d5df86620c7772eb4e6bb2339415a1bc66594",
+  "comparable": true,
+  "events": [
+    {
+      "after": {
+        "raw": "10k",
+        "si": 10000.0,
+        "unit": "ohm"
+      },
+      "before": {
+        "raw": "1k",
+        "si": 1000.0,
+        "unit": "ohm"
+      },
+      "object": "R1@3a51eecf1a5ed2a7",
+      "refdes": "R1",
+      "type": "COMPONENT_VALUE_CHANGED"
+    }
+  ],
+  "head_project_sha256": "df2db693f2a1621b4c9aef62348b65fb43586d5a741a982e9054eb75a60b4204",
+  "schema_version": 1,
+  "summary": {
+    "event_count": 1,
+    "types": [
+      "COMPONENT_VALUE_CHANGED"
+    ]
+  }
+}

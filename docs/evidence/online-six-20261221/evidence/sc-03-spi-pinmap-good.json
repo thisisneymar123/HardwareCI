@@ -1,0 +1,214 @@
+{
+  "components": [
+    {
+      "device_id": "9e9c1cd806d0e7f7",
+      "device_name": "HC_J_4_1_1",
+      "fixed_part": false,
+      "footprint": "HC_J_4_1_1_test",
+      "key": "3a51eecf1a5ed2a7:gge1e16e7d0d53a2e7b",
+      "kind": "connector",
+      "page_id": "3a51eecf1a5ed2a7",
+      "pins": [
+        {
+          "name": "1",
+          "net_id": "name:SPI_CS",
+          "net_name": "SPI_CS",
+          "number": "1"
+        },
+        {
+          "name": "2",
+          "net_id": "name:SPI_SCK",
+          "net_name": "SPI_SCK",
+          "number": "2"
+        },
+        {
+          "name": "3",
+          "net_id": "name:SPI_MOSI",
+          "net_name": "SPI_MOSI",
+          "number": "3"
+        },
+        {
+          "name": "4",
+          "net_id": "name:SPI_MISO",
+          "net_name": "SPI_MISO",
+          "number": "4"
+        }
+      ],
+      "refdes": "J1",
+      "unique_id": "gge1e16e7d0d53a2e7b",
+      "value_policy": null,
+      "value_raw": "SPI",
+      "value_si": null,
+      "value_unit": null
+    },
+    {
+      "device_id": "9beffe48a555744f",
+      "device_name": "HC_U_4_-1_10",
+      "fixed_part": false,
+      "footprint": "HC_U_4_-1_10_test",
+      "key": "3a51eecf1a5ed2a7:ggebca12ed140eafcb6",
+      "kind": "ic",
+      "page_id": "3a51eecf1a5ed2a7",
+      "pins": [
+        {
+          "name": "SPI_CS",
+          "net_id": "name:SPI_CS",
+          "net_name": "SPI_CS",
+          "number": "10"
+        },
+        {
+          "name": "SPI_SCK",
+          "net_id": "name:SPI_SCK",
+          "net_name": "SPI_SCK",
+          "number": "11"
+        },
+        {
+          "name": "SPI_MOSI",
+          "net_id": "name:SPI_MOSI",
+          "net_name": "SPI_MOSI",
+          "number": "12"
+        },
+        {
+          "name": "SPI_MISO",
+          "net_id": "name:SPI_MISO",
+          "net_name": "SPI_MISO",
+          "number": "13"
+        }
+      ],
+      "refdes": "U1",
+      "unique_id": "ggebca12ed140eafcb6",
+      "value_policy": null,
+      "value_raw": "SPI_CONTROLLER",
+      "value_si": null,
+      "value_unit": null
+    }
+  ],
+  "coverage": {
+    "complete": true,
+    "pages_expected": 1,
+    "pages_loaded": 1,
+    "unresolved": []
+  },
+  "evidence": {
+    "cli": {
+      "commands": [
+        "doctor",
+        "open --headless true",
+        "invoke --code-file",
+        "session close --destroy"
+      ],
+      "session_id": "23c8b29e-58ee-402e-9d41-f092acbe0786",
+      "version": "4.1.126.e878aa07"
+    },
+    "format": {
+      "command": "format validate --file",
+      "summary": {
+        "byCode": {
+          "REF_UNVERIFIABLE": 1
+        },
+        "error": 0,
+        "info": 1,
+        "warning": 0
+      }
+    },
+    "loaded_pages": [
+      {
+        "name": "P1",
+        "uuid": "3a51eecf1a5ed2a7"
+      }
+    ],
+    "native_drc": [
+      {
+        "page_id": "3a51eecf1a5ed2a7",
+        "page_name": "P1",
+        "violations": []
+      }
+    ],
+    "netlist_type": "JLCEDA",
+    "pages": [
+      {
+        "name": "P1",
+        "uuid": "3a51eecf1a5ed2a7"
+      }
+    ],
+    "pcb": [],
+    "session_close": {
+      "ok": true,
+      "value": {
+        "headless": true,
+        "sessionId": "23c8b29e-58ee-402e-9d41-f092acbe0786",
+        "status": "closed"
+      }
+    }
+  },
+  "nets": [
+    {
+      "endpoints": [
+        {
+          "component": "3a51eecf1a5ed2a7:gge1e16e7d0d53a2e7b",
+          "pin": "1"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:ggebca12ed140eafcb6",
+          "pin": "10"
+        }
+      ],
+      "id": "name:SPI_CS",
+      "name": "SPI_CS"
+    },
+    {
+      "endpoints": [
+        {
+          "component": "3a51eecf1a5ed2a7:gge1e16e7d0d53a2e7b",
+          "pin": "4"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:ggebca12ed140eafcb6",
+          "pin": "13"
+        }
+      ],
+      "id": "name:SPI_MISO",
+      "name": "SPI_MISO"
+    },
+    {
+      "endpoints": [
+        {
+          "component": "3a51eecf1a5ed2a7:gge1e16e7d0d53a2e7b",
+          "pin": "3"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:ggebca12ed140eafcb6",
+          "pin": "12"
+        }
+      ],
+      "id": "name:SPI_MOSI",
+      "name": "SPI_MOSI"
+    },
+    {
+      "endpoints": [
+        {
+          "component": "3a51eecf1a5ed2a7:gge1e16e7d0d53a2e7b",
+          "pin": "2"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:ggebca12ed140eafcb6",
+          "pin": "11"
+        }
+      ],
+      "id": "name:SPI_SCK",
+      "name": "SPI_SCK"
+    }
+  ],
+  "project": {
+    "board_id": "Board1",
+    "name": "hardwareci-03-spi-pinmap-good",
+    "project_id": null
+  },
+  "schema_version": 1,
+  "source": {
+    "adapter": "easyeda",
+    "client_version": "4.1.126.e878aa07",
+    "project_path": "examples/scenarios/03-spi-pinmap/good/hardwareci-03-spi-pinmap-good.eprj3",
+    "project_sha256": "fc11de88ec0b5630b65b2453881448f1897fbe103dba2fe515ad4085b40b280f"
+  }
+}

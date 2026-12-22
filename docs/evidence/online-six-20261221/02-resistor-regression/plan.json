@@ -1,0 +1,55 @@
+{
+  "base_project_hash": "2861b3f46d79fd971780a21c472642ab1ddfde3a3aab8056de8b8eb1fc7ee259",
+  "expected_diff": [
+    {
+      "after": {
+        "raw": "4.7k",
+        "si": 4700.0,
+        "unit": "ohm"
+      },
+      "before": {
+        "raw": "47k",
+        "si": 47000.0,
+        "unit": "ohm"
+      },
+      "object": "R1@3a51eecf1a5ed2a7",
+      "refdes": "R1",
+      "type": "COMPONENT_VALUE_CHANGED"
+    }
+  ],
+  "operations": [
+    {
+      "linked_rule_ids": [
+        "R1-VALUE"
+      ],
+      "new_value": {
+        "raw": "4.7k",
+        "unit": "ohm",
+        "value_si": 4700.0
+      },
+      "op": "set_component_value",
+      "precondition": {
+        "device_id": "e8a1017683808286",
+        "page_id": "3a51eecf1a5ed2a7",
+        "unique_id": "gge1",
+        "value_raw": "47k",
+        "value_si": 47000.0,
+        "value_unit": "ohm"
+      },
+      "target": {
+        "component_id": "3a51eecf1a5ed2a7:gge1",
+        "page_id": "3a51eecf1a5ed2a7",
+        "refdes": "R1"
+      }
+    }
+  ],
+  "plan_id": "plan-b8b31721da1a",
+  "plan_sha256": "1261a93096e90f53f100f6f31d2deaaceb3470ba5f990f4f7a29e6302712353d",
+  "requires_approval": true,
+  "rules_sha256": "6b604f149ea959449d8cdb018641a2e9cb9585570b428972f1791c82f6604f45",
+  "schema_version": 1,
+  "scope": {
+    "board": "Board1"
+  },
+  "status": "DRY_RUN_ONLY"
+}

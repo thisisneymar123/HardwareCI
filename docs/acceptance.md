@@ -1,19 +1,21 @@
 # 验收表
 
-本表描述当前在线版本 0.3.0。案例必须连接本机嘉立创 EDA Pro CLI，不能用预设快照冒充真实运行。
+本表对应 `HardwareCI_AGENT_GUIDE.md` 的 A01–A11，当前包版本以仓库 `0.2.0` 为准。案例必须连接本机嘉立创 EDA Pro CLI，不能用预设快照冒充真实运行。M1–M4.5 复审见 [`milestones-audit.md`](milestones-audit.md)。
 
 | ID | 目标 | 状态 | 证据 |
 |---|---|---|---|
-| A01 | 在线 EDA 运行 | VERIFIED | `hardwareci doctor --json` 已验证 4.1.126.e878aa07；`hardwareci examples` 逐案打开真实工程并关闭 session；证据在 `docs/evidence/online/`。 |
-| A02 | 由简单到复杂的案例 | VERIFIED | 4 组真实 `.eprj3`：I²C 上拉、电阻回归、接口引脚、ESP32-C3 扩展板。 |
-| A03 | 确定性规则 | VERIFIED | 正常版共 26 条规则通过；故障版准确命中 4 组人工标注的失败/未知结果。 |
-| A04 | 语义 diff | VERIFIED | 阻值、元件移除、引脚网络和网络端点变化均来自两次在线提取。 |
-| A05 | 原生 DRC | VERIFIED | 每个变体都执行 `format validate` 和原生 `sch_Drc.check`，严格 DRC 结果必须 PASS。 |
-| A06 | 安全修复 | VERIFIED | 计划哈希、精确 diff、隔离副本、保存后重读和审批校验保留。 |
-| A07 | 模型工作流 | IN_PROGRESS | 六种在线协议适配器和结构化候选校验可用；厂商成绩必须在配置密钥后现场请求，不能预先宣称。 |
-| A08 | CI | VERIFIED | GitHub Actions 运行纯 Python 单元测试；真实 EDA 案例在 Windows + EDA 环境运行。 |
-| A09 | HTML 报告 | VERIFIED | 在线运行生成单文件报告，内嵌真实 EDA 导出的 PNG、规则状态和 diff。 |
-| A10 | 开源交付 | VERIFIED | [公开仓库](https://github.com/thisisneymar123/HardwareCI)、MIT、README、规则 schema 和 CI。 |
-| A11 | 比赛视频/发布信息 | VERIFIED | [视频发布信息](video-release.md) 已准备，并原样包含 `#嘉立创EDA AI生态热身赛`。 |
+| A01 | 真实接入 | VERIFIED | `doctor` 识别 EasyEDA Pro 4.1.126；十组工程逐案 headless 打开、提取、关闭 session；证据在 [`docs/evidence/online-six-20261221`](evidence/online-six-20261221/)。 |
+| A02 | 提取完整性 | VERIFIED | 工程索引与图页 UUID 对账，完整网表覆盖、唯一位号、物理引脚和格式校验失败即阻断；缺失目标不会 PASS。 |
+| A03 | 语义 diff | VERIFIED | 在线 diff 定位阻值、器件移除、SPI/PCIe 引脚、网络端点、USB/PCIe 长度和阻抗约束变化；浮点取整噪声有容差。 |
+| A04 | 确定性规则 | VERIFIED | 8 类规则可重复执行；正常版 10 组共 66 条规则 PASS，故障版按人工 `expected.json` 命中 FAIL/UNKNOWN。 |
+| A05 | AI 真实接入 | IN_PROGRESS | 六种厂商协议适配和结构化候选校验可用；本轮未发起付费模型请求，不能宣称真实模型成绩。 |
+| A06 | 真实修复 | VERIFIED | 真实 EDA 隔离副本完成 R1 `47kΩ → 4.7kΩ`，保存重开重读后 PASS；源哈希不变，计划哈希见 `docs/milestones-audit.md`。 |
+| A07 | 安全与回归 | VERIFIED | 修复默认 dry-run、计划哈希/前置条件/目标白名单检查；纯 Python 40 项通过，在线十组集成通过，原工程不写入。 |
+| A08 | 三套案例 | VERIFIED | 保留原有四组，并新增历史六组 good/bad 原生 `.eprj3`；在线报告记录真实网表、规则结果和差异。 |
+| A09 | 错误处理 | VERIFIED | 非法规则、重复位号、缺页、目标不存在、输出目录已存在、计划过期、CLI/持久化失败均阻断或返回 UNKNOWN/ERROR。 |
+| A10 | 原生检查 | PARTIAL | 每个变体运行原生原理图 DRC；高速板 PCB 几何/长度真实读回，但批量详细 PCB DRC 保持 `NOT_RUN`，阻抗为设计约束而非实测。 |
+| A11 | 开源交付 | PENDING | MIT、中文 README、验收表、标准 Agent 流程和视频发布信息已在本地准备；需完成本轮正常 GitHub 合并/推送并核对远端 Actions 后再标 VERIFIED。 |
 
-当前案例验证的是原理图网表和规则逻辑，不等同于 PCB 场分析、阻抗实测、EMC、制造或协议认证。
+## 重要边界
+
+USB/PCIe 工程是真实 EasyEDA PCB 走线演示，但不保证阻抗、串扰、EMC、制造、协议认证或人体/电气安全。`hardwareci-constraints.json` 只代表可追踪设计约束，不能替代 TDR 或板厂报告。

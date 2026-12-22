@@ -1,0 +1,77 @@
+{
+  "base_project_sha256": "f0a7af71cf86d5d3ccdd4049d577670cbae36a7e1228ec67e8ac4fa7368e80d7",
+  "comparable": true,
+  "events": [
+    {
+      "after": [
+        [
+          "J1@3a51eecf1a5ed2a7",
+          "4"
+        ]
+      ],
+      "before": [
+        [
+          "J1@3a51eecf1a5ed2a7",
+          "4"
+        ],
+        [
+          "U1@3a51eecf1a5ed2a7",
+          "14"
+        ]
+      ],
+      "object": "PCIE_RX_N",
+      "type": "NET_ENDPOINTS_CHANGED"
+    },
+    {
+      "after": [
+        [
+          "J1@3a51eecf1a5ed2a7",
+          "3"
+        ],
+        [
+          "U1@3a51eecf1a5ed2a7",
+          "13"
+        ],
+        [
+          "U1@3a51eecf1a5ed2a7",
+          "14"
+        ]
+      ],
+      "before": [
+        [
+          "J1@3a51eecf1a5ed2a7",
+          "3"
+        ],
+        [
+          "U1@3a51eecf1a5ed2a7",
+          "13"
+        ]
+      ],
+      "object": "PCIE_RX_P",
+      "type": "NET_ENDPOINTS_CHANGED"
+    },
+    {
+      "after": 61.399999,
+      "before": 48.5,
+      "field": "length_mm",
+      "object": "PCIE_RX_N",
+      "type": "NET_PROPERTY_CHANGED"
+    },
+    {
+      "after": "PCIE_RX_P",
+      "before": "PCIE_RX_N",
+      "object": "U1@3a51eecf1a5ed2a7.14",
+      "type": "PIN_CONNECTION_CHANGED"
+    }
+  ],
+  "head_project_sha256": "bcd7fab00be59c791a5708f6c46ddf362a955ff8d2c460b5ea62b0746b7be0ea",
+  "schema_version": 1,
+  "summary": {
+    "event_count": 4,
+    "types": [
+      "NET_ENDPOINTS_CHANGED",
+      "NET_PROPERTY_CHANGED",
+      "PIN_CONNECTION_CHANGED"
+    ]
+  }
+}

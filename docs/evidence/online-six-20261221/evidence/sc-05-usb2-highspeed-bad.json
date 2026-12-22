@@ -1,0 +1,263 @@
+{
+  "components": [
+    {
+      "device_id": "0176cb1dd7afe917",
+      "device_name": "HC_J_4_1_1",
+      "fixed_part": false,
+      "footprint": "HC_J_4_1_1_test",
+      "key": "3a51eecf1a5ed2a7:gge75d090e1e2425fb7",
+      "kind": "connector",
+      "page_id": "3a51eecf1a5ed2a7",
+      "pins": [
+        {
+          "name": "USB_D_P",
+          "net_id": "name:USB_D_P",
+          "net_name": "USB_D_P",
+          "number": "1"
+        },
+        {
+          "name": "USB_D_N",
+          "net_id": "name:USB_D_N",
+          "net_name": "USB_D_N",
+          "number": "2"
+        },
+        {
+          "name": "GND",
+          "net_id": "name:GND",
+          "net_name": "GND",
+          "number": "3"
+        },
+        {
+          "name": "VBUS",
+          "net_id": "name:VBUS",
+          "net_name": "VBUS",
+          "number": "4"
+        }
+      ],
+      "refdes": "J1",
+      "unique_id": "gge75d090e1e2425fb7",
+      "value_policy": null,
+      "value_raw": "USB2",
+      "value_si": null,
+      "value_unit": null
+    },
+    {
+      "device_id": "f27ab2dc57345a94",
+      "device_name": "HC_U_4_-1_5",
+      "fixed_part": false,
+      "footprint": "HC_U_4_-1_5_test",
+      "key": "3a51eecf1a5ed2a7:gged7fabc6df6e6dd83",
+      "kind": "ic",
+      "page_id": "3a51eecf1a5ed2a7",
+      "pins": [
+        {
+          "name": "USB_D_P",
+          "net_id": "name:USB_D_P",
+          "net_name": "USB_D_P",
+          "number": "5"
+        },
+        {
+          "name": "USB_D_N",
+          "net_id": "name:USB_D_N",
+          "net_name": "USB_D_N",
+          "number": "6"
+        },
+        {
+          "name": "GND",
+          "net_id": "name:GND",
+          "net_name": "GND",
+          "number": "7"
+        },
+        {
+          "name": "VBUS",
+          "net_id": "name:VBUS",
+          "net_name": "VBUS",
+          "number": "8"
+        }
+      ],
+      "refdes": "U1",
+      "unique_id": "gged7fabc6df6e6dd83",
+      "value_policy": null,
+      "value_raw": "USB_PHY",
+      "value_si": null,
+      "value_unit": null
+    }
+  ],
+  "coverage": {
+    "complete": true,
+    "pages_expected": 1,
+    "pages_loaded": 1,
+    "unresolved": []
+  },
+  "evidence": {
+    "cli": {
+      "commands": [
+        "doctor",
+        "open --headless true",
+        "invoke --code-file",
+        "session close --destroy"
+      ],
+      "session_id": "9b7f63f8-f0fb-40ea-8ba5-30ab79cb7d42",
+      "version": "4.1.126.e878aa07"
+    },
+    "format": {
+      "command": "format validate --file",
+      "summary": {
+        "byCode": {
+          "REF_UNVERIFIABLE": 1
+        },
+        "error": 0,
+        "info": 1,
+        "warning": 0
+      }
+    },
+    "loaded_pages": [
+      {
+        "name": "P1",
+        "uuid": "3a51eecf1a5ed2a7"
+      }
+    ],
+    "native_drc": [
+      {
+        "page_id": "3a51eecf1a5ed2a7",
+        "page_name": "P1",
+        "violations": []
+      }
+    ],
+    "netlist_type": "JLCEDA",
+    "pages": [
+      {
+        "name": "P1",
+        "uuid": "3a51eecf1a5ed2a7"
+      }
+    ],
+    "pcb": [
+      {
+        "drc": {
+          "reason": "separate opt-in PCB DRC operation",
+          "status": "NOT_RUN"
+        },
+        "lines": [],
+        "name": "PCB1",
+        "nets": [
+          {
+            "length_mil": 1653.543257497777,
+            "net": "USB_D_P"
+          },
+          {
+            "length_mil": 1917.322878555086,
+            "net": "USB_D_N"
+          },
+          {
+            "length_mil": 385.70000000000005,
+            "net": "GND"
+          },
+          {
+            "length_mil": 385.70000000000005,
+            "net": "VBUS"
+          }
+        ],
+        "uuid": "f47f62ed0d68c817"
+      }
+    ],
+    "pcb_constraints": {
+      "impedance_ohm": {
+        "USB_D_N": 72,
+        "USB_D_P": 90
+      },
+      "method": "intentional bad target for regression; not a fabrication measurement",
+      "schema_version": 1,
+      "source": "design_constraint"
+    },
+    "session_close": {
+      "ok": true,
+      "value": {
+        "headless": true,
+        "sessionId": "9b7f63f8-f0fb-40ea-8ba5-30ab79cb7d42",
+        "status": "closed"
+      }
+    }
+  },
+  "nets": [
+    {
+      "endpoints": [
+        {
+          "component": "3a51eecf1a5ed2a7:gge75d090e1e2425fb7",
+          "pin": "3"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gged7fabc6df6e6dd83",
+          "pin": "7"
+        }
+      ],
+      "id": "name:GND",
+      "length_mm": 9.79678,
+      "length_source": "easyeda-pcb-net-length",
+      "name": "GND"
+    },
+    {
+      "endpoints": [
+        {
+          "component": "3a51eecf1a5ed2a7:gge75d090e1e2425fb7",
+          "pin": "2"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gged7fabc6df6e6dd83",
+          "pin": "6"
+        }
+      ],
+      "id": "name:USB_D_N",
+      "impedance_ohm": 72.0,
+      "impedance_source": "design_constraint",
+      "length_mm": 48.700001,
+      "length_source": "easyeda-pcb-net-length",
+      "name": "USB_D_N"
+    },
+    {
+      "endpoints": [
+        {
+          "component": "3a51eecf1a5ed2a7:gge75d090e1e2425fb7",
+          "pin": "1"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gged7fabc6df6e6dd83",
+          "pin": "5"
+        }
+      ],
+      "id": "name:USB_D_P",
+      "impedance_ohm": 90.0,
+      "impedance_source": "design_constraint",
+      "length_mm": 41.999999,
+      "length_source": "easyeda-pcb-net-length",
+      "name": "USB_D_P"
+    },
+    {
+      "endpoints": [
+        {
+          "component": "3a51eecf1a5ed2a7:gge75d090e1e2425fb7",
+          "pin": "4"
+        },
+        {
+          "component": "3a51eecf1a5ed2a7:gged7fabc6df6e6dd83",
+          "pin": "8"
+        }
+      ],
+      "id": "name:VBUS",
+      "length_mm": 9.79678,
+      "length_source": "easyeda-pcb-net-length",
+      "name": "VBUS"
+    }
+  ],
+  "project": {
+    "board_id": "Board1",
+    "name": "hardwareci-05-usb2-highspeed-bad",
+    "project_id": null
+  },
+  "schema_version": 1,
+  "source": {
+    "adapter": "easyeda",
+    "client_version": "4.1.126.e878aa07",
+    "project_path": "examples/scenarios/05-usb2-highspeed/bad/hardwareci-05-usb2-highspeed-bad.eprj3",
+    "project_sha256": "ed90297e67eb08b7aacc8f1ac942dcb0389fa64aa40919ca6d686965754ae527"
+  }
+}

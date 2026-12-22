@@ -1,0 +1,217 @@
+{
+  "project": {
+    "board_id": "Board1",
+    "name": "hardwareci-02-i2c-pullups-bad",
+    "project_id": null
+  },
+  "results": [
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge0f22d849a28b24c9",
+        "3a51eecf1a5ed2a7:gge0f22d849a28b24c9"
+      ],
+      "expected": {
+        "anchors": [
+          {
+            "component": "J1",
+            "pin": "1"
+          },
+          {
+            "component": "J1",
+            "pin": "2"
+          }
+        ]
+      },
+      "explanation": "两个锚点网络不同",
+      "observed": {
+        "net_tokens": [
+          "name:I2C_SDA",
+          "name:I2C_SCL"
+        ]
+      },
+      "rule_id": "I2C-NETS-DISTINCT",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "nets_distinct"
+    },
+    {
+      "affected": [],
+      "expected": {
+        "allow_warnings": true
+      },
+      "explanation": "原生 DRC 没有阻断性违规",
+      "observed": {
+        "pages": 1,
+        "violations": {
+          "error": 0,
+          "fatalError": 0,
+          "warn": 1
+        }
+      },
+      "rule_id": "NATIVE-DRC",
+      "severity": "error",
+      "source": "native-schematic-drc",
+      "status": "PASS",
+      "type": "native_drc"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge5c793091e4f79706"
+      ],
+      "expected": {
+        "component": "R1",
+        "component_kind": "resistor",
+        "value": {
+          "equals": 4700,
+          "unit": "ohm"
+        }
+      },
+      "explanation": "器件值满足约束",
+      "observed": {
+        "unit": "ohm",
+        "value_raw": "4.7k",
+        "value_si": 4700.0
+      },
+      "rule_id": "R1-VALUE",
+      "severity": "error",
+      "source": "historical-six-manual-expected",
+      "status": "PASS",
+      "type": "component_value"
+    },
+    {
+      "affected": [],
+      "expected": {
+        "component": "R2",
+        "component_kind": "resistor",
+        "value": {
+          "equals": 4700,
+          "unit": "ohm"
+        }
+      },
+      "explanation": "位号不存在或不唯一",
+      "observed": {
+        "matches": 0
+      },
+      "rule_id": "R2-VALUE",
+      "severity": "error",
+      "source": "historical-six-manual-expected",
+      "status": "UNKNOWN",
+      "type": "component_value"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge0f22d849a28b24c9"
+      ],
+      "expected": {
+        "component": "J1",
+        "net": "I2C_SCL",
+        "pin": "2"
+      },
+      "explanation": "引脚网络满足约束",
+      "observed": {
+        "net": "I2C_SCL",
+        "pin": "2"
+      },
+      "rule_id": "SCL-PINMAP",
+      "severity": "error",
+      "source": "historical-six-manual-expected",
+      "status": "PASS",
+      "type": "pin_connected_to"
+    },
+    {
+      "affected": [],
+      "expected": {
+        "component_kind": "resistor",
+        "nets": [
+          "3V3",
+          "I2C_SCL"
+        ],
+        "value": {
+          "max": 10000,
+          "min": 2200,
+          "unit": "ohm"
+        }
+      },
+      "explanation": "没有足够的满足条件的无源器件",
+      "observed": {
+        "candidates": {},
+        "components": [],
+        "qualifying_count": 0,
+        "unresolved": []
+      },
+      "rule_id": "SCL-PULLUP",
+      "severity": "error",
+      "source": "historical-six-manual-expected",
+      "status": "FAIL",
+      "type": "passive_between"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge0f22d849a28b24c9"
+      ],
+      "expected": {
+        "component": "J1",
+        "net": "I2C_SDA",
+        "pin": "1"
+      },
+      "explanation": "引脚网络满足约束",
+      "observed": {
+        "net": "I2C_SDA",
+        "pin": "1"
+      },
+      "rule_id": "SDA-PINMAP",
+      "severity": "error",
+      "source": "historical-six-manual-expected",
+      "status": "PASS",
+      "type": "pin_connected_to"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge5c793091e4f79706"
+      ],
+      "expected": {
+        "component_kind": "resistor",
+        "nets": [
+          "3V3",
+          "I2C_SDA"
+        ],
+        "value": {
+          "max": 10000,
+          "min": 2200,
+          "unit": "ohm"
+        }
+      },
+      "explanation": "存在满足路径约束的无源器件",
+      "observed": {
+        "candidates": {
+          "R1": "4.7k"
+        },
+        "components": [
+          "R1"
+        ],
+        "qualifying_count": 1,
+        "unresolved": []
+      },
+      "rule_id": "SDA-PULLUP",
+      "severity": "error",
+      "source": "historical-six-manual-expected",
+      "status": "PASS",
+      "type": "passive_between"
+    }
+  ],
+  "rules_sha256": "31f646308f8dba321f27efc513e3b0d13d0f01b3cb1dd861bcdf945a8fe38201",
+  "schema_version": 1,
+  "snapshot_sha256": "906db16f78d67da099b9766a023792ae6b8ba9b127f9063e3ed24f034332db88",
+  "summary": {
+    "blocking": true,
+    "counts": {
+      "ERROR": 0,
+      "FAIL": 1,
+      "PASS": 6,
+      "SKIP": 0,
+      "UNKNOWN": 1
+    },
+    "exit_code": 2
+  }
+}

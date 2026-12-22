@@ -1,0 +1,33 @@
+schema_version: 1
+rules:
+  - id: NATIVE-DRC
+    type: native_drc
+    allow_warnings: true
+    source: native-schematic-drc
+  - id: USB-DIFF
+    type: differential_pair
+    nets: [USB_D_P, USB_D_N]
+    anchors: [{component: J1, pin: "1", net: USB_D_P}, {component: J1, pin: "2", net: USB_D_N}, {component: U1, pin: "5", net: USB_D_P}, {component: U1, pin: "6", net: USB_D_N}]
+  - id: USB-SKEW
+    type: length_match
+    nets: [USB_D_P, USB_D_N]
+    max_skew_mm: 0.75
+    min_length_mm: 30
+    max_length_mm: 60
+    source: native-pcb-net-length
+  - id: USB-IMPEDANCE
+    type: impedance
+    nets: [USB_D_P, USB_D_N]
+    target_ohm: 90
+    tolerance_ohm: 10
+    source: design_constraint:hardwareci-constraints.json
+  - id: USB-GROUND
+    type: pin_connected_to
+    component: J1
+    pin: "3"
+    net: GND
+  - id: USB-VBUS
+    type: pin_connected_to
+    component: J1
+    pin: "4"
+    net: VBUS

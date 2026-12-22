@@ -1,0 +1,97 @@
+{
+  "project": {
+    "board_id": "Board1",
+    "name": "hardwareci-02-resistor-regression-bad",
+    "project_id": null
+  },
+  "results": [
+    {
+      "affected": [],
+      "expected": {},
+      "explanation": "原生 DRC 没有阻断性违规",
+      "observed": {
+        "pages": 1,
+        "violations": {
+          "error": 0,
+          "fatalError": 0,
+          "warn": 0
+        }
+      },
+      "rule_id": "NATIVE-DRC",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "native_drc"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge1"
+      ],
+      "expected": {
+        "component_kind": "resistor",
+        "min_count": 1,
+        "nets": [
+          "3V3",
+          "I2C_SDA"
+        ],
+        "value": {
+          "max": 10000,
+          "min": 2200,
+          "unit": "ohm"
+        }
+      },
+      "explanation": "没有足够的满足条件的无源器件",
+      "observed": {
+        "candidates": {
+          "R1": "47k"
+        },
+        "components": [],
+        "qualifying_count": 0,
+        "unresolved": []
+      },
+      "rule_id": "R1-SDA-PULLUP",
+      "severity": "error",
+      "source": "case-02-manual-expected",
+      "status": "FAIL",
+      "type": "passive_between"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge1"
+      ],
+      "expected": {
+        "component": "R1",
+        "component_kind": "resistor",
+        "value": {
+          "equals": 4700,
+          "unit": "ohm"
+        }
+      },
+      "explanation": "器件值不满足约束",
+      "observed": {
+        "unit": "ohm",
+        "value_raw": "47k",
+        "value_si": 47000.0
+      },
+      "rule_id": "R1-VALUE",
+      "severity": "error",
+      "source": "case-02-manual-expected",
+      "status": "FAIL",
+      "type": "component_value"
+    }
+  ],
+  "rules_sha256": "6b604f149ea959449d8cdb018641a2e9cb9585570b428972f1791c82f6604f45",
+  "schema_version": 1,
+  "snapshot_sha256": "2861b3f46d79fd971780a21c472642ab1ddfde3a3aab8056de8b8eb1fc7ee259",
+  "summary": {
+    "blocking": true,
+    "counts": {
+      "ERROR": 0,
+      "FAIL": 2,
+      "PASS": 1,
+      "SKIP": 0,
+      "UNKNOWN": 0
+    },
+    "exit_code": 1
+  }
+}

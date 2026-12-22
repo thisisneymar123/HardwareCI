@@ -1,0 +1,183 @@
+{
+  "project": {
+    "board_id": "Board1",
+    "name": "hardwareci-04-power-decoupling-good",
+    "project_id": null
+  },
+  "results": [
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:ggef8f32700941a244a",
+        "3a51eecf1a5ed2a7:gge34148e51271ac928"
+      ],
+      "expected": {
+        "component_kind": "capacitor",
+        "nets": [
+          "3V3",
+          "GND"
+        ],
+        "value": {
+          "equals": 1e-07,
+          "unit": "farad"
+        }
+      },
+      "explanation": "存在满足路径约束的无源器件",
+      "observed": {
+        "candidates": {
+          "C1": "100nF",
+          "C2": "1uF"
+        },
+        "components": [
+          "C1"
+        ],
+        "qualifying_count": 1,
+        "unresolved": []
+      },
+      "rule_id": "C1-DECOUPLING",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "passive_between"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:ggef8f32700941a244a",
+        "3a51eecf1a5ed2a7:gge34148e51271ac928"
+      ],
+      "expected": {
+        "component_kind": "capacitor",
+        "nets": [
+          "3V3",
+          "GND"
+        ],
+        "value": {
+          "equals": 1e-06,
+          "unit": "farad"
+        }
+      },
+      "explanation": "存在满足路径约束的无源器件",
+      "observed": {
+        "candidates": {
+          "C1": "100nF",
+          "C2": "1uF"
+        },
+        "components": [
+          "C2"
+        ],
+        "qualifying_count": 1,
+        "unresolved": []
+      },
+      "rule_id": "C2-BULK",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "passive_between"
+    },
+    {
+      "affected": [],
+      "expected": {
+        "allow_warnings": true
+      },
+      "explanation": "原生 DRC 没有阻断性违规",
+      "observed": {
+        "pages": 1,
+        "violations": {
+          "error": 0,
+          "fatalError": 0,
+          "warn": 0
+        }
+      },
+      "rule_id": "NATIVE-DRC",
+      "severity": "error",
+      "source": "native-schematic-drc",
+      "status": "PASS",
+      "type": "native_drc"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge6a62bf231a02c27f"
+      ],
+      "expected": {
+        "component_kind": "resistor",
+        "nets": [
+          "3V3",
+          "RESET"
+        ],
+        "value": {
+          "equals": 10000,
+          "unit": "ohm"
+        }
+      },
+      "explanation": "存在满足路径约束的无源器件",
+      "observed": {
+        "candidates": {
+          "R1": "10k"
+        },
+        "components": [
+          "R1"
+        ],
+        "qualifying_count": 1,
+        "unresolved": []
+      },
+      "rule_id": "RESET-PULLUP",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "passive_between"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge01a25226f92ee406"
+      ],
+      "expected": {
+        "component": "U1",
+        "net": "GND",
+        "pin": "2"
+      },
+      "explanation": "引脚网络满足约束",
+      "observed": {
+        "net": "GND",
+        "pin": "2"
+      },
+      "rule_id": "U1-GROUND",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "pin_connected_to"
+    },
+    {
+      "affected": [
+        "3a51eecf1a5ed2a7:gge01a25226f92ee406"
+      ],
+      "expected": {
+        "component": "U1",
+        "net": "3V3",
+        "pin": "1"
+      },
+      "explanation": "引脚网络满足约束",
+      "observed": {
+        "net": "3V3",
+        "pin": "1"
+      },
+      "rule_id": "U1-POWER",
+      "severity": "error",
+      "source": null,
+      "status": "PASS",
+      "type": "pin_connected_to"
+    }
+  ],
+  "rules_sha256": "d5ed7c2fd43ce126739641ead376eeb3a472573b550342150172208fc06288ca",
+  "schema_version": 1,
+  "snapshot_sha256": "7fb4b93e328557f3fc6ea695dd34923421a45413617c9af8ccf572b303bc43f1",
+  "summary": {
+    "blocking": false,
+    "counts": {
+      "ERROR": 0,
+      "FAIL": 0,
+      "PASS": 6,
+      "SKIP": 0,
+      "UNKNOWN": 0
+    },
+    "exit_code": 0
+  }
+}

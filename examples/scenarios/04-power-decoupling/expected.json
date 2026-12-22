@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "title": "电源与去耦",
+  "detail": "故障版把 C1 从 100nF 改成 10nF，并把复位上拉 R1 从 10kΩ 改成 100kΩ。",
+  "rule_count": 6,
+  "good": {"components": 5, "exit_code": 0},
+  "bad": {"components": 5, "exit_code": 1, "fail": ["C1-DECOUPLING", "RESET-PULLUP"], "unknown": [], "events": ["COMPONENT_VALUE_CHANGED:C1:100nF>10nF", "COMPONENT_VALUE_CHANGED:R1:10k>100k"]}
+}

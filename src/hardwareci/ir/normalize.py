@@ -92,6 +92,13 @@ def project_files(project: Path) -> list[Path]:
         folder = project.parent / dirname
         if folder.exists() or folder.is_symlink():
             files.extend(visit(folder))
+    # Public HardwareCI sidecar for declared controlled-impedance targets.
+    # It is not native measurement data; including it in the source hash keeps
+    # its provenance explicit in every snapshot.
+    sidecar = project.parent / "hardwareci-constraints.json"
+    if sidecar.exists():
+        check(sidecar)
+        files.append(sidecar)
     return files
 
 
@@ -221,6 +228,30 @@ def snapshot_from_payload(payload: dict[str, Any], project: Path, client_version
             if item not in net["endpoints"]:
                 net["endpoints"].append(item)
 
+    # EasyEDA reports PCB routing length in mil. Normalize to millimetres and
+    # retain the original unit/source for an auditable report.
+    pcb_evidence = []
+    for pcb in payload.get("pcbs") or []:
+        pcb_row = {
+            "uuid": pcb.get("uuid"),
+            "name": pcb.get("name"),
+            "nets": [],
+            "lines": pcb.get("lines") or [],
+            "drc": pcb.get("drc"),
+        }
+        for raw_net in pcb.get("nets") or []:
+            name = raw_net.get("net") or raw_net.get("name")
+            if not name:
+                continue
+            name = str(name)
+            net = nets_by_name.setdefault(name, {"id": f"name:{name}", "name": name, "endpoints": []})
+            length = raw_net.get("length")
+            if isinstance(length, (int, float)) and math.isfinite(length) and length >= 0:
+                net["length_mm"] = round(float(length) * 0.0254, 6)
+                net["length_source"] = "easyeda-pcb-net-length"
+            pcb_row["nets"].append({"net": name, "length_mil": length})
+        pcb_evidence.append(pcb_row)
+
     pages = payload.get("pages") or []
     loaded_pages = payload.get("loaded_pages") or payload.get("loadedPages") or []
     unresolved = list(payload.get("unresolved") or [])
@@ -265,6 +296,7 @@ def snapshot_from_payload(payload: dict[str, Any], project: Path, client_version
             "pages": [{"uuid": p.get("uuid"), "name": p.get("name")} for p in pages],
             "loaded_pages": [{"uuid": p.get("uuid"), "name": p.get("name")} for p in loaded_pages],
             "netlist_type": "JLCEDA",
+            "pcb": pcb_evidence,
         },
     }
     if "native_drc" in payload:

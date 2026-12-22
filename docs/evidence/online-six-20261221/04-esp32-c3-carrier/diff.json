@@ -1,0 +1,107 @@
+{
+  "base_project_sha256": "daf784019b54625412e231c2fbda5d89078a3acd3e97f273831a021126ca6fcd",
+  "comparable": true,
+  "events": [
+    {
+      "after": [
+        [
+          "J1@3a51eecf1a5ed2a7",
+          "10"
+        ],
+        [
+          "J2@3a51eecf1a5ed2a7",
+          "10"
+        ],
+        [
+          "J4@3a51eecf1a5ed2a7",
+          "3"
+        ],
+        [
+          "R2@3a51eecf1a5ed2a7",
+          "2"
+        ]
+      ],
+      "before": [
+        [
+          "J1@3a51eecf1a5ed2a7",
+          "10"
+        ],
+        [
+          "J2@3a51eecf1a5ed2a7",
+          "10"
+        ],
+        [
+          "J4@3a51eecf1a5ed2a7",
+          "4"
+        ],
+        [
+          "R2@3a51eecf1a5ed2a7",
+          "2"
+        ]
+      ],
+      "object": "I2C_SCL",
+      "type": "NET_ENDPOINTS_CHANGED"
+    },
+    {
+      "after": [
+        [
+          "J1@3a51eecf1a5ed2a7",
+          "9"
+        ],
+        [
+          "J2@3a51eecf1a5ed2a7",
+          "9"
+        ],
+        [
+          "J4@3a51eecf1a5ed2a7",
+          "4"
+        ],
+        [
+          "R1@3a51eecf1a5ed2a7",
+          "2"
+        ]
+      ],
+      "before": [
+        [
+          "J1@3a51eecf1a5ed2a7",
+          "9"
+        ],
+        [
+          "J2@3a51eecf1a5ed2a7",
+          "9"
+        ],
+        [
+          "J4@3a51eecf1a5ed2a7",
+          "3"
+        ],
+        [
+          "R1@3a51eecf1a5ed2a7",
+          "2"
+        ]
+      ],
+      "object": "I2C_SDA",
+      "type": "NET_ENDPOINTS_CHANGED"
+    },
+    {
+      "after": "I2C_SCL",
+      "before": "I2C_SDA",
+      "object": "J4@3a51eecf1a5ed2a7.3",
+      "type": "PIN_CONNECTION_CHANGED"
+    },
+    {
+      "after": "I2C_SDA",
+      "before": "I2C_SCL",
+      "object": "J4@3a51eecf1a5ed2a7.4",
+      "type": "PIN_CONNECTION_CHANGED"
+    }
+  ],
+  "head_project_sha256": "9bcadc4bebd82d26a8efd9fdce27d27bc69b3fc1b1d5845081b7a6ccc4f987c3",
+  "schema_version": 1,
+  "summary": {
+    "event_count": 4,
+    "types": [
+      "NET_ENDPOINTS_CHANGED",
+      "PIN_CONNECTION_CHANGED"
+    ]
+  }
+}

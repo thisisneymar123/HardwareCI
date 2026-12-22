@@ -1,0 +1,4983 @@
+{
+  "cases": [
+    {
+      "bad": {
+        "components": 3,
+        "image_mime": "image/png",
+        "nets": 3,
+        "report": {
+          "project": {
+            "board_id": "Board1",
+            "name": "hardwareci-01-i2c-pullup-bad",
+            "project_id": null
+          },
+          "results": [
+            {
+              "affected": [],
+              "expected": {},
+              "explanation": "原生 DRC 没有阻断性违规",
+              "observed": {
+                "pages": 1,
+                "violations": {
+                  "error": 0,
+                  "fatalError": 0,
+                  "warn": 0
+                }
+              },
+              "rule_id": "NATIVE-DRC",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "native_drc"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge1"
+              ],
+              "expected": {
+                "component": "R1",
+                "component_kind": "resistor",
+                "value": {
+                  "equals": 4700,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "器件值满足约束",
+              "observed": {
+                "unit": "ohm",
+                "value_raw": "4.7k",
+                "value_si": 4700.0
+              },
+              "rule_id": "R1-VALUE",
+              "severity": "error",
+              "source": "case-01-manual-expected",
+              "status": "PASS",
+              "type": "component_value"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "component": "R2",
+                "component_kind": "resistor",
+                "value": {
+                  "equals": 4700,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "位号不存在或不唯一",
+              "observed": {
+                "matches": 0
+              },
+              "rule_id": "R2-VALUE",
+              "severity": "error",
+              "source": "case-01-manual-expected",
+              "status": "UNKNOWN",
+              "type": "component_value"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge3"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "I2C_SCL",
+                "pin": "2"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "I2C_SCL",
+                "pin": "2"
+              },
+              "rule_id": "SCL-PINMAP",
+              "severity": "error",
+              "source": "case-01-manual-expected",
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "component_kind": "resistor",
+                "min_count": 1,
+                "nets": [
+                  "3V3",
+                  "I2C_SCL"
+                ],
+                "value": {
+                  "max": 10000,
+                  "min": 2200,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "没有足够的满足条件的无源器件",
+              "observed": {
+                "candidates": {},
+                "components": [],
+                "qualifying_count": 0,
+                "unresolved": []
+              },
+              "rule_id": "SCL-PULLUP",
+              "severity": "error",
+              "source": "case-01-manual-expected",
+              "status": "FAIL",
+              "type": "passive_between"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge3"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "I2C_SDA",
+                "pin": "1"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "I2C_SDA",
+                "pin": "1"
+              },
+              "rule_id": "SDA-PINMAP",
+              "severity": "error",
+              "source": "case-01-manual-expected",
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge1"
+              ],
+              "expected": {
+                "component_kind": "resistor",
+                "min_count": 1,
+                "nets": [
+                  "3V3",
+                  "I2C_SDA"
+                ],
+                "value": {
+                  "max": 10000,
+                  "min": 2200,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "存在满足路径约束的无源器件",
+              "observed": {
+                "candidates": {
+                  "R1": "4.7k"
+                },
+                "components": [
+                  "R1"
+                ],
+                "qualifying_count": 1,
+                "unresolved": []
+              },
+              "rule_id": "SDA-PULLUP",
+              "severity": "error",
+              "source": "case-01-manual-expected",
+              "status": "PASS",
+              "type": "passive_between"
+            }
+          ],
+          "rules_sha256": "054e5e1c4064955c5262dfcc61f492add0ae3c0dd59b7daf07ede98c0377ff8d",
+          "schema_version": 1,
+          "snapshot_sha256": "12c39293454774348581cecacdaff43903df9c23c060ff0cab145b51c2e1ff26",
+          "summary": {
+            "blocking": true,
+            "counts": {
+              "ERROR": 0,
+              "FAIL": 1,
+              "PASS": 5,
+              "SKIP": 0,
+              "UNKNOWN": 1
+            },
+            "exit_code": 2
+          }
+        },
+        "version": "4.1.126.e878aa07"
+      },
+      "detail": "移除 R2 后，SCL 引脚仍连在正确的网络，却失去了到 3V3 的外部上拉。",
+      "diff": {
+        "base_project_sha256": "e4cd66a04e45233e270f1b3d3759dcdba67b7a68d79a107bae13119bb9d875be",
+        "comparable": true,
+        "events": [
+          {
+            "after": [
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "3"
+              ],
+              [
+                "J2@3a51eecf1a5ed2a7",
+                "3"
+              ],
+              [
+                "R1@3a51eecf1a5ed2a7",
+                "1"
+              ]
+            ],
+            "before": [
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "3"
+              ],
+              [
+                "J2@3a51eecf1a5ed2a7",
+                "3"
+              ],
+              [
+                "R1@3a51eecf1a5ed2a7",
+                "1"
+              ],
+              [
+                "R2@3a51eecf1a5ed2a7",
+                "1"
+              ]
+            ],
+            "object": "3V3",
+            "type": "NET_ENDPOINTS_CHANGED"
+          },
+          {
+            "after": [
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "2"
+              ],
+              [
+                "J2@3a51eecf1a5ed2a7",
+                "2"
+              ]
+            ],
+            "before": [
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "2"
+              ],
+              [
+                "J2@3a51eecf1a5ed2a7",
+                "2"
+              ],
+              [
+                "R2@3a51eecf1a5ed2a7",
+                "2"
+              ]
+            ],
+            "object": "I2C_SCL",
+            "type": "NET_ENDPOINTS_CHANGED"
+          },
+          {
+            "before": {
+              "device_id": "e8a1017683808286",
+              "device_name": "HC_Resistor",
+              "fixed_part": false,
+              "footprint": "HC_R0603",
+              "key": "3a51eecf1a5ed2a7:gge2",
+              "kind": "resistor",
+              "page_id": "3a51eecf1a5ed2a7",
+              "pins": [
+                {
+                  "name": "1",
+                  "net_id": "name:3V3",
+                  "net_name": "3V3",
+                  "number": "1"
+                },
+                {
+                  "name": "2",
+                  "net_id": "name:I2C_SCL",
+                  "net_name": "I2C_SCL",
+                  "number": "2"
+                }
+              ],
+              "refdes": "R2",
+              "unique_id": "gge2",
+              "value_policy": "generic-ohm-v1",
+              "value_raw": "4.7k",
+              "value_si": 4700.0,
+              "value_unit": "ohm"
+            },
+            "object": "R2@3a51eecf1a5ed2a7",
+            "type": "COMPONENT_REMOVED"
+          }
+        ],
+        "head_project_sha256": "12c39293454774348581cecacdaff43903df9c23c060ff0cab145b51c2e1ff26",
+        "schema_version": 1,
+        "summary": {
+          "event_count": 3,
+          "types": [
+            "COMPONENT_REMOVED",
+            "NET_ENDPOINTS_CHANGED"
+          ]
+        }
+      },
+      "good": {
+        "components": 4,
+        "image_mime": "image/png",
+        "nets": 3,
+        "report": {
+          "project": {
+            "board_id": "Board1",
+            "name": "hardwareci-01-i2c-pullup-good",
+            "project_id": null
+          },
+          "results": [
+            {
+              "affected": [],
+              "expected": {},
+              "explanation": "原生 DRC 没有阻断性违规",
+              "observed": {
+                "pages": 1,
+                "violations": {
+                  "error": 0,
+                  "fatalError": 0,
+                  "warn": 0
+                }
+              },
+              "rule_id": "NATIVE-DRC",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "native_drc"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge1"
+              ],
+              "expected": {
+                "component": "R1",
+                "component_kind": "resistor",
+                "value": {
+                  "equals": 4700,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "器件值满足约束",
+              "observed": {
+                "unit": "ohm",
+                "value_raw": "4.7k",
+                "value_si": 4700.0
+              },
+              "rule_id": "R1-VALUE",
+              "severity": "error",
+              "source": "case-01-manual-expected",
+              "status": "PASS",
+              "type": "component_value"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge2"
+              ],
+              "expected": {
+                "component": "R2",
+                "component_kind": "resistor",
+                "value": {
+                  "equals": 4700,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "器件值满足约束",
+              "observed": {
+                "unit": "ohm",
+                "value_raw": "4.7k",
+                "value_si": 4700.0
+              },
+              "rule_id": "R2-VALUE",
+              "severity": "error",
+              "source": "case-01-manual-expected",
+              "status": "PASS",
+              "type": "component_value"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge3"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "I2C_SCL",
+                "pin": "2"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "I2C_SCL",
+                "pin": "2"
+              },
+              "rule_id": "SCL-PINMAP",
+              "severity": "error",
+              "source": "case-01-manual-expected",
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge2"
+              ],
+              "expected": {
+                "component_kind": "resistor",
+                "min_count": 1,
+                "nets": [
+                  "3V3",
+                  "I2C_SCL"
+                ],
+                "value": {
+                  "max": 10000,
+                  "min": 2200,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "存在满足路径约束的无源器件",
+              "observed": {
+                "candidates": {
+                  "R2": "4.7k"
+                },
+                "components": [
+                  "R2"
+                ],
+                "qualifying_count": 1,
+                "unresolved": []
+              },
+              "rule_id": "SCL-PULLUP",
+              "severity": "error",
+              "source": "case-01-manual-expected",
+              "status": "PASS",
+              "type": "passive_between"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge3"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "I2C_SDA",
+                "pin": "1"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "I2C_SDA",
+                "pin": "1"
+              },
+              "rule_id": "SDA-PINMAP",
+              "severity": "error",
+              "source": "case-01-manual-expected",
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge1"
+              ],
+              "expected": {
+                "component_kind": "resistor",
+                "min_count": 1,
+                "nets": [
+                  "3V3",
+                  "I2C_SDA"
+                ],
+                "value": {
+                  "max": 10000,
+                  "min": 2200,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "存在满足路径约束的无源器件",
+              "observed": {
+                "candidates": {
+                  "R1": "4.7k"
+                },
+                "components": [
+                  "R1"
+                ],
+                "qualifying_count": 1,
+                "unresolved": []
+              },
+              "rule_id": "SDA-PULLUP",
+              "severity": "error",
+              "source": "case-01-manual-expected",
+              "status": "PASS",
+              "type": "passive_between"
+            }
+          ],
+          "rules_sha256": "054e5e1c4064955c5262dfcc61f492add0ae3c0dd59b7daf07ede98c0377ff8d",
+          "schema_version": 1,
+          "snapshot_sha256": "e4cd66a04e45233e270f1b3d3759dcdba67b7a68d79a107bae13119bb9d875be",
+          "summary": {
+            "blocking": false,
+            "counts": {
+              "ERROR": 0,
+              "FAIL": 0,
+              "PASS": 7,
+              "SKIP": 0,
+              "UNKNOWN": 0
+            },
+            "exit_code": 0
+          }
+        },
+        "version": "4.1.126.e878aa07"
+      },
+      "name": "01-i2c-pullup",
+      "title": "I²C 上拉缺失"
+    },
+    {
+      "bad": {
+        "components": 4,
+        "image_mime": "image/png",
+        "nets": 3,
+        "report": {
+          "project": {
+            "board_id": "Board1",
+            "name": "hardwareci-02-resistor-regression-bad",
+            "project_id": null
+          },
+          "results": [
+            {
+              "affected": [],
+              "expected": {},
+              "explanation": "原生 DRC 没有阻断性违规",
+              "observed": {
+                "pages": 1,
+                "violations": {
+                  "error": 0,
+                  "fatalError": 0,
+                  "warn": 0
+                }
+              },
+              "rule_id": "NATIVE-DRC",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "native_drc"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge1"
+              ],
+              "expected": {
+                "component_kind": "resistor",
+                "min_count": 1,
+                "nets": [
+                  "3V3",
+                  "I2C_SDA"
+                ],
+                "value": {
+                  "max": 10000,
+                  "min": 2200,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "没有足够的满足条件的无源器件",
+              "observed": {
+                "candidates": {
+                  "R1": "47k"
+                },
+                "components": [],
+                "qualifying_count": 0,
+                "unresolved": []
+              },
+              "rule_id": "R1-SDA-PULLUP",
+              "severity": "error",
+              "source": "case-02-manual-expected",
+              "status": "FAIL",
+              "type": "passive_between"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge1"
+              ],
+              "expected": {
+                "component": "R1",
+                "component_kind": "resistor",
+                "value": {
+                  "equals": 4700,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "器件值不满足约束",
+              "observed": {
+                "unit": "ohm",
+                "value_raw": "47k",
+                "value_si": 47000.0
+              },
+              "rule_id": "R1-VALUE",
+              "severity": "error",
+              "source": "case-02-manual-expected",
+              "status": "FAIL",
+              "type": "component_value"
+            }
+          ],
+          "rules_sha256": "6b604f149ea959449d8cdb018641a2e9cb9585570b428972f1791c82f6604f45",
+          "schema_version": 1,
+          "snapshot_sha256": "2861b3f46d79fd971780a21c472642ab1ddfde3a3aab8056de8b8eb1fc7ee259",
+          "summary": {
+            "blocking": true,
+            "counts": {
+              "ERROR": 0,
+              "FAIL": 2,
+              "PASS": 1,
+              "SKIP": 0,
+              "UNKNOWN": 0
+            },
+            "exit_code": 1
+          }
+        },
+        "version": "4.1.126.e878aa07"
+      },
+      "detail": "R1 由 4.7 kΩ 变成 47 kΩ，超过 SDA 上拉的允许范围。",
+      "diff": {
+        "base_project_sha256": "2a0aeadc2ef1d3c2fc7b096e962d4516bfb35a3412f52fabd8f696f667bef7e0",
+        "comparable": true,
+        "events": [
+          {
+            "after": {
+              "raw": "47k",
+              "si": 47000.0,
+              "unit": "ohm"
+            },
+            "before": {
+              "raw": "4.7k",
+              "si": 4700.0,
+              "unit": "ohm"
+            },
+            "object": "R1@3a51eecf1a5ed2a7",
+            "refdes": "R1",
+            "type": "COMPONENT_VALUE_CHANGED"
+          }
+        ],
+        "head_project_sha256": "2861b3f46d79fd971780a21c472642ab1ddfde3a3aab8056de8b8eb1fc7ee259",
+        "schema_version": 1,
+        "summary": {
+          "event_count": 1,
+          "types": [
+            "COMPONENT_VALUE_CHANGED"
+          ]
+        }
+      },
+      "good": {
+        "components": 4,
+        "image_mime": "image/png",
+        "nets": 3,
+        "report": {
+          "project": {
+            "board_id": "Board1",
+            "name": "hardwareci-02-resistor-regression-good",
+            "project_id": null
+          },
+          "results": [
+            {
+              "affected": [],
+              "expected": {},
+              "explanation": "原生 DRC 没有阻断性违规",
+              "observed": {
+                "pages": 1,
+                "violations": {
+                  "error": 0,
+                  "fatalError": 0,
+                  "warn": 0
+                }
+              },
+              "rule_id": "NATIVE-DRC",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "native_drc"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge1"
+              ],
+              "expected": {
+                "component_kind": "resistor",
+                "min_count": 1,
+                "nets": [
+                  "3V3",
+                  "I2C_SDA"
+                ],
+                "value": {
+                  "max": 10000,
+                  "min": 2200,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "存在满足路径约束的无源器件",
+              "observed": {
+                "candidates": {
+                  "R1": "4.7k"
+                },
+                "components": [
+                  "R1"
+                ],
+                "qualifying_count": 1,
+                "unresolved": []
+              },
+              "rule_id": "R1-SDA-PULLUP",
+              "severity": "error",
+              "source": "case-02-manual-expected",
+              "status": "PASS",
+              "type": "passive_between"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge1"
+              ],
+              "expected": {
+                "component": "R1",
+                "component_kind": "resistor",
+                "value": {
+                  "equals": 4700,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "器件值满足约束",
+              "observed": {
+                "unit": "ohm",
+                "value_raw": "4.7k",
+                "value_si": 4700.0
+              },
+              "rule_id": "R1-VALUE",
+              "severity": "error",
+              "source": "case-02-manual-expected",
+              "status": "PASS",
+              "type": "component_value"
+            }
+          ],
+          "rules_sha256": "6b604f149ea959449d8cdb018641a2e9cb9585570b428972f1791c82f6604f45",
+          "schema_version": 1,
+          "snapshot_sha256": "2a0aeadc2ef1d3c2fc7b096e962d4516bfb35a3412f52fabd8f696f667bef7e0",
+          "summary": {
+            "blocking": false,
+            "counts": {
+              "ERROR": 0,
+              "FAIL": 0,
+              "PASS": 3,
+              "SKIP": 0,
+              "UNKNOWN": 0
+            },
+            "exit_code": 0
+          }
+        },
+        "version": "4.1.126.e878aa07"
+      },
+      "name": "02-resistor-regression",
+      "plan": {
+        "base_project_hash": "2861b3f46d79fd971780a21c472642ab1ddfde3a3aab8056de8b8eb1fc7ee259",
+        "expected_diff": [
+          {
+            "after": {
+              "raw": "4.7k",
+              "si": 4700.0,
+              "unit": "ohm"
+            },
+            "before": {
+              "raw": "47k",
+              "si": 47000.0,
+              "unit": "ohm"
+            },
+            "object": "R1@3a51eecf1a5ed2a7",
+            "refdes": "R1",
+            "type": "COMPONENT_VALUE_CHANGED"
+          }
+        ],
+        "operations": [
+          {
+            "linked_rule_ids": [
+              "R1-VALUE"
+            ],
+            "new_value": {
+              "raw": "4.7k",
+              "unit": "ohm",
+              "value_si": 4700.0
+            },
+            "op": "set_component_value",
+            "precondition": {
+              "device_id": "e8a1017683808286",
+              "page_id": "3a51eecf1a5ed2a7",
+              "unique_id": "gge1",
+              "value_raw": "47k",
+              "value_si": 47000.0,
+              "value_unit": "ohm"
+            },
+            "target": {
+              "component_id": "3a51eecf1a5ed2a7:gge1",
+              "page_id": "3a51eecf1a5ed2a7",
+              "refdes": "R1"
+            }
+          }
+        ],
+        "plan_id": "plan-b8b31721da1a",
+        "plan_sha256": "1261a93096e90f53f100f6f31d2deaaceb3470ba5f990f4f7a29e6302712353d",
+        "requires_approval": true,
+        "rules_sha256": "6b604f149ea959449d8cdb018641a2e9cb9585570b428972f1791c82f6604f45",
+        "schema_version": 1,
+        "scope": {
+          "board": "Board1"
+        },
+        "status": "DRY_RUN_ONLY"
+      },
+      "title": "电阻值回归"
+    },
+    {
+      "bad": {
+        "components": 4,
+        "image_mime": "image/png",
+        "nets": 4,
+        "report": {
+          "project": {
+            "board_id": "Board1",
+            "name": "hardwareci-03-interface-pinmap-bad",
+            "project_id": null
+          },
+          "results": [
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge3",
+                "3a51eecf1a5ed2a7:gge3"
+              ],
+              "expected": {
+                "anchors": [
+                  {
+                    "component": "J1",
+                    "pin": "1"
+                  },
+                  {
+                    "component": "J1",
+                    "pin": "2"
+                  }
+                ]
+              },
+              "explanation": "两个锚点网络不同",
+              "observed": {
+                "net_tokens": [
+                  "name:IRQ",
+                  "name:I2C_SCL"
+                ]
+              },
+              "rule_id": "I2C-NETS-DISTINCT",
+              "severity": "error",
+              "source": "case-03-manual-expected",
+              "status": "PASS",
+              "type": "nets_distinct"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge3"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "I2C_SCL",
+                "pin": "2"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "I2C_SCL",
+                "pin": "2"
+              },
+              "rule_id": "J1-SCL-PINMAP",
+              "severity": "error",
+              "source": "case-03-manual-expected",
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge3"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "I2C_SDA",
+                "pin": "1"
+              },
+              "explanation": "引脚连接到错误网络",
+              "observed": {
+                "net": "IRQ",
+                "pin": "1"
+              },
+              "rule_id": "J1-SDA-PINMAP",
+              "severity": "error",
+              "source": "case-03-manual-expected",
+              "status": "FAIL",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [],
+              "expected": {},
+              "explanation": "原生 DRC 没有阻断性违规",
+              "observed": {
+                "pages": 1,
+                "violations": {
+                  "error": 0,
+                  "fatalError": 0,
+                  "warn": 0
+                }
+              },
+              "rule_id": "NATIVE-DRC",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "native_drc"
+            }
+          ],
+          "rules_sha256": "7a0aff6ba38516dedd0d727a7a6b22c9ba9880bd777c466feeb9d64816b16fb4",
+          "schema_version": 1,
+          "snapshot_sha256": "cfd451a882c04771fae2e3b582d574581174fa2fc715589ce6a07a1749b93805",
+          "summary": {
+            "blocking": true,
+            "counts": {
+              "ERROR": 0,
+              "FAIL": 1,
+              "PASS": 3,
+              "SKIP": 0,
+              "UNKNOWN": 0
+            },
+            "exit_code": 1
+          }
+        },
+        "version": "4.1.126.e878aa07"
+      },
+      "detail": "J1 的 1 脚从 SDA 接到了 IRQ，2 脚的 SCL 连接不变。",
+      "diff": {
+        "base_project_sha256": "016ab6b1dd30071a692d0681552a44915f994ee0aa477bc6490ead8d9573a8af",
+        "comparable": true,
+        "events": [
+          {
+            "after": [
+              [
+                "J2@3a51eecf1a5ed2a7",
+                "1"
+              ],
+              [
+                "R1@3a51eecf1a5ed2a7",
+                "2"
+              ]
+            ],
+            "before": [
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "1"
+              ],
+              [
+                "J2@3a51eecf1a5ed2a7",
+                "1"
+              ],
+              [
+                "R1@3a51eecf1a5ed2a7",
+                "2"
+              ]
+            ],
+            "object": "I2C_SDA",
+            "type": "NET_ENDPOINTS_CHANGED"
+          },
+          {
+            "after": [
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "1"
+              ],
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "4"
+              ],
+              [
+                "J2@3a51eecf1a5ed2a7",
+                "4"
+              ]
+            ],
+            "before": [
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "4"
+              ],
+              [
+                "J2@3a51eecf1a5ed2a7",
+                "4"
+              ]
+            ],
+            "object": "IRQ",
+            "type": "NET_ENDPOINTS_CHANGED"
+          },
+          {
+            "after": "IRQ",
+            "before": "I2C_SDA",
+            "object": "J1@3a51eecf1a5ed2a7.1",
+            "type": "PIN_CONNECTION_CHANGED"
+          }
+        ],
+        "head_project_sha256": "cfd451a882c04771fae2e3b582d574581174fa2fc715589ce6a07a1749b93805",
+        "schema_version": 1,
+        "summary": {
+          "event_count": 3,
+          "types": [
+            "NET_ENDPOINTS_CHANGED",
+            "PIN_CONNECTION_CHANGED"
+          ]
+        }
+      },
+      "good": {
+        "components": 4,
+        "image_mime": "image/png",
+        "nets": 4,
+        "report": {
+          "project": {
+            "board_id": "Board1",
+            "name": "hardwareci-03-interface-pinmap-good",
+            "project_id": null
+          },
+          "results": [
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge3",
+                "3a51eecf1a5ed2a7:gge3"
+              ],
+              "expected": {
+                "anchors": [
+                  {
+                    "component": "J1",
+                    "pin": "1"
+                  },
+                  {
+                    "component": "J1",
+                    "pin": "2"
+                  }
+                ]
+              },
+              "explanation": "两个锚点网络不同",
+              "observed": {
+                "net_tokens": [
+                  "name:I2C_SDA",
+                  "name:I2C_SCL"
+                ]
+              },
+              "rule_id": "I2C-NETS-DISTINCT",
+              "severity": "error",
+              "source": "case-03-manual-expected",
+              "status": "PASS",
+              "type": "nets_distinct"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge3"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "I2C_SCL",
+                "pin": "2"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "I2C_SCL",
+                "pin": "2"
+              },
+              "rule_id": "J1-SCL-PINMAP",
+              "severity": "error",
+              "source": "case-03-manual-expected",
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge3"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "I2C_SDA",
+                "pin": "1"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "I2C_SDA",
+                "pin": "1"
+              },
+              "rule_id": "J1-SDA-PINMAP",
+              "severity": "error",
+              "source": "case-03-manual-expected",
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [],
+              "expected": {},
+              "explanation": "原生 DRC 没有阻断性违规",
+              "observed": {
+                "pages": 1,
+                "violations": {
+                  "error": 0,
+                  "fatalError": 0,
+                  "warn": 0
+                }
+              },
+              "rule_id": "NATIVE-DRC",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "native_drc"
+            }
+          ],
+          "rules_sha256": "7a0aff6ba38516dedd0d727a7a6b22c9ba9880bd777c466feeb9d64816b16fb4",
+          "schema_version": 1,
+          "snapshot_sha256": "016ab6b1dd30071a692d0681552a44915f994ee0aa477bc6490ead8d9573a8af",
+          "summary": {
+            "blocking": false,
+            "counts": {
+              "ERROR": 0,
+              "FAIL": 0,
+              "PASS": 4,
+              "SKIP": 0,
+              "UNKNOWN": 0
+            },
+            "exit_code": 0
+          }
+        },
+        "version": "4.1.126.e878aa07"
+      },
+      "name": "03-interface-pinmap",
+      "title": "接口引脚错接"
+    },
+    {
+      "bad": {
+        "components": 7,
+        "image_mime": "image/png",
+        "nets": 9,
+        "report": {
+          "project": {
+            "board_id": "Board1",
+            "name": "hardwareci-04-esp32-c3-carrier-bad",
+            "project_id": null
+          },
+          "results": [
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge5",
+                "3a51eecf1a5ed2a7:gge6"
+              ],
+              "expected": {
+                "component_kind": "capacitor",
+                "nets": [
+                  "3V3",
+                  "GND"
+                ],
+                "value": {
+                  "equals": 1e-06,
+                  "unit": "farad"
+                }
+              },
+              "explanation": "存在满足路径约束的无源器件",
+              "observed": {
+                "candidates": {
+                  "C1": "100nF",
+                  "C2": "1uF"
+                },
+                "components": [
+                  "C2"
+                ],
+                "qualifying_count": 1,
+                "unresolved": []
+              },
+              "rule_id": "BULK",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "passive_between"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge5",
+                "3a51eecf1a5ed2a7:gge6"
+              ],
+              "expected": {
+                "component_kind": "capacitor",
+                "nets": [
+                  "3V3",
+                  "GND"
+                ],
+                "value": {
+                  "equals": 1e-07,
+                  "unit": "farad"
+                }
+              },
+              "explanation": "存在满足路径约束的无源器件",
+              "observed": {
+                "candidates": {
+                  "C1": "100nF",
+                  "C2": "1uF"
+                },
+                "components": [
+                  "C1"
+                ],
+                "qualifying_count": 1,
+                "unresolved": []
+              },
+              "rule_id": "DECOUPLING",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "passive_between"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge7",
+                "3a51eecf1a5ed2a7:gge7"
+              ],
+              "expected": {
+                "anchors": [
+                  {
+                    "component": "J4",
+                    "pin": "3"
+                  },
+                  {
+                    "component": "J4",
+                    "pin": "4"
+                  }
+                ]
+              },
+              "explanation": "两个锚点网络不同",
+              "observed": {
+                "net_tokens": [
+                  "name:I2C_SCL",
+                  "name:I2C_SDA"
+                ]
+              },
+              "rule_id": "I2C-NETS-DISTINCT",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "nets_distinct"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge3"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "I2C_SDA",
+                "pin": "9"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "I2C_SDA",
+                "pin": "9"
+              },
+              "rule_id": "IO0-SDA",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge3"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "I2C_SCL",
+                "pin": "10"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "I2C_SCL",
+                "pin": "10"
+              },
+              "rule_id": "IO1-SCL",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [],
+              "expected": {},
+              "explanation": "原生 DRC 没有阻断性违规",
+              "observed": {
+                "pages": 1,
+                "violations": {
+                  "error": 0,
+                  "fatalError": 0,
+                  "warn": 0
+                }
+              },
+              "rule_id": "NATIVE-DRC",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "native_drc"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge2"
+              ],
+              "expected": {
+                "component_kind": "resistor",
+                "nets": [
+                  "3V3",
+                  "I2C_SCL"
+                ],
+                "value": {
+                  "max": 10000,
+                  "min": 2200,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "存在满足路径约束的无源器件",
+              "observed": {
+                "candidates": {
+                  "R2": "4.7k"
+                },
+                "components": [
+                  "R2"
+                ],
+                "qualifying_count": 1,
+                "unresolved": []
+              },
+              "rule_id": "SCL-PULLUP",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "passive_between"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge1"
+              ],
+              "expected": {
+                "component_kind": "resistor",
+                "nets": [
+                  "3V3",
+                  "I2C_SDA"
+                ],
+                "value": {
+                  "max": 10000,
+                  "min": 2200,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "存在满足路径约束的无源器件",
+              "observed": {
+                "candidates": {
+                  "R1": "4.7k"
+                },
+                "components": [
+                  "R1"
+                ],
+                "qualifying_count": 1,
+                "unresolved": []
+              },
+              "rule_id": "SDA-PULLUP",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "passive_between"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge7"
+              ],
+              "expected": {
+                "component": "J4",
+                "net": "GND",
+                "pin": "2"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "GND",
+                "pin": "2"
+              },
+              "rule_id": "SENSOR-GROUND",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge7"
+              ],
+              "expected": {
+                "component": "J4",
+                "net": "3V3",
+                "pin": "1"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "3V3",
+                "pin": "1"
+              },
+              "rule_id": "SENSOR-POWER",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge7"
+              ],
+              "expected": {
+                "component": "J4",
+                "net": "I2C_SCL",
+                "pin": "4"
+              },
+              "explanation": "引脚连接到错误网络",
+              "observed": {
+                "net": "I2C_SDA",
+                "pin": "4"
+              },
+              "rule_id": "SENSOR-SCL",
+              "severity": "error",
+              "source": null,
+              "status": "FAIL",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge7"
+              ],
+              "expected": {
+                "component": "J4",
+                "net": "I2C_SDA",
+                "pin": "3"
+              },
+              "explanation": "引脚连接到错误网络",
+              "observed": {
+                "net": "I2C_SCL",
+                "pin": "3"
+              },
+              "rule_id": "SENSOR-SDA",
+              "severity": "error",
+              "source": null,
+              "status": "FAIL",
+              "type": "pin_connected_to"
+            }
+          ],
+          "rules_sha256": "cf391daa3a10bd317cb24d34d6c9ab6512e83e3e0f3a50408c10833a0aa6809b",
+          "schema_version": 1,
+          "snapshot_sha256": "9bcadc4bebd82d26a8efd9fdce27d27bc69b3fc1b1d5845081b7a6ccc4f987c3",
+          "summary": {
+            "blocking": true,
+            "counts": {
+              "ERROR": 0,
+              "FAIL": 2,
+              "PASS": 10,
+              "SKIP": 0,
+              "UNKNOWN": 0
+            },
+            "exit_code": 1
+          }
+        },
+        "version": "4.1.126.e878aa07"
+      },
+      "detail": "传感器 J4 的 3、4 脚对调。两条线没有短接，但都接错了。",
+      "diff": {
+        "base_project_sha256": "daf784019b54625412e231c2fbda5d89078a3acd3e97f273831a021126ca6fcd",
+        "comparable": true,
+        "events": [
+          {
+            "after": [
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "10"
+              ],
+              [
+                "J2@3a51eecf1a5ed2a7",
+                "10"
+              ],
+              [
+                "J4@3a51eecf1a5ed2a7",
+                "3"
+              ],
+              [
+                "R2@3a51eecf1a5ed2a7",
+                "2"
+              ]
+            ],
+            "before": [
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "10"
+              ],
+              [
+                "J2@3a51eecf1a5ed2a7",
+                "10"
+              ],
+              [
+                "J4@3a51eecf1a5ed2a7",
+                "4"
+              ],
+              [
+                "R2@3a51eecf1a5ed2a7",
+                "2"
+              ]
+            ],
+            "object": "I2C_SCL",
+            "type": "NET_ENDPOINTS_CHANGED"
+          },
+          {
+            "after": [
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "9"
+              ],
+              [
+                "J2@3a51eecf1a5ed2a7",
+                "9"
+              ],
+              [
+                "J4@3a51eecf1a5ed2a7",
+                "4"
+              ],
+              [
+                "R1@3a51eecf1a5ed2a7",
+                "2"
+              ]
+            ],
+            "before": [
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "9"
+              ],
+              [
+                "J2@3a51eecf1a5ed2a7",
+                "9"
+              ],
+              [
+                "J4@3a51eecf1a5ed2a7",
+                "3"
+              ],
+              [
+                "R1@3a51eecf1a5ed2a7",
+                "2"
+              ]
+            ],
+            "object": "I2C_SDA",
+            "type": "NET_ENDPOINTS_CHANGED"
+          },
+          {
+            "after": "I2C_SCL",
+            "before": "I2C_SDA",
+            "object": "J4@3a51eecf1a5ed2a7.3",
+            "type": "PIN_CONNECTION_CHANGED"
+          },
+          {
+            "after": "I2C_SDA",
+            "before": "I2C_SCL",
+            "object": "J4@3a51eecf1a5ed2a7.4",
+            "type": "PIN_CONNECTION_CHANGED"
+          }
+        ],
+        "head_project_sha256": "9bcadc4bebd82d26a8efd9fdce27d27bc69b3fc1b1d5845081b7a6ccc4f987c3",
+        "schema_version": 1,
+        "summary": {
+          "event_count": 4,
+          "types": [
+            "NET_ENDPOINTS_CHANGED",
+            "PIN_CONNECTION_CHANGED"
+          ]
+        }
+      },
+      "good": {
+        "components": 7,
+        "image_mime": "image/png",
+        "nets": 9,
+        "report": {
+          "project": {
+            "board_id": "Board1",
+            "name": "hardwareci-04-esp32-c3-carrier-good",
+            "project_id": null
+          },
+          "results": [
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge5",
+                "3a51eecf1a5ed2a7:gge6"
+              ],
+              "expected": {
+                "component_kind": "capacitor",
+                "nets": [
+                  "3V3",
+                  "GND"
+                ],
+                "value": {
+                  "equals": 1e-06,
+                  "unit": "farad"
+                }
+              },
+              "explanation": "存在满足路径约束的无源器件",
+              "observed": {
+                "candidates": {
+                  "C1": "100nF",
+                  "C2": "1uF"
+                },
+                "components": [
+                  "C2"
+                ],
+                "qualifying_count": 1,
+                "unresolved": []
+              },
+              "rule_id": "BULK",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "passive_between"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge5",
+                "3a51eecf1a5ed2a7:gge6"
+              ],
+              "expected": {
+                "component_kind": "capacitor",
+                "nets": [
+                  "3V3",
+                  "GND"
+                ],
+                "value": {
+                  "equals": 1e-07,
+                  "unit": "farad"
+                }
+              },
+              "explanation": "存在满足路径约束的无源器件",
+              "observed": {
+                "candidates": {
+                  "C1": "100nF",
+                  "C2": "1uF"
+                },
+                "components": [
+                  "C1"
+                ],
+                "qualifying_count": 1,
+                "unresolved": []
+              },
+              "rule_id": "DECOUPLING",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "passive_between"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge7",
+                "3a51eecf1a5ed2a7:gge7"
+              ],
+              "expected": {
+                "anchors": [
+                  {
+                    "component": "J4",
+                    "pin": "3"
+                  },
+                  {
+                    "component": "J4",
+                    "pin": "4"
+                  }
+                ]
+              },
+              "explanation": "两个锚点网络不同",
+              "observed": {
+                "net_tokens": [
+                  "name:I2C_SDA",
+                  "name:I2C_SCL"
+                ]
+              },
+              "rule_id": "I2C-NETS-DISTINCT",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "nets_distinct"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge3"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "I2C_SDA",
+                "pin": "9"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "I2C_SDA",
+                "pin": "9"
+              },
+              "rule_id": "IO0-SDA",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge3"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "I2C_SCL",
+                "pin": "10"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "I2C_SCL",
+                "pin": "10"
+              },
+              "rule_id": "IO1-SCL",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [],
+              "expected": {},
+              "explanation": "原生 DRC 没有阻断性违规",
+              "observed": {
+                "pages": 1,
+                "violations": {
+                  "error": 0,
+                  "fatalError": 0,
+                  "warn": 0
+                }
+              },
+              "rule_id": "NATIVE-DRC",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "native_drc"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge2"
+              ],
+              "expected": {
+                "component_kind": "resistor",
+                "nets": [
+                  "3V3",
+                  "I2C_SCL"
+                ],
+                "value": {
+                  "max": 10000,
+                  "min": 2200,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "存在满足路径约束的无源器件",
+              "observed": {
+                "candidates": {
+                  "R2": "4.7k"
+                },
+                "components": [
+                  "R2"
+                ],
+                "qualifying_count": 1,
+                "unresolved": []
+              },
+              "rule_id": "SCL-PULLUP",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "passive_between"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge1"
+              ],
+              "expected": {
+                "component_kind": "resistor",
+                "nets": [
+                  "3V3",
+                  "I2C_SDA"
+                ],
+                "value": {
+                  "max": 10000,
+                  "min": 2200,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "存在满足路径约束的无源器件",
+              "observed": {
+                "candidates": {
+                  "R1": "4.7k"
+                },
+                "components": [
+                  "R1"
+                ],
+                "qualifying_count": 1,
+                "unresolved": []
+              },
+              "rule_id": "SDA-PULLUP",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "passive_between"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge7"
+              ],
+              "expected": {
+                "component": "J4",
+                "net": "GND",
+                "pin": "2"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "GND",
+                "pin": "2"
+              },
+              "rule_id": "SENSOR-GROUND",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge7"
+              ],
+              "expected": {
+                "component": "J4",
+                "net": "3V3",
+                "pin": "1"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "3V3",
+                "pin": "1"
+              },
+              "rule_id": "SENSOR-POWER",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge7"
+              ],
+              "expected": {
+                "component": "J4",
+                "net": "I2C_SCL",
+                "pin": "4"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "I2C_SCL",
+                "pin": "4"
+              },
+              "rule_id": "SENSOR-SCL",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge7"
+              ],
+              "expected": {
+                "component": "J4",
+                "net": "I2C_SDA",
+                "pin": "3"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "I2C_SDA",
+                "pin": "3"
+              },
+              "rule_id": "SENSOR-SDA",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            }
+          ],
+          "rules_sha256": "cf391daa3a10bd317cb24d34d6c9ab6512e83e3e0f3a50408c10833a0aa6809b",
+          "schema_version": 1,
+          "snapshot_sha256": "daf784019b54625412e231c2fbda5d89078a3acd3e97f273831a021126ca6fcd",
+          "summary": {
+            "blocking": false,
+            "counts": {
+              "ERROR": 0,
+              "FAIL": 0,
+              "PASS": 12,
+              "SKIP": 0,
+              "UNKNOWN": 0
+            },
+            "exit_code": 0
+          }
+        },
+        "version": "4.1.126.e878aa07"
+      },
+      "name": "04-esp32-c3-carrier",
+      "title": "ESP32-C3 扩展板"
+    },
+    {
+      "bad": {
+        "components": 2,
+        "image_mime": "image/png",
+        "nets": 3,
+        "report": {
+          "project": {
+            "board_id": "Board1",
+            "name": "hardwareci-01-resistor-value-bad",
+            "project_id": null
+          },
+          "results": [
+            {
+              "affected": [],
+              "expected": {
+                "allow_warnings": true
+              },
+              "explanation": "原生 DRC 没有阻断性违规",
+              "observed": {
+                "pages": 1,
+                "violations": {
+                  "error": 0,
+                  "fatalError": 0,
+                  "warn": 2
+                }
+              },
+              "rule_id": "NATIVE-DRC",
+              "severity": "error",
+              "source": "native-schematic-drc",
+              "status": "PASS",
+              "type": "native_drc"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gged8fdd78cbb37a3ab"
+              ],
+              "expected": {
+                "component": "R1",
+                "component_kind": "resistor",
+                "value": {
+                  "equals": 1000,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "器件值不满足约束",
+              "observed": {
+                "unit": "ohm",
+                "value_raw": "10k",
+                "value_si": 10000.0
+              },
+              "rule_id": "R1-VALUE",
+              "severity": "error",
+              "source": "historical-six-manual-expected",
+              "status": "FAIL",
+              "type": "component_value"
+            }
+          ],
+          "rules_sha256": "85520e7ccf02a33f0fb490af9434e25c68a65b09fb5d0aed3b963f7b7e57acbe",
+          "schema_version": 1,
+          "snapshot_sha256": "df2db693f2a1621b4c9aef62348b65fb43586d5a741a982e9054eb75a60b4204",
+          "summary": {
+            "blocking": true,
+            "counts": {
+              "ERROR": 0,
+              "FAIL": 1,
+              "PASS": 1,
+              "SKIP": 0,
+              "UNKNOWN": 0
+            },
+            "exit_code": 1
+          }
+        },
+        "version": "4.1.126.e878aa07"
+      },
+      "detail": "R1 的 1kΩ 被改成 10kΩ。",
+      "diff": {
+        "base_project_sha256": "03b8810e6777e43b6a2e7829275d5df86620c7772eb4e6bb2339415a1bc66594",
+        "comparable": true,
+        "events": [
+          {
+            "after": {
+              "raw": "10k",
+              "si": 10000.0,
+              "unit": "ohm"
+            },
+            "before": {
+              "raw": "1k",
+              "si": 1000.0,
+              "unit": "ohm"
+            },
+            "object": "R1@3a51eecf1a5ed2a7",
+            "refdes": "R1",
+            "type": "COMPONENT_VALUE_CHANGED"
+          }
+        ],
+        "head_project_sha256": "df2db693f2a1621b4c9aef62348b65fb43586d5a741a982e9054eb75a60b4204",
+        "schema_version": 1,
+        "summary": {
+          "event_count": 1,
+          "types": [
+            "COMPONENT_VALUE_CHANGED"
+          ]
+        }
+      },
+      "good": {
+        "components": 2,
+        "image_mime": "image/png",
+        "nets": 3,
+        "report": {
+          "project": {
+            "board_id": "Board1",
+            "name": "hardwareci-01-resistor-value-good",
+            "project_id": null
+          },
+          "results": [
+            {
+              "affected": [],
+              "expected": {
+                "allow_warnings": true
+              },
+              "explanation": "原生 DRC 没有阻断性违规",
+              "observed": {
+                "pages": 1,
+                "violations": {
+                  "error": 0,
+                  "fatalError": 0,
+                  "warn": 2
+                }
+              },
+              "rule_id": "NATIVE-DRC",
+              "severity": "error",
+              "source": "native-schematic-drc",
+              "status": "PASS",
+              "type": "native_drc"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gged8fdd78cbb37a3ab"
+              ],
+              "expected": {
+                "component": "R1",
+                "component_kind": "resistor",
+                "value": {
+                  "equals": 1000,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "器件值满足约束",
+              "observed": {
+                "unit": "ohm",
+                "value_raw": "1k",
+                "value_si": 1000.0
+              },
+              "rule_id": "R1-VALUE",
+              "severity": "error",
+              "source": "historical-six-manual-expected",
+              "status": "PASS",
+              "type": "component_value"
+            }
+          ],
+          "rules_sha256": "85520e7ccf02a33f0fb490af9434e25c68a65b09fb5d0aed3b963f7b7e57acbe",
+          "schema_version": 1,
+          "snapshot_sha256": "03b8810e6777e43b6a2e7829275d5df86620c7772eb4e6bb2339415a1bc66594",
+          "summary": {
+            "blocking": false,
+            "counts": {
+              "ERROR": 0,
+              "FAIL": 0,
+              "PASS": 2,
+              "SKIP": 0,
+              "UNKNOWN": 0
+            },
+            "exit_code": 0
+          }
+        },
+        "version": "4.1.126.e878aa07"
+      },
+      "name": "scenario-01-resistor-value",
+      "title": "单个电阻值"
+    },
+    {
+      "bad": {
+        "components": 2,
+        "image_mime": "image/png",
+        "nets": 3,
+        "report": {
+          "project": {
+            "board_id": "Board1",
+            "name": "hardwareci-02-i2c-pullups-bad",
+            "project_id": null
+          },
+          "results": [
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge0f22d849a28b24c9",
+                "3a51eecf1a5ed2a7:gge0f22d849a28b24c9"
+              ],
+              "expected": {
+                "anchors": [
+                  {
+                    "component": "J1",
+                    "pin": "1"
+                  },
+                  {
+                    "component": "J1",
+                    "pin": "2"
+                  }
+                ]
+              },
+              "explanation": "两个锚点网络不同",
+              "observed": {
+                "net_tokens": [
+                  "name:I2C_SDA",
+                  "name:I2C_SCL"
+                ]
+              },
+              "rule_id": "I2C-NETS-DISTINCT",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "nets_distinct"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "allow_warnings": true
+              },
+              "explanation": "原生 DRC 没有阻断性违规",
+              "observed": {
+                "pages": 1,
+                "violations": {
+                  "error": 0,
+                  "fatalError": 0,
+                  "warn": 1
+                }
+              },
+              "rule_id": "NATIVE-DRC",
+              "severity": "error",
+              "source": "native-schematic-drc",
+              "status": "PASS",
+              "type": "native_drc"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge5c793091e4f79706"
+              ],
+              "expected": {
+                "component": "R1",
+                "component_kind": "resistor",
+                "value": {
+                  "equals": 4700,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "器件值满足约束",
+              "observed": {
+                "unit": "ohm",
+                "value_raw": "4.7k",
+                "value_si": 4700.0
+              },
+              "rule_id": "R1-VALUE",
+              "severity": "error",
+              "source": "historical-six-manual-expected",
+              "status": "PASS",
+              "type": "component_value"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "component": "R2",
+                "component_kind": "resistor",
+                "value": {
+                  "equals": 4700,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "位号不存在或不唯一",
+              "observed": {
+                "matches": 0
+              },
+              "rule_id": "R2-VALUE",
+              "severity": "error",
+              "source": "historical-six-manual-expected",
+              "status": "UNKNOWN",
+              "type": "component_value"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge0f22d849a28b24c9"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "I2C_SCL",
+                "pin": "2"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "I2C_SCL",
+                "pin": "2"
+              },
+              "rule_id": "SCL-PINMAP",
+              "severity": "error",
+              "source": "historical-six-manual-expected",
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "component_kind": "resistor",
+                "nets": [
+                  "3V3",
+                  "I2C_SCL"
+                ],
+                "value": {
+                  "max": 10000,
+                  "min": 2200,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "没有足够的满足条件的无源器件",
+              "observed": {
+                "candidates": {},
+                "components": [],
+                "qualifying_count": 0,
+                "unresolved": []
+              },
+              "rule_id": "SCL-PULLUP",
+              "severity": "error",
+              "source": "historical-six-manual-expected",
+              "status": "FAIL",
+              "type": "passive_between"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge0f22d849a28b24c9"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "I2C_SDA",
+                "pin": "1"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "I2C_SDA",
+                "pin": "1"
+              },
+              "rule_id": "SDA-PINMAP",
+              "severity": "error",
+              "source": "historical-six-manual-expected",
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge5c793091e4f79706"
+              ],
+              "expected": {
+                "component_kind": "resistor",
+                "nets": [
+                  "3V3",
+                  "I2C_SDA"
+                ],
+                "value": {
+                  "max": 10000,
+                  "min": 2200,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "存在满足路径约束的无源器件",
+              "observed": {
+                "candidates": {
+                  "R1": "4.7k"
+                },
+                "components": [
+                  "R1"
+                ],
+                "qualifying_count": 1,
+                "unresolved": []
+              },
+              "rule_id": "SDA-PULLUP",
+              "severity": "error",
+              "source": "historical-six-manual-expected",
+              "status": "PASS",
+              "type": "passive_between"
+            }
+          ],
+          "rules_sha256": "31f646308f8dba321f27efc513e3b0d13d0f01b3cb1dd861bcdf945a8fe38201",
+          "schema_version": 1,
+          "snapshot_sha256": "906db16f78d67da099b9766a023792ae6b8ba9b127f9063e3ed24f034332db88",
+          "summary": {
+            "blocking": true,
+            "counts": {
+              "ERROR": 0,
+              "FAIL": 1,
+              "PASS": 6,
+              "SKIP": 0,
+              "UNKNOWN": 1
+            },
+            "exit_code": 2
+          }
+        },
+        "version": "4.1.126.e878aa07"
+      },
+      "detail": "R1、R2 分别给 SDA、SCL 提供 4.7kΩ 外部上拉；故障版移除 R2。",
+      "diff": {
+        "base_project_sha256": "c068b38aedb612f2336a6be663435a3bb5cc2e467dbcf320941f2d5affec9288",
+        "comparable": true,
+        "events": [
+          {
+            "after": [
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "3"
+              ],
+              [
+                "R1@3a51eecf1a5ed2a7",
+                "1"
+              ]
+            ],
+            "before": [
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "3"
+              ],
+              [
+                "R1@3a51eecf1a5ed2a7",
+                "1"
+              ],
+              [
+                "R2@3a51eecf1a5ed2a7",
+                "1"
+              ]
+            ],
+            "object": "3V3",
+            "type": "NET_ENDPOINTS_CHANGED"
+          },
+          {
+            "after": [
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "2"
+              ]
+            ],
+            "before": [
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "2"
+              ],
+              [
+                "R2@3a51eecf1a5ed2a7",
+                "2"
+              ]
+            ],
+            "object": "I2C_SCL",
+            "type": "NET_ENDPOINTS_CHANGED"
+          },
+          {
+            "before": {
+              "device_id": "1eae231169c9dd31",
+              "device_name": "HC_R_2_0_1",
+              "fixed_part": false,
+              "footprint": "HC_R0603",
+              "key": "3a51eecf1a5ed2a7:gge453f6bdb0478f799",
+              "kind": "resistor",
+              "page_id": "3a51eecf1a5ed2a7",
+              "pins": [
+                {
+                  "name": "1",
+                  "net_id": "name:3V3",
+                  "net_name": "3V3",
+                  "number": "1"
+                },
+                {
+                  "name": "2",
+                  "net_id": "name:I2C_SCL",
+                  "net_name": "I2C_SCL",
+                  "number": "2"
+                }
+              ],
+              "refdes": "R2",
+              "unique_id": "gge453f6bdb0478f799",
+              "value_policy": "generic-ohm-v1",
+              "value_raw": "4.7k",
+              "value_si": 4700.0,
+              "value_unit": "ohm"
+            },
+            "object": "R2@3a51eecf1a5ed2a7",
+            "type": "COMPONENT_REMOVED"
+          }
+        ],
+        "head_project_sha256": "906db16f78d67da099b9766a023792ae6b8ba9b127f9063e3ed24f034332db88",
+        "schema_version": 1,
+        "summary": {
+          "event_count": 3,
+          "types": [
+            "COMPONENT_REMOVED",
+            "NET_ENDPOINTS_CHANGED"
+          ]
+        }
+      },
+      "good": {
+        "components": 3,
+        "image_mime": "image/png",
+        "nets": 3,
+        "report": {
+          "project": {
+            "board_id": "Board1",
+            "name": "hardwareci-02-i2c-pullups-good",
+            "project_id": null
+          },
+          "results": [
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge0f22d849a28b24c9",
+                "3a51eecf1a5ed2a7:gge0f22d849a28b24c9"
+              ],
+              "expected": {
+                "anchors": [
+                  {
+                    "component": "J1",
+                    "pin": "1"
+                  },
+                  {
+                    "component": "J1",
+                    "pin": "2"
+                  }
+                ]
+              },
+              "explanation": "两个锚点网络不同",
+              "observed": {
+                "net_tokens": [
+                  "name:I2C_SDA",
+                  "name:I2C_SCL"
+                ]
+              },
+              "rule_id": "I2C-NETS-DISTINCT",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "nets_distinct"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "allow_warnings": true
+              },
+              "explanation": "原生 DRC 没有阻断性违规",
+              "observed": {
+                "pages": 1,
+                "violations": {
+                  "error": 0,
+                  "fatalError": 0,
+                  "warn": 0
+                }
+              },
+              "rule_id": "NATIVE-DRC",
+              "severity": "error",
+              "source": "native-schematic-drc",
+              "status": "PASS",
+              "type": "native_drc"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge5c793091e4f79706"
+              ],
+              "expected": {
+                "component": "R1",
+                "component_kind": "resistor",
+                "value": {
+                  "equals": 4700,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "器件值满足约束",
+              "observed": {
+                "unit": "ohm",
+                "value_raw": "4.7k",
+                "value_si": 4700.0
+              },
+              "rule_id": "R1-VALUE",
+              "severity": "error",
+              "source": "historical-six-manual-expected",
+              "status": "PASS",
+              "type": "component_value"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge453f6bdb0478f799"
+              ],
+              "expected": {
+                "component": "R2",
+                "component_kind": "resistor",
+                "value": {
+                  "equals": 4700,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "器件值满足约束",
+              "observed": {
+                "unit": "ohm",
+                "value_raw": "4.7k",
+                "value_si": 4700.0
+              },
+              "rule_id": "R2-VALUE",
+              "severity": "error",
+              "source": "historical-six-manual-expected",
+              "status": "PASS",
+              "type": "component_value"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge0f22d849a28b24c9"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "I2C_SCL",
+                "pin": "2"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "I2C_SCL",
+                "pin": "2"
+              },
+              "rule_id": "SCL-PINMAP",
+              "severity": "error",
+              "source": "historical-six-manual-expected",
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge453f6bdb0478f799"
+              ],
+              "expected": {
+                "component_kind": "resistor",
+                "nets": [
+                  "3V3",
+                  "I2C_SCL"
+                ],
+                "value": {
+                  "max": 10000,
+                  "min": 2200,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "存在满足路径约束的无源器件",
+              "observed": {
+                "candidates": {
+                  "R2": "4.7k"
+                },
+                "components": [
+                  "R2"
+                ],
+                "qualifying_count": 1,
+                "unresolved": []
+              },
+              "rule_id": "SCL-PULLUP",
+              "severity": "error",
+              "source": "historical-six-manual-expected",
+              "status": "PASS",
+              "type": "passive_between"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge0f22d849a28b24c9"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "I2C_SDA",
+                "pin": "1"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "I2C_SDA",
+                "pin": "1"
+              },
+              "rule_id": "SDA-PINMAP",
+              "severity": "error",
+              "source": "historical-six-manual-expected",
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge5c793091e4f79706"
+              ],
+              "expected": {
+                "component_kind": "resistor",
+                "nets": [
+                  "3V3",
+                  "I2C_SDA"
+                ],
+                "value": {
+                  "max": 10000,
+                  "min": 2200,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "存在满足路径约束的无源器件",
+              "observed": {
+                "candidates": {
+                  "R1": "4.7k"
+                },
+                "components": [
+                  "R1"
+                ],
+                "qualifying_count": 1,
+                "unresolved": []
+              },
+              "rule_id": "SDA-PULLUP",
+              "severity": "error",
+              "source": "historical-six-manual-expected",
+              "status": "PASS",
+              "type": "passive_between"
+            }
+          ],
+          "rules_sha256": "31f646308f8dba321f27efc513e3b0d13d0f01b3cb1dd861bcdf945a8fe38201",
+          "schema_version": 1,
+          "snapshot_sha256": "c068b38aedb612f2336a6be663435a3bb5cc2e467dbcf320941f2d5affec9288",
+          "summary": {
+            "blocking": false,
+            "counts": {
+              "ERROR": 0,
+              "FAIL": 0,
+              "PASS": 8,
+              "SKIP": 0,
+              "UNKNOWN": 0
+            },
+            "exit_code": 0
+          }
+        },
+        "version": "4.1.126.e878aa07"
+      },
+      "name": "scenario-02-i2c-pullups",
+      "title": "I²C 上拉"
+    },
+    {
+      "bad": {
+        "components": 2,
+        "image_mime": "image/png",
+        "nets": 4,
+        "report": {
+          "project": {
+            "board_id": "Board1",
+            "name": "hardwareci-03-spi-pinmap-bad",
+            "project_id": null
+          },
+          "results": [
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge1e16e7d0d53a2e7b"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "SPI_CS",
+                "pin": "1"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "SPI_CS",
+                "pin": "1"
+              },
+              "rule_id": "J1-SPI-CS",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge1e16e7d0d53a2e7b"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "SPI_MISO",
+                "pin": "4"
+              },
+              "explanation": "引脚连接到错误网络",
+              "observed": {
+                "net": "SPI_MOSI",
+                "pin": "4"
+              },
+              "rule_id": "J1-SPI-MISO",
+              "severity": "error",
+              "source": null,
+              "status": "FAIL",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge1e16e7d0d53a2e7b"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "SPI_MOSI",
+                "pin": "3"
+              },
+              "explanation": "引脚连接到错误网络",
+              "observed": {
+                "net": "SPI_MISO",
+                "pin": "3"
+              },
+              "rule_id": "J1-SPI-MOSI",
+              "severity": "error",
+              "source": null,
+              "status": "FAIL",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge1e16e7d0d53a2e7b"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "SPI_SCK",
+                "pin": "2"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "SPI_SCK",
+                "pin": "2"
+              },
+              "rule_id": "J1-SPI-SCK",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "allow_warnings": true
+              },
+              "explanation": "原生 DRC 没有阻断性违规",
+              "observed": {
+                "pages": 1,
+                "violations": {
+                  "error": 0,
+                  "fatalError": 0,
+                  "warn": 0
+                }
+              },
+              "rule_id": "NATIVE-DRC",
+              "severity": "error",
+              "source": "native-schematic-drc",
+              "status": "PASS",
+              "type": "native_drc"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge1e16e7d0d53a2e7b",
+                "3a51eecf1a5ed2a7:gge1e16e7d0d53a2e7b"
+              ],
+              "expected": {
+                "anchors": [
+                  {
+                    "component": "J1",
+                    "pin": "3"
+                  },
+                  {
+                    "component": "J1",
+                    "pin": "4"
+                  }
+                ]
+              },
+              "explanation": "两个锚点网络不同",
+              "observed": {
+                "net_tokens": [
+                  "name:SPI_MISO",
+                  "name:SPI_MOSI"
+                ]
+              },
+              "rule_id": "SPI-DATA-DISTINCT",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "nets_distinct"
+            }
+          ],
+          "rules_sha256": "fc59c7866b0907c28e98e4f7130db0bee5e168099ca1e358c91a2ccbdb4a4dda",
+          "schema_version": 1,
+          "snapshot_sha256": "eee28c5c342e394a9777e7db34c27dce76bc751a3fc958b3f64c0e669cb33ba2",
+          "summary": {
+            "blocking": true,
+            "counts": {
+              "ERROR": 0,
+              "FAIL": 2,
+              "PASS": 4,
+              "SKIP": 0,
+              "UNKNOWN": 0
+            },
+            "exit_code": 1
+          }
+        },
+        "version": "4.1.126.e878aa07"
+      },
+      "detail": "故障版在 J1 端互换 MOSI 与 MISO。",
+      "diff": {
+        "base_project_sha256": "fc11de88ec0b5630b65b2453881448f1897fbe103dba2fe515ad4085b40b280f",
+        "comparable": true,
+        "events": [
+          {
+            "after": [
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "3"
+              ],
+              [
+                "U1@3a51eecf1a5ed2a7",
+                "13"
+              ]
+            ],
+            "before": [
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "4"
+              ],
+              [
+                "U1@3a51eecf1a5ed2a7",
+                "13"
+              ]
+            ],
+            "object": "SPI_MISO",
+            "type": "NET_ENDPOINTS_CHANGED"
+          },
+          {
+            "after": [
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "4"
+              ],
+              [
+                "U1@3a51eecf1a5ed2a7",
+                "12"
+              ]
+            ],
+            "before": [
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "3"
+              ],
+              [
+                "U1@3a51eecf1a5ed2a7",
+                "12"
+              ]
+            ],
+            "object": "SPI_MOSI",
+            "type": "NET_ENDPOINTS_CHANGED"
+          },
+          {
+            "after": "SPI_MISO",
+            "before": "SPI_MOSI",
+            "object": "J1@3a51eecf1a5ed2a7.3",
+            "type": "PIN_CONNECTION_CHANGED"
+          },
+          {
+            "after": "SPI_MOSI",
+            "before": "SPI_MISO",
+            "object": "J1@3a51eecf1a5ed2a7.4",
+            "type": "PIN_CONNECTION_CHANGED"
+          }
+        ],
+        "head_project_sha256": "eee28c5c342e394a9777e7db34c27dce76bc751a3fc958b3f64c0e669cb33ba2",
+        "schema_version": 1,
+        "summary": {
+          "event_count": 4,
+          "types": [
+            "NET_ENDPOINTS_CHANGED",
+            "PIN_CONNECTION_CHANGED"
+          ]
+        }
+      },
+      "good": {
+        "components": 2,
+        "image_mime": "image/png",
+        "nets": 4,
+        "report": {
+          "project": {
+            "board_id": "Board1",
+            "name": "hardwareci-03-spi-pinmap-good",
+            "project_id": null
+          },
+          "results": [
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge1e16e7d0d53a2e7b"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "SPI_CS",
+                "pin": "1"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "SPI_CS",
+                "pin": "1"
+              },
+              "rule_id": "J1-SPI-CS",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge1e16e7d0d53a2e7b"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "SPI_MISO",
+                "pin": "4"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "SPI_MISO",
+                "pin": "4"
+              },
+              "rule_id": "J1-SPI-MISO",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge1e16e7d0d53a2e7b"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "SPI_MOSI",
+                "pin": "3"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "SPI_MOSI",
+                "pin": "3"
+              },
+              "rule_id": "J1-SPI-MOSI",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge1e16e7d0d53a2e7b"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "SPI_SCK",
+                "pin": "2"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "SPI_SCK",
+                "pin": "2"
+              },
+              "rule_id": "J1-SPI-SCK",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "allow_warnings": true
+              },
+              "explanation": "原生 DRC 没有阻断性违规",
+              "observed": {
+                "pages": 1,
+                "violations": {
+                  "error": 0,
+                  "fatalError": 0,
+                  "warn": 0
+                }
+              },
+              "rule_id": "NATIVE-DRC",
+              "severity": "error",
+              "source": "native-schematic-drc",
+              "status": "PASS",
+              "type": "native_drc"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge1e16e7d0d53a2e7b",
+                "3a51eecf1a5ed2a7:gge1e16e7d0d53a2e7b"
+              ],
+              "expected": {
+                "anchors": [
+                  {
+                    "component": "J1",
+                    "pin": "3"
+                  },
+                  {
+                    "component": "J1",
+                    "pin": "4"
+                  }
+                ]
+              },
+              "explanation": "两个锚点网络不同",
+              "observed": {
+                "net_tokens": [
+                  "name:SPI_MOSI",
+                  "name:SPI_MISO"
+                ]
+              },
+              "rule_id": "SPI-DATA-DISTINCT",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "nets_distinct"
+            }
+          ],
+          "rules_sha256": "fc59c7866b0907c28e98e4f7130db0bee5e168099ca1e358c91a2ccbdb4a4dda",
+          "schema_version": 1,
+          "snapshot_sha256": "fc11de88ec0b5630b65b2453881448f1897fbe103dba2fe515ad4085b40b280f",
+          "summary": {
+            "blocking": false,
+            "counts": {
+              "ERROR": 0,
+              "FAIL": 0,
+              "PASS": 6,
+              "SKIP": 0,
+              "UNKNOWN": 0
+            },
+            "exit_code": 0
+          }
+        },
+        "version": "4.1.126.e878aa07"
+      },
+      "name": "scenario-03-spi-pinmap",
+      "title": "SPI 引脚映射"
+    },
+    {
+      "bad": {
+        "components": 5,
+        "image_mime": "image/png",
+        "nets": 3,
+        "report": {
+          "project": {
+            "board_id": "Board1",
+            "name": "hardwareci-04-power-decoupling-bad",
+            "project_id": null
+          },
+          "results": [
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:ggef8f32700941a244a",
+                "3a51eecf1a5ed2a7:gge34148e51271ac928"
+              ],
+              "expected": {
+                "component_kind": "capacitor",
+                "nets": [
+                  "3V3",
+                  "GND"
+                ],
+                "value": {
+                  "equals": 1e-07,
+                  "unit": "farad"
+                }
+              },
+              "explanation": "没有足够的满足条件的无源器件",
+              "observed": {
+                "candidates": {
+                  "C1": "10nF",
+                  "C2": "1uF"
+                },
+                "components": [],
+                "qualifying_count": 0,
+                "unresolved": []
+              },
+              "rule_id": "C1-DECOUPLING",
+              "severity": "error",
+              "source": null,
+              "status": "FAIL",
+              "type": "passive_between"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:ggef8f32700941a244a",
+                "3a51eecf1a5ed2a7:gge34148e51271ac928"
+              ],
+              "expected": {
+                "component_kind": "capacitor",
+                "nets": [
+                  "3V3",
+                  "GND"
+                ],
+                "value": {
+                  "equals": 1e-06,
+                  "unit": "farad"
+                }
+              },
+              "explanation": "存在满足路径约束的无源器件",
+              "observed": {
+                "candidates": {
+                  "C1": "10nF",
+                  "C2": "1uF"
+                },
+                "components": [
+                  "C2"
+                ],
+                "qualifying_count": 1,
+                "unresolved": []
+              },
+              "rule_id": "C2-BULK",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "passive_between"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "allow_warnings": true
+              },
+              "explanation": "原生 DRC 没有阻断性违规",
+              "observed": {
+                "pages": 1,
+                "violations": {
+                  "error": 0,
+                  "fatalError": 0,
+                  "warn": 0
+                }
+              },
+              "rule_id": "NATIVE-DRC",
+              "severity": "error",
+              "source": "native-schematic-drc",
+              "status": "PASS",
+              "type": "native_drc"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge6a62bf231a02c27f"
+              ],
+              "expected": {
+                "component_kind": "resistor",
+                "nets": [
+                  "3V3",
+                  "RESET"
+                ],
+                "value": {
+                  "equals": 10000,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "没有足够的满足条件的无源器件",
+              "observed": {
+                "candidates": {
+                  "R1": "100k"
+                },
+                "components": [],
+                "qualifying_count": 0,
+                "unresolved": []
+              },
+              "rule_id": "RESET-PULLUP",
+              "severity": "error",
+              "source": null,
+              "status": "FAIL",
+              "type": "passive_between"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge01a25226f92ee406"
+              ],
+              "expected": {
+                "component": "U1",
+                "net": "GND",
+                "pin": "2"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "GND",
+                "pin": "2"
+              },
+              "rule_id": "U1-GROUND",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge01a25226f92ee406"
+              ],
+              "expected": {
+                "component": "U1",
+                "net": "3V3",
+                "pin": "1"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "3V3",
+                "pin": "1"
+              },
+              "rule_id": "U1-POWER",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            }
+          ],
+          "rules_sha256": "d5ed7c2fd43ce126739641ead376eeb3a472573b550342150172208fc06288ca",
+          "schema_version": 1,
+          "snapshot_sha256": "466935a67fefda7e53daeadc818f4c28382ffb0bd01f833cddec3809a3065c50",
+          "summary": {
+            "blocking": true,
+            "counts": {
+              "ERROR": 0,
+              "FAIL": 2,
+              "PASS": 4,
+              "SKIP": 0,
+              "UNKNOWN": 0
+            },
+            "exit_code": 1
+          }
+        },
+        "version": "4.1.126.e878aa07"
+      },
+      "detail": "故障版把 C1 从 100nF 改成 10nF，并把复位上拉 R1 从 10kΩ 改成 100kΩ。",
+      "diff": {
+        "base_project_sha256": "7fb4b93e328557f3fc6ea695dd34923421a45413617c9af8ccf572b303bc43f1",
+        "comparable": true,
+        "events": [
+          {
+            "after": {
+              "raw": "10nF",
+              "si": 1e-08,
+              "unit": "farad"
+            },
+            "before": {
+              "raw": "100nF",
+              "si": 1e-07,
+              "unit": "farad"
+            },
+            "object": "C1@3a51eecf1a5ed2a7",
+            "refdes": "C1",
+            "type": "COMPONENT_VALUE_CHANGED"
+          },
+          {
+            "after": {
+              "raw": "100k",
+              "si": 100000.0,
+              "unit": "ohm"
+            },
+            "before": {
+              "raw": "10k",
+              "si": 10000.0,
+              "unit": "ohm"
+            },
+            "object": "R1@3a51eecf1a5ed2a7",
+            "refdes": "R1",
+            "type": "COMPONENT_VALUE_CHANGED"
+          }
+        ],
+        "head_project_sha256": "466935a67fefda7e53daeadc818f4c28382ffb0bd01f833cddec3809a3065c50",
+        "schema_version": 1,
+        "summary": {
+          "event_count": 2,
+          "types": [
+            "COMPONENT_VALUE_CHANGED"
+          ]
+        }
+      },
+      "good": {
+        "components": 5,
+        "image_mime": "image/png",
+        "nets": 3,
+        "report": {
+          "project": {
+            "board_id": "Board1",
+            "name": "hardwareci-04-power-decoupling-good",
+            "project_id": null
+          },
+          "results": [
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:ggef8f32700941a244a",
+                "3a51eecf1a5ed2a7:gge34148e51271ac928"
+              ],
+              "expected": {
+                "component_kind": "capacitor",
+                "nets": [
+                  "3V3",
+                  "GND"
+                ],
+                "value": {
+                  "equals": 1e-07,
+                  "unit": "farad"
+                }
+              },
+              "explanation": "存在满足路径约束的无源器件",
+              "observed": {
+                "candidates": {
+                  "C1": "100nF",
+                  "C2": "1uF"
+                },
+                "components": [
+                  "C1"
+                ],
+                "qualifying_count": 1,
+                "unresolved": []
+              },
+              "rule_id": "C1-DECOUPLING",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "passive_between"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:ggef8f32700941a244a",
+                "3a51eecf1a5ed2a7:gge34148e51271ac928"
+              ],
+              "expected": {
+                "component_kind": "capacitor",
+                "nets": [
+                  "3V3",
+                  "GND"
+                ],
+                "value": {
+                  "equals": 1e-06,
+                  "unit": "farad"
+                }
+              },
+              "explanation": "存在满足路径约束的无源器件",
+              "observed": {
+                "candidates": {
+                  "C1": "100nF",
+                  "C2": "1uF"
+                },
+                "components": [
+                  "C2"
+                ],
+                "qualifying_count": 1,
+                "unresolved": []
+              },
+              "rule_id": "C2-BULK",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "passive_between"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "allow_warnings": true
+              },
+              "explanation": "原生 DRC 没有阻断性违规",
+              "observed": {
+                "pages": 1,
+                "violations": {
+                  "error": 0,
+                  "fatalError": 0,
+                  "warn": 0
+                }
+              },
+              "rule_id": "NATIVE-DRC",
+              "severity": "error",
+              "source": "native-schematic-drc",
+              "status": "PASS",
+              "type": "native_drc"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge6a62bf231a02c27f"
+              ],
+              "expected": {
+                "component_kind": "resistor",
+                "nets": [
+                  "3V3",
+                  "RESET"
+                ],
+                "value": {
+                  "equals": 10000,
+                  "unit": "ohm"
+                }
+              },
+              "explanation": "存在满足路径约束的无源器件",
+              "observed": {
+                "candidates": {
+                  "R1": "10k"
+                },
+                "components": [
+                  "R1"
+                ],
+                "qualifying_count": 1,
+                "unresolved": []
+              },
+              "rule_id": "RESET-PULLUP",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "passive_between"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge01a25226f92ee406"
+              ],
+              "expected": {
+                "component": "U1",
+                "net": "GND",
+                "pin": "2"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "GND",
+                "pin": "2"
+              },
+              "rule_id": "U1-GROUND",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge01a25226f92ee406"
+              ],
+              "expected": {
+                "component": "U1",
+                "net": "3V3",
+                "pin": "1"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "3V3",
+                "pin": "1"
+              },
+              "rule_id": "U1-POWER",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            }
+          ],
+          "rules_sha256": "d5ed7c2fd43ce126739641ead376eeb3a472573b550342150172208fc06288ca",
+          "schema_version": 1,
+          "snapshot_sha256": "7fb4b93e328557f3fc6ea695dd34923421a45413617c9af8ccf572b303bc43f1",
+          "summary": {
+            "blocking": false,
+            "counts": {
+              "ERROR": 0,
+              "FAIL": 0,
+              "PASS": 6,
+              "SKIP": 0,
+              "UNKNOWN": 0
+            },
+            "exit_code": 0
+          }
+        },
+        "version": "4.1.126.e878aa07"
+      },
+      "name": "scenario-04-power-decoupling",
+      "title": "电源与去耦"
+    },
+    {
+      "bad": {
+        "components": 2,
+        "image_mime": "image/png",
+        "nets": 4,
+        "report": {
+          "project": {
+            "board_id": "Board1",
+            "name": "hardwareci-05-usb2-highspeed-bad",
+            "project_id": null
+          },
+          "results": [
+            {
+              "affected": [],
+              "expected": {
+                "allow_warnings": true
+              },
+              "explanation": "原生 DRC 没有阻断性违规",
+              "observed": {
+                "pages": 1,
+                "violations": {
+                  "error": 0,
+                  "fatalError": 0,
+                  "warn": 0
+                }
+              },
+              "rule_id": "NATIVE-DRC",
+              "severity": "error",
+              "source": "native-schematic-drc",
+              "status": "PASS",
+              "type": "native_drc"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge75d090e1e2425fb7",
+                "3a51eecf1a5ed2a7:gge75d090e1e2425fb7",
+                "3a51eecf1a5ed2a7:gged7fabc6df6e6dd83",
+                "3a51eecf1a5ed2a7:gged7fabc6df6e6dd83"
+              ],
+              "expected": {
+                "anchors": [
+                  {
+                    "component": "J1",
+                    "net": "USB_D_P",
+                    "pin": "1"
+                  },
+                  {
+                    "component": "J1",
+                    "net": "USB_D_N",
+                    "pin": "2"
+                  },
+                  {
+                    "component": "U1",
+                    "net": "USB_D_P",
+                    "pin": "5"
+                  },
+                  {
+                    "component": "U1",
+                    "net": "USB_D_N",
+                    "pin": "6"
+                  }
+                ],
+                "nets": [
+                  "USB_D_P",
+                  "USB_D_N"
+                ]
+              },
+              "explanation": "差分对正负端点和网络数量满足约束",
+              "observed": {
+                "anchors": [
+                  {
+                    "actual": "USB_D_P",
+                    "component": "J1",
+                    "expected": "USB_D_P",
+                    "pin": "1"
+                  },
+                  {
+                    "actual": "USB_D_N",
+                    "component": "J1",
+                    "expected": "USB_D_N",
+                    "pin": "2"
+                  },
+                  {
+                    "actual": "USB_D_P",
+                    "component": "U1",
+                    "expected": "USB_D_P",
+                    "pin": "5"
+                  },
+                  {
+                    "actual": "USB_D_N",
+                    "component": "U1",
+                    "expected": "USB_D_N",
+                    "pin": "6"
+                  }
+                ],
+                "endpoint_counts": {
+                  "USB_D_N": 2,
+                  "USB_D_P": 2
+                }
+              },
+              "rule_id": "USB-DIFF",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "differential_pair"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge75d090e1e2425fb7"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "GND",
+                "pin": "3"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "GND",
+                "pin": "3"
+              },
+              "rule_id": "USB-GROUND",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "nets": [
+                  "USB_D_P",
+                  "USB_D_N"
+                ],
+                "target_ohm": 90,
+                "tolerance_ohm": 10
+              },
+              "explanation": "差分对阻抗超出容差",
+              "observed": {
+                "impedance_ohm": {
+                  "USB_D_N": 72.0,
+                  "USB_D_P": 90.0
+                },
+                "target_ohm": 90.0,
+                "tolerance_ohm": 10.0
+              },
+              "rule_id": "USB-IMPEDANCE",
+              "severity": "error",
+              "source": "design_constraint:hardwareci-constraints.json",
+              "status": "FAIL",
+              "type": "impedance"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "max_length_mm": 60,
+                "max_skew_mm": 0.75,
+                "min_length_mm": 30,
+                "nets": [
+                  "USB_D_P",
+                  "USB_D_N"
+                ]
+              },
+              "explanation": "差分对长度差超出约束",
+              "observed": {
+                "lengths_mm": {
+                  "USB_D_N": 48.700001,
+                  "USB_D_P": 41.999999
+                },
+                "skew_mm": 6.700002
+              },
+              "rule_id": "USB-SKEW",
+              "severity": "error",
+              "source": "native-pcb-net-length",
+              "status": "FAIL",
+              "type": "length_match"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge75d090e1e2425fb7"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "VBUS",
+                "pin": "4"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "VBUS",
+                "pin": "4"
+              },
+              "rule_id": "USB-VBUS",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            }
+          ],
+          "rules_sha256": "98c621e3331cdabf15ded79325494445e4f05f053f9c1a0e244663f28a40f2fd",
+          "schema_version": 1,
+          "snapshot_sha256": "ed90297e67eb08b7aacc8f1ac942dcb0389fa64aa40919ca6d686965754ae527",
+          "summary": {
+            "blocking": true,
+            "counts": {
+              "ERROR": 0,
+              "FAIL": 2,
+              "PASS": 4,
+              "SKIP": 0,
+              "UNKNOWN": 0
+            },
+            "exit_code": 1
+          }
+        },
+        "version": "4.1.126.e878aa07"
+      },
+      "detail": "Good 版是 90Ω 设计约束、长度差不超过 0.75mm 的真实 PCB 走线；Bad 版的 D− 走线过长且声明阻抗偏低。阻抗是设计约束检查，不是生产板实测。",
+      "diff": {
+        "base_project_sha256": "aa8e476cd53c506240f421a7ab7c7adc5209bf7a233b9a0421faf8fd4e3874c6",
+        "comparable": true,
+        "events": [
+          {
+            "after": 48.700001,
+            "before": 42.4,
+            "field": "length_mm",
+            "object": "USB_D_N",
+            "type": "NET_PROPERTY_CHANGED"
+          },
+          {
+            "after": 72.0,
+            "before": 90.0,
+            "field": "impedance_ohm",
+            "object": "USB_D_N",
+            "type": "NET_PROPERTY_CHANGED"
+          }
+        ],
+        "head_project_sha256": "ed90297e67eb08b7aacc8f1ac942dcb0389fa64aa40919ca6d686965754ae527",
+        "schema_version": 1,
+        "summary": {
+          "event_count": 2,
+          "types": [
+            "NET_PROPERTY_CHANGED"
+          ]
+        }
+      },
+      "good": {
+        "components": 2,
+        "image_mime": "image/png",
+        "nets": 4,
+        "report": {
+          "project": {
+            "board_id": "Board1",
+            "name": "hardwareci-05-usb2-highspeed-good",
+            "project_id": null
+          },
+          "results": [
+            {
+              "affected": [],
+              "expected": {
+                "allow_warnings": true
+              },
+              "explanation": "原生 DRC 没有阻断性违规",
+              "observed": {
+                "pages": 1,
+                "violations": {
+                  "error": 0,
+                  "fatalError": 0,
+                  "warn": 0
+                }
+              },
+              "rule_id": "NATIVE-DRC",
+              "severity": "error",
+              "source": "native-schematic-drc",
+              "status": "PASS",
+              "type": "native_drc"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge75d090e1e2425fb7",
+                "3a51eecf1a5ed2a7:gge75d090e1e2425fb7",
+                "3a51eecf1a5ed2a7:gged7fabc6df6e6dd83",
+                "3a51eecf1a5ed2a7:gged7fabc6df6e6dd83"
+              ],
+              "expected": {
+                "anchors": [
+                  {
+                    "component": "J1",
+                    "net": "USB_D_P",
+                    "pin": "1"
+                  },
+                  {
+                    "component": "J1",
+                    "net": "USB_D_N",
+                    "pin": "2"
+                  },
+                  {
+                    "component": "U1",
+                    "net": "USB_D_P",
+                    "pin": "5"
+                  },
+                  {
+                    "component": "U1",
+                    "net": "USB_D_N",
+                    "pin": "6"
+                  }
+                ],
+                "nets": [
+                  "USB_D_P",
+                  "USB_D_N"
+                ]
+              },
+              "explanation": "差分对正负端点和网络数量满足约束",
+              "observed": {
+                "anchors": [
+                  {
+                    "actual": "USB_D_P",
+                    "component": "J1",
+                    "expected": "USB_D_P",
+                    "pin": "1"
+                  },
+                  {
+                    "actual": "USB_D_N",
+                    "component": "J1",
+                    "expected": "USB_D_N",
+                    "pin": "2"
+                  },
+                  {
+                    "actual": "USB_D_P",
+                    "component": "U1",
+                    "expected": "USB_D_P",
+                    "pin": "5"
+                  },
+                  {
+                    "actual": "USB_D_N",
+                    "component": "U1",
+                    "expected": "USB_D_N",
+                    "pin": "6"
+                  }
+                ],
+                "endpoint_counts": {
+                  "USB_D_N": 2,
+                  "USB_D_P": 2
+                }
+              },
+              "rule_id": "USB-DIFF",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "differential_pair"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge75d090e1e2425fb7"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "GND",
+                "pin": "3"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "GND",
+                "pin": "3"
+              },
+              "rule_id": "USB-GROUND",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "nets": [
+                  "USB_D_P",
+                  "USB_D_N"
+                ],
+                "target_ohm": 90,
+                "tolerance_ohm": 10
+              },
+              "explanation": "差分对阻抗在容差内",
+              "observed": {
+                "impedance_ohm": {
+                  "USB_D_N": 90.0,
+                  "USB_D_P": 90.0
+                },
+                "target_ohm": 90.0,
+                "tolerance_ohm": 10.0
+              },
+              "rule_id": "USB-IMPEDANCE",
+              "severity": "error",
+              "source": "design_constraint:hardwareci-constraints.json",
+              "status": "PASS",
+              "type": "impedance"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "max_length_mm": 60,
+                "max_skew_mm": 0.75,
+                "min_length_mm": 30,
+                "nets": [
+                  "USB_D_P",
+                  "USB_D_N"
+                ]
+              },
+              "explanation": "差分对长度差在约束内",
+              "observed": {
+                "lengths_mm": {
+                  "USB_D_N": 42.4,
+                  "USB_D_P": 41.999999
+                },
+                "skew_mm": 0.400001
+              },
+              "rule_id": "USB-SKEW",
+              "severity": "error",
+              "source": "native-pcb-net-length",
+              "status": "PASS",
+              "type": "length_match"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge75d090e1e2425fb7"
+              ],
+              "expected": {
+                "component": "J1",
+                "net": "VBUS",
+                "pin": "4"
+              },
+              "explanation": "引脚网络满足约束",
+              "observed": {
+                "net": "VBUS",
+                "pin": "4"
+              },
+              "rule_id": "USB-VBUS",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "pin_connected_to"
+            }
+          ],
+          "rules_sha256": "98c621e3331cdabf15ded79325494445e4f05f053f9c1a0e244663f28a40f2fd",
+          "schema_version": 1,
+          "snapshot_sha256": "aa8e476cd53c506240f421a7ab7c7adc5209bf7a233b9a0421faf8fd4e3874c6",
+          "summary": {
+            "blocking": false,
+            "counts": {
+              "ERROR": 0,
+              "FAIL": 0,
+              "PASS": 6,
+              "SKIP": 0,
+              "UNKNOWN": 0
+            },
+            "exit_code": 0
+          }
+        },
+        "version": "4.1.126.e878aa07"
+      },
+      "name": "scenario-05-usb2-highspeed",
+      "title": "USB 2.0 高速差分对"
+    },
+    {
+      "bad": {
+        "components": 4,
+        "image_mime": "image/png",
+        "nets": 8,
+        "report": {
+          "project": {
+            "board_id": "Board1",
+            "name": "hardwareci-06-pcie-x1-carrier-bad",
+            "project_id": null
+          },
+          "results": [
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge82deedad53bd06d9",
+                "3a51eecf1a5ed2a7:gged3efd35820e054a6"
+              ],
+              "expected": {
+                "component_kind": "capacitor",
+                "nets": [
+                  "3V3",
+                  "GND"
+                ],
+                "value": {
+                  "equals": 1e-07,
+                  "unit": "farad"
+                }
+              },
+              "explanation": "存在满足路径约束的无源器件",
+              "observed": {
+                "candidates": {
+                  "C1": "100nF",
+                  "C2": "1uF"
+                },
+                "components": [
+                  "C1"
+                ],
+                "qualifying_count": 1,
+                "unresolved": []
+              },
+              "rule_id": "C1-DECOUPLING",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "passive_between"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge82deedad53bd06d9",
+                "3a51eecf1a5ed2a7:gged3efd35820e054a6"
+              ],
+              "expected": {
+                "component_kind": "capacitor",
+                "nets": [
+                  "3V3",
+                  "GND"
+                ],
+                "value": {
+                  "equals": 1e-06,
+                  "unit": "farad"
+                }
+              },
+              "explanation": "存在满足路径约束的无源器件",
+              "observed": {
+                "candidates": {
+                  "C1": "100nF",
+                  "C2": "1uF"
+                },
+                "components": [
+                  "C2"
+                ],
+                "qualifying_count": 1,
+                "unresolved": []
+              },
+              "rule_id": "C2-BULK",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "passive_between"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "allow_warnings": true
+              },
+              "explanation": "原生 DRC 没有阻断性违规",
+              "observed": {
+                "pages": 1,
+                "violations": {
+                  "error": 0,
+                  "fatalError": 0,
+                  "warn": 1
+                }
+              },
+              "rule_id": "NATIVE-DRC",
+              "severity": "error",
+              "source": "native-schematic-drc",
+              "status": "PASS",
+              "type": "native_drc"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "nets": [
+                  "REFCLK_P",
+                  "REFCLK_N"
+                ],
+                "target_ohm": 85,
+                "tolerance_ohm": 8
+              },
+              "explanation": "差分对阻抗在容差内",
+              "observed": {
+                "impedance_ohm": {
+                  "REFCLK_N": 85.0,
+                  "REFCLK_P": 85.0
+                },
+                "target_ohm": 85.0,
+                "tolerance_ohm": 8.0
+              },
+              "rule_id": "REFCLK-IMPEDANCE",
+              "severity": "error",
+              "source": "design_constraint:hardwareci-constraints.json",
+              "status": "PASS",
+              "type": "impedance"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+                "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+                "3a51eecf1a5ed2a7:gge5997bc0192f28ebc",
+                "3a51eecf1a5ed2a7:gge5997bc0192f28ebc"
+              ],
+              "expected": {
+                "anchors": [
+                  {
+                    "component": "J1",
+                    "net": "REFCLK_P",
+                    "pin": "5"
+                  },
+                  {
+                    "component": "J1",
+                    "net": "REFCLK_N",
+                    "pin": "6"
+                  },
+                  {
+                    "component": "U1",
+                    "net": "REFCLK_P",
+                    "pin": "15"
+                  },
+                  {
+                    "component": "U1",
+                    "net": "REFCLK_N",
+                    "pin": "16"
+                  }
+                ],
+                "nets": [
+                  "REFCLK_P",
+                  "REFCLK_N"
+                ]
+              },
+              "explanation": "差分对正负端点和网络数量满足约束",
+              "observed": {
+                "anchors": [
+                  {
+                    "actual": "REFCLK_P",
+                    "component": "J1",
+                    "expected": "REFCLK_P",
+                    "pin": "5"
+                  },
+                  {
+                    "actual": "REFCLK_N",
+                    "component": "J1",
+                    "expected": "REFCLK_N",
+                    "pin": "6"
+                  },
+                  {
+                    "actual": "REFCLK_P",
+                    "component": "U1",
+                    "expected": "REFCLK_P",
+                    "pin": "15"
+                  },
+                  {
+                    "actual": "REFCLK_N",
+                    "component": "U1",
+                    "expected": "REFCLK_N",
+                    "pin": "16"
+                  }
+                ],
+                "endpoint_counts": {
+                  "REFCLK_N": 2,
+                  "REFCLK_P": 2
+                }
+              },
+              "rule_id": "REFCLK-PAIR",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "differential_pair"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "max_length_mm": 80,
+                "max_skew_mm": 0.75,
+                "min_length_mm": 20,
+                "nets": [
+                  "REFCLK_P",
+                  "REFCLK_N"
+                ]
+              },
+              "explanation": "差分对长度差在约束内",
+              "observed": {
+                "lengths_mm": {
+                  "REFCLK_N": 40.200001,
+                  "REFCLK_P": 40.000001
+                },
+                "skew_mm": 0.2
+              },
+              "rule_id": "REFCLK-SKEW",
+              "severity": "error",
+              "source": "native-pcb-net-length",
+              "status": "PASS",
+              "type": "length_match"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "nets": [
+                  "PCIE_RX_P",
+                  "PCIE_RX_N"
+                ],
+                "target_ohm": 85,
+                "tolerance_ohm": 8
+              },
+              "explanation": "差分对阻抗在容差内",
+              "observed": {
+                "impedance_ohm": {
+                  "PCIE_RX_N": 85.0,
+                  "PCIE_RX_P": 85.0
+                },
+                "target_ohm": 85.0,
+                "tolerance_ohm": 8.0
+              },
+              "rule_id": "RX-IMPEDANCE",
+              "severity": "error",
+              "source": "design_constraint:hardwareci-constraints.json",
+              "status": "PASS",
+              "type": "impedance"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+                "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+                "3a51eecf1a5ed2a7:gge5997bc0192f28ebc",
+                "3a51eecf1a5ed2a7:gge5997bc0192f28ebc"
+              ],
+              "expected": {
+                "anchors": [
+                  {
+                    "component": "J1",
+                    "net": "PCIE_RX_P",
+                    "pin": "3"
+                  },
+                  {
+                    "component": "J1",
+                    "net": "PCIE_RX_N",
+                    "pin": "4"
+                  },
+                  {
+                    "component": "U1",
+                    "net": "PCIE_RX_P",
+                    "pin": "13"
+                  },
+                  {
+                    "component": "U1",
+                    "net": "PCIE_RX_N",
+                    "pin": "14"
+                  }
+                ],
+                "nets": [
+                  "PCIE_RX_P",
+                  "PCIE_RX_N"
+                ]
+              },
+              "explanation": "差分对端点或网络配对错误",
+              "observed": {
+                "anchors": [
+                  {
+                    "actual": "PCIE_RX_P",
+                    "component": "J1",
+                    "expected": "PCIE_RX_P",
+                    "pin": "3"
+                  },
+                  {
+                    "actual": "PCIE_RX_N",
+                    "component": "J1",
+                    "expected": "PCIE_RX_N",
+                    "pin": "4"
+                  },
+                  {
+                    "actual": "PCIE_RX_P",
+                    "component": "U1",
+                    "expected": "PCIE_RX_P",
+                    "pin": "13"
+                  },
+                  {
+                    "actual": "PCIE_RX_P",
+                    "component": "U1",
+                    "expected": "PCIE_RX_N",
+                    "pin": "14"
+                  }
+                ],
+                "endpoint_counts": {
+                  "PCIE_RX_N": 1,
+                  "PCIE_RX_P": 3
+                }
+              },
+              "rule_id": "RX-PAIR",
+              "severity": "error",
+              "source": null,
+              "status": "FAIL",
+              "type": "differential_pair"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "max_length_mm": 80,
+                "max_skew_mm": 0.75,
+                "min_length_mm": 20,
+                "nets": [
+                  "PCIE_RX_P",
+                  "PCIE_RX_N"
+                ]
+              },
+              "explanation": "差分对长度差超出约束",
+              "observed": {
+                "lengths_mm": {
+                  "PCIE_RX_N": 61.399999,
+                  "PCIE_RX_P": 48.100002
+                },
+                "skew_mm": 13.299997
+              },
+              "rule_id": "RX-SKEW",
+              "severity": "error",
+              "source": "native-pcb-net-length",
+              "status": "FAIL",
+              "type": "length_match"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "nets": [
+                  "PCIE_TX_P",
+                  "PCIE_TX_N"
+                ],
+                "target_ohm": 85,
+                "tolerance_ohm": 8
+              },
+              "explanation": "差分对阻抗在容差内",
+              "observed": {
+                "impedance_ohm": {
+                  "PCIE_TX_N": 85.0,
+                  "PCIE_TX_P": 85.0
+                },
+                "target_ohm": 85.0,
+                "tolerance_ohm": 8.0
+              },
+              "rule_id": "TX-IMPEDANCE",
+              "severity": "error",
+              "source": "design_constraint:hardwareci-constraints.json",
+              "status": "PASS",
+              "type": "impedance"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+                "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+                "3a51eecf1a5ed2a7:gge5997bc0192f28ebc",
+                "3a51eecf1a5ed2a7:gge5997bc0192f28ebc"
+              ],
+              "expected": {
+                "anchors": [
+                  {
+                    "component": "J1",
+                    "net": "PCIE_TX_P",
+                    "pin": "1"
+                  },
+                  {
+                    "component": "J1",
+                    "net": "PCIE_TX_N",
+                    "pin": "2"
+                  },
+                  {
+                    "component": "U1",
+                    "net": "PCIE_TX_P",
+                    "pin": "11"
+                  },
+                  {
+                    "component": "U1",
+                    "net": "PCIE_TX_N",
+                    "pin": "12"
+                  }
+                ],
+                "nets": [
+                  "PCIE_TX_P",
+                  "PCIE_TX_N"
+                ]
+              },
+              "explanation": "差分对正负端点和网络数量满足约束",
+              "observed": {
+                "anchors": [
+                  {
+                    "actual": "PCIE_TX_P",
+                    "component": "J1",
+                    "expected": "PCIE_TX_P",
+                    "pin": "1"
+                  },
+                  {
+                    "actual": "PCIE_TX_N",
+                    "component": "J1",
+                    "expected": "PCIE_TX_N",
+                    "pin": "2"
+                  },
+                  {
+                    "actual": "PCIE_TX_P",
+                    "component": "U1",
+                    "expected": "PCIE_TX_P",
+                    "pin": "11"
+                  },
+                  {
+                    "actual": "PCIE_TX_N",
+                    "component": "U1",
+                    "expected": "PCIE_TX_N",
+                    "pin": "12"
+                  }
+                ],
+                "endpoint_counts": {
+                  "PCIE_TX_N": 2,
+                  "PCIE_TX_P": 2
+                }
+              },
+              "rule_id": "TX-PAIR",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "differential_pair"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "max_length_mm": 80,
+                "max_skew_mm": 0.75,
+                "min_length_mm": 20,
+                "nets": [
+                  "PCIE_TX_P",
+                  "PCIE_TX_N"
+                ]
+              },
+              "explanation": "差分对长度差在约束内",
+              "observed": {
+                "lengths_mm": {
+                  "PCIE_TX_N": 52.599998,
+                  "PCIE_TX_P": 52.200001
+                },
+                "skew_mm": 0.399997
+              },
+              "rule_id": "TX-SKEW",
+              "severity": "error",
+              "source": "native-pcb-net-length",
+              "status": "PASS",
+              "type": "length_match"
+            }
+          ],
+          "rules_sha256": "81dbdfc28ebdc4686e4a2c4463051a05c00b15b7588b721f2d7147e0e193132c",
+          "schema_version": 1,
+          "snapshot_sha256": "bcd7fab00be59c791a5708f6c46ddf362a955ff8d2c460b5ea62b0746b7be0ea",
+          "summary": {
+            "blocking": true,
+            "counts": {
+              "ERROR": 0,
+              "FAIL": 2,
+              "PASS": 10,
+              "SKIP": 0,
+              "UNKNOWN": 0
+            },
+            "exit_code": 1
+          }
+        },
+        "version": "4.1.126.e878aa07"
+      },
+      "detail": "Good 版包含 TX/RX/REFCLK 三组差分对和去耦；Bad 版把 U1.14 RX_N 接到 RX_P，并把 RX_N 走线拉长。阻抗是受追踪的设计约束，不是生产板实测。",
+      "diff": {
+        "base_project_sha256": "f0a7af71cf86d5d3ccdd4049d577670cbae36a7e1228ec67e8ac4fa7368e80d7",
+        "comparable": true,
+        "events": [
+          {
+            "after": [
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "4"
+              ]
+            ],
+            "before": [
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "4"
+              ],
+              [
+                "U1@3a51eecf1a5ed2a7",
+                "14"
+              ]
+            ],
+            "object": "PCIE_RX_N",
+            "type": "NET_ENDPOINTS_CHANGED"
+          },
+          {
+            "after": [
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "3"
+              ],
+              [
+                "U1@3a51eecf1a5ed2a7",
+                "13"
+              ],
+              [
+                "U1@3a51eecf1a5ed2a7",
+                "14"
+              ]
+            ],
+            "before": [
+              [
+                "J1@3a51eecf1a5ed2a7",
+                "3"
+              ],
+              [
+                "U1@3a51eecf1a5ed2a7",
+                "13"
+              ]
+            ],
+            "object": "PCIE_RX_P",
+            "type": "NET_ENDPOINTS_CHANGED"
+          },
+          {
+            "after": 61.399999,
+            "before": 48.5,
+            "field": "length_mm",
+            "object": "PCIE_RX_N",
+            "type": "NET_PROPERTY_CHANGED"
+          },
+          {
+            "after": "PCIE_RX_P",
+            "before": "PCIE_RX_N",
+            "object": "U1@3a51eecf1a5ed2a7.14",
+            "type": "PIN_CONNECTION_CHANGED"
+          }
+        ],
+        "head_project_sha256": "bcd7fab00be59c791a5708f6c46ddf362a955ff8d2c460b5ea62b0746b7be0ea",
+        "schema_version": 1,
+        "summary": {
+          "event_count": 4,
+          "types": [
+            "NET_ENDPOINTS_CHANGED",
+            "NET_PROPERTY_CHANGED",
+            "PIN_CONNECTION_CHANGED"
+          ]
+        }
+      },
+      "good": {
+        "components": 4,
+        "image_mime": "image/png",
+        "nets": 8,
+        "report": {
+          "project": {
+            "board_id": "Board1",
+            "name": "hardwareci-06-pcie-x1-carrier-good",
+            "project_id": null
+          },
+          "results": [
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge82deedad53bd06d9",
+                "3a51eecf1a5ed2a7:gged3efd35820e054a6"
+              ],
+              "expected": {
+                "component_kind": "capacitor",
+                "nets": [
+                  "3V3",
+                  "GND"
+                ],
+                "value": {
+                  "equals": 1e-07,
+                  "unit": "farad"
+                }
+              },
+              "explanation": "存在满足路径约束的无源器件",
+              "observed": {
+                "candidates": {
+                  "C1": "100nF",
+                  "C2": "1uF"
+                },
+                "components": [
+                  "C1"
+                ],
+                "qualifying_count": 1,
+                "unresolved": []
+              },
+              "rule_id": "C1-DECOUPLING",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "passive_between"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge82deedad53bd06d9",
+                "3a51eecf1a5ed2a7:gged3efd35820e054a6"
+              ],
+              "expected": {
+                "component_kind": "capacitor",
+                "nets": [
+                  "3V3",
+                  "GND"
+                ],
+                "value": {
+                  "equals": 1e-06,
+                  "unit": "farad"
+                }
+              },
+              "explanation": "存在满足路径约束的无源器件",
+              "observed": {
+                "candidates": {
+                  "C1": "100nF",
+                  "C2": "1uF"
+                },
+                "components": [
+                  "C2"
+                ],
+                "qualifying_count": 1,
+                "unresolved": []
+              },
+              "rule_id": "C2-BULK",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "passive_between"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "allow_warnings": true
+              },
+              "explanation": "原生 DRC 没有阻断性违规",
+              "observed": {
+                "pages": 1,
+                "violations": {
+                  "error": 0,
+                  "fatalError": 0,
+                  "warn": 0
+                }
+              },
+              "rule_id": "NATIVE-DRC",
+              "severity": "error",
+              "source": "native-schematic-drc",
+              "status": "PASS",
+              "type": "native_drc"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "nets": [
+                  "REFCLK_P",
+                  "REFCLK_N"
+                ],
+                "target_ohm": 85,
+                "tolerance_ohm": 8
+              },
+              "explanation": "差分对阻抗在容差内",
+              "observed": {
+                "impedance_ohm": {
+                  "REFCLK_N": 85.0,
+                  "REFCLK_P": 85.0
+                },
+                "target_ohm": 85.0,
+                "tolerance_ohm": 8.0
+              },
+              "rule_id": "REFCLK-IMPEDANCE",
+              "severity": "error",
+              "source": "design_constraint:hardwareci-constraints.json",
+              "status": "PASS",
+              "type": "impedance"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+                "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+                "3a51eecf1a5ed2a7:gge5997bc0192f28ebc",
+                "3a51eecf1a5ed2a7:gge5997bc0192f28ebc"
+              ],
+              "expected": {
+                "anchors": [
+                  {
+                    "component": "J1",
+                    "net": "REFCLK_P",
+                    "pin": "5"
+                  },
+                  {
+                    "component": "J1",
+                    "net": "REFCLK_N",
+                    "pin": "6"
+                  },
+                  {
+                    "component": "U1",
+                    "net": "REFCLK_P",
+                    "pin": "15"
+                  },
+                  {
+                    "component": "U1",
+                    "net": "REFCLK_N",
+                    "pin": "16"
+                  }
+                ],
+                "nets": [
+                  "REFCLK_P",
+                  "REFCLK_N"
+                ]
+              },
+              "explanation": "差分对正负端点和网络数量满足约束",
+              "observed": {
+                "anchors": [
+                  {
+                    "actual": "REFCLK_P",
+                    "component": "J1",
+                    "expected": "REFCLK_P",
+                    "pin": "5"
+                  },
+                  {
+                    "actual": "REFCLK_N",
+                    "component": "J1",
+                    "expected": "REFCLK_N",
+                    "pin": "6"
+                  },
+                  {
+                    "actual": "REFCLK_P",
+                    "component": "U1",
+                    "expected": "REFCLK_P",
+                    "pin": "15"
+                  },
+                  {
+                    "actual": "REFCLK_N",
+                    "component": "U1",
+                    "expected": "REFCLK_N",
+                    "pin": "16"
+                  }
+                ],
+                "endpoint_counts": {
+                  "REFCLK_N": 2,
+                  "REFCLK_P": 2
+                }
+              },
+              "rule_id": "REFCLK-PAIR",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "differential_pair"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "max_length_mm": 80,
+                "max_skew_mm": 0.75,
+                "min_length_mm": 20,
+                "nets": [
+                  "REFCLK_P",
+                  "REFCLK_N"
+                ]
+              },
+              "explanation": "差分对长度差在约束内",
+              "observed": {
+                "lengths_mm": {
+                  "REFCLK_N": 40.200001,
+                  "REFCLK_P": 40.000001
+                },
+                "skew_mm": 0.2
+              },
+              "rule_id": "REFCLK-SKEW",
+              "severity": "error",
+              "source": "native-pcb-net-length",
+              "status": "PASS",
+              "type": "length_match"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "nets": [
+                  "PCIE_RX_P",
+                  "PCIE_RX_N"
+                ],
+                "target_ohm": 85,
+                "tolerance_ohm": 8
+              },
+              "explanation": "差分对阻抗在容差内",
+              "observed": {
+                "impedance_ohm": {
+                  "PCIE_RX_N": 85.0,
+                  "PCIE_RX_P": 85.0
+                },
+                "target_ohm": 85.0,
+                "tolerance_ohm": 8.0
+              },
+              "rule_id": "RX-IMPEDANCE",
+              "severity": "error",
+              "source": "design_constraint:hardwareci-constraints.json",
+              "status": "PASS",
+              "type": "impedance"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+                "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+                "3a51eecf1a5ed2a7:gge5997bc0192f28ebc",
+                "3a51eecf1a5ed2a7:gge5997bc0192f28ebc"
+              ],
+              "expected": {
+                "anchors": [
+                  {
+                    "component": "J1",
+                    "net": "PCIE_RX_P",
+                    "pin": "3"
+                  },
+                  {
+                    "component": "J1",
+                    "net": "PCIE_RX_N",
+                    "pin": "4"
+                  },
+                  {
+                    "component": "U1",
+                    "net": "PCIE_RX_P",
+                    "pin": "13"
+                  },
+                  {
+                    "component": "U1",
+                    "net": "PCIE_RX_N",
+                    "pin": "14"
+                  }
+                ],
+                "nets": [
+                  "PCIE_RX_P",
+                  "PCIE_RX_N"
+                ]
+              },
+              "explanation": "差分对正负端点和网络数量满足约束",
+              "observed": {
+                "anchors": [
+                  {
+                    "actual": "PCIE_RX_P",
+                    "component": "J1",
+                    "expected": "PCIE_RX_P",
+                    "pin": "3"
+                  },
+                  {
+                    "actual": "PCIE_RX_N",
+                    "component": "J1",
+                    "expected": "PCIE_RX_N",
+                    "pin": "4"
+                  },
+                  {
+                    "actual": "PCIE_RX_P",
+                    "component": "U1",
+                    "expected": "PCIE_RX_P",
+                    "pin": "13"
+                  },
+                  {
+                    "actual": "PCIE_RX_N",
+                    "component": "U1",
+                    "expected": "PCIE_RX_N",
+                    "pin": "14"
+                  }
+                ],
+                "endpoint_counts": {
+                  "PCIE_RX_N": 2,
+                  "PCIE_RX_P": 2
+                }
+              },
+              "rule_id": "RX-PAIR",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "differential_pair"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "max_length_mm": 80,
+                "max_skew_mm": 0.75,
+                "min_length_mm": 20,
+                "nets": [
+                  "PCIE_RX_P",
+                  "PCIE_RX_N"
+                ]
+              },
+              "explanation": "差分对长度差在约束内",
+              "observed": {
+                "lengths_mm": {
+                  "PCIE_RX_N": 48.5,
+                  "PCIE_RX_P": 48.099999
+                },
+                "skew_mm": 0.400001
+              },
+              "rule_id": "RX-SKEW",
+              "severity": "error",
+              "source": "native-pcb-net-length",
+              "status": "PASS",
+              "type": "length_match"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "nets": [
+                  "PCIE_TX_P",
+                  "PCIE_TX_N"
+                ],
+                "target_ohm": 85,
+                "tolerance_ohm": 8
+              },
+              "explanation": "差分对阻抗在容差内",
+              "observed": {
+                "impedance_ohm": {
+                  "PCIE_TX_N": 85.0,
+                  "PCIE_TX_P": 85.0
+                },
+                "target_ohm": 85.0,
+                "tolerance_ohm": 8.0
+              },
+              "rule_id": "TX-IMPEDANCE",
+              "severity": "error",
+              "source": "design_constraint:hardwareci-constraints.json",
+              "status": "PASS",
+              "type": "impedance"
+            },
+            {
+              "affected": [
+                "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+                "3a51eecf1a5ed2a7:gge5c1a1533358b7cc5",
+                "3a51eecf1a5ed2a7:gge5997bc0192f28ebc",
+                "3a51eecf1a5ed2a7:gge5997bc0192f28ebc"
+              ],
+              "expected": {
+                "anchors": [
+                  {
+                    "component": "J1",
+                    "net": "PCIE_TX_P",
+                    "pin": "1"
+                  },
+                  {
+                    "component": "J1",
+                    "net": "PCIE_TX_N",
+                    "pin": "2"
+                  },
+                  {
+                    "component": "U1",
+                    "net": "PCIE_TX_P",
+                    "pin": "11"
+                  },
+                  {
+                    "component": "U1",
+                    "net": "PCIE_TX_N",
+                    "pin": "12"
+                  }
+                ],
+                "nets": [
+                  "PCIE_TX_P",
+                  "PCIE_TX_N"
+                ]
+              },
+              "explanation": "差分对正负端点和网络数量满足约束",
+              "observed": {
+                "anchors": [
+                  {
+                    "actual": "PCIE_TX_P",
+                    "component": "J1",
+                    "expected": "PCIE_TX_P",
+                    "pin": "1"
+                  },
+                  {
+                    "actual": "PCIE_TX_N",
+                    "component": "J1",
+                    "expected": "PCIE_TX_N",
+                    "pin": "2"
+                  },
+                  {
+                    "actual": "PCIE_TX_P",
+                    "component": "U1",
+                    "expected": "PCIE_TX_P",
+                    "pin": "11"
+                  },
+                  {
+                    "actual": "PCIE_TX_N",
+                    "component": "U1",
+                    "expected": "PCIE_TX_N",
+                    "pin": "12"
+                  }
+                ],
+                "endpoint_counts": {
+                  "PCIE_TX_N": 2,
+                  "PCIE_TX_P": 2
+                }
+              },
+              "rule_id": "TX-PAIR",
+              "severity": "error",
+              "source": null,
+              "status": "PASS",
+              "type": "differential_pair"
+            },
+            {
+              "affected": [],
+              "expected": {
+                "max_length_mm": 80,
+                "max_skew_mm": 0.75,
+                "min_length_mm": 20,
+                "nets": [
+                  "PCIE_TX_P",
+                  "PCIE_TX_N"
+                ]
+              },
+              "explanation": "差分对长度差在约束内",
+              "observed": {
+                "lengths_mm": {
+                  "PCIE_TX_N": 52.599998,
+                  "PCIE_TX_P": 52.200001
+                },
+                "skew_mm": 0.399997
+              },
+              "rule_id": "TX-SKEW",
+              "severity": "error",
+              "source": "native-pcb-net-length",
+              "status": "PASS",
+              "type": "length_match"
+            }
+          ],
+          "rules_sha256": "81dbdfc28ebdc4686e4a2c4463051a05c00b15b7588b721f2d7147e0e193132c",
+          "schema_version": 1,
+          "snapshot_sha256": "f0a7af71cf86d5d3ccdd4049d577670cbae36a7e1228ec67e8ac4fa7368e80d7",
+          "summary": {
+            "blocking": false,
+            "counts": {
+              "ERROR": 0,
+              "FAIL": 0,
+              "PASS": 12,
+              "SKIP": 0,
+              "UNKNOWN": 0
+            },
+            "exit_code": 0
+          }
+        },
+        "version": "4.1.126.e878aa07"
+      },
+      "name": "scenario-06-pcie-x1-carrier",
+      "title": "PCIe x1 高速载板"
+    }
+  ],
+  "client": "EasyEDA Pro",
+  "mode": "online"
+}
