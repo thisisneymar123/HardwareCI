@@ -14,7 +14,7 @@
 | A08 | 三套案例 | VERIFIED | 保留原有四组，并新增历史六组 good/bad 原生 `.eprj3`；在线报告记录真实网表、规则结果和差异。 |
 | A09 | 错误处理 | VERIFIED | 非法规则、重复位号、缺页、目标不存在、输出目录已存在、计划过期、CLI/持久化失败均阻断或返回 UNKNOWN/ERROR。 |
 | A10 | 原生检查 | PARTIAL | 每个变体运行原生原理图 DRC；高速板 PCB 几何/长度真实读回，但批量详细 PCB DRC 保持 `NOT_RUN`，阻抗为设计约束而非实测。 |
-| A11 | 开源交付 | PENDING | MIT、中文 README、验收表、标准 Agent 流程和视频发布信息已在本地准备；需完成本轮正常 GitHub 合并/推送并核对远端 Actions 后再标 VERIFIED。 |
+| A11 | 开源交付 | VERIFIED | MIT、中文 README、验收表、标准 Agent 流程和视频发布信息已同步到公开仓库；远端 `main` 为 `309226936354cf01dcabca5a825031b82706d55f`，对应 Actions 已成功。 |
 
 ## 重要边界
 
