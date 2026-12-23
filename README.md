@@ -4,7 +4,7 @@
 
 [![Core CI](https://github.com/thisisneymar123/HardwareCI/actions/workflows/core-ci.yml/badge.svg)](https://github.com/thisisneymar123/HardwareCI/actions/workflows/core-ci.yml)
 
-**硬件设计回归检查工具。** HardwareCI 通过嘉立创 EDA 专业版桌面端读取真实 `.eprj3` 工程，提取网表、执行原生原理图 DRC，并输出设计规则检查结果和语义差异报告。
+**硬件设计回归检查工具。** HardwareCI 通过嘉立创 EDA 专业版桌面端提取网表、执行原生原理图和 PCB DRC，并输出设计规则检查结果和语义差异报告。PCB 专项支持原生 `.eprj2`、`.eprj3` 和指定公开工程包。
 
 原有十组 `examples` 回归必须使用本机已连接的嘉立创 EDA CLI，不会把预设 JSON 当成真实 EDA 结果。新增的 [8 层 Zynq DDR3 专项](docs/ddr3.md) 单独从上游获取 KiCad 原始 PCB 与网表，不计入嘉立创 EDA 或模型成绩。
 
@@ -50,6 +50,23 @@ python -m pytest -ra
 
 USB/PCIe 演示工程包含可在 EDA 里检查的 PCB 走线，长度由客户端 API 读回。阻抗规则读取 `hardwareci-constraints.json` 里的设计约束。此处的正常版通过列出的 HardwareCI 规则。单独复测时，USB/PCIe 的四个 PCB 变体均未通过原生 PCB DRC。
 
+## 嘉立创原生高速板
+
+[实测与复现](docs/native-pcb.md) · [脱敏结果](docs/evidence/native-pcb-20261223/summary.json)
+
+| 作者工程 | 原生 PCB DRC | 本轮处理 |
+|---|---:|---|
+| [六层 H618，8 颗 DDR3L](https://github.com/xiangfeng681-lang/h618-devboard) | 19 → **0** | 只改本地副本的 19 段 SDC 线宽，重铺顶层，保存后独立重开；未改 DDR 走线或设计规则 |
+| [USB 3.0 ReDriver](https://github.com/mnblzs/usb3-redriver-pi3eqx7502) | 19 | 18 个底层间距问题、1 个网表问题；不自动改线、不强制同步 |
+| [四层 NanoPi M.2 转接板](https://github.com/AAAzhengdianmoney/nano-pi5-m2-wireless-card) | 0 | 实际信号为 SDIO，不算 PCIe 验证 |
+
+```powershell
+python -m hardwareci pcb-drc --reference h618 --out runs/h618
+Start-Process runs/h618/audit/index.html
+```
+
+原板存在违规时退出码为 `1`，是检测结果，不是 CLI 崩溃。默认只生成报告和可审阅计划，不自动写板。原生 DRC 通过不等于信号完整性、DDR 训练、上电或生产验收通过。原始设计的许可与本工具分开，H618 为 **CC BY-NC-SA 4.0（非商用）**。不上传板文件。
+
 ## 开源实板专项：Zynq-7020 + 双颗 DDR3
 
 安装 `python -m pip install -e ".[ddr3]"`，然后执行 `python -m hardwareci ddr3 --out runs/board-ddr3`。每次新建目录、联网下载固定提交并核对 SHA-256。打开输出的 `index.html` 可查看原始走线投影、各字节组和逐个信号的路径。
@@ -67,7 +84,7 @@ $resistor = (Get-Item "examples/02-resistor-regression/bad/*.eprj3").FullName
 python -m hardwareci repair plan --project $resistor --rules examples/02-resistor-regression/rules.yaml --out runs/plan.json
 ```
 
-`repair plan` 只生成带哈希的审批计划；`repair apply` 只允许在新隔离副本内写入，并会重新提取、重检和记录 diff。
+`repair plan` 只生成带哈希的审批计划；`repair apply` 和 [`repair pcb-apply`](docs/native-pcb.md) 只允许在新隔离副本内写入，并会重新提取、重检和记录 diff。后者只接受固定 H618 版本的 SDC 线宽计划，不是通用自动布线器。
 
 ## 项目介绍视频发布信息
 

@@ -1,0 +1,717 @@
+{
+  "date": "2026-12-23",
+  "manufacturing_export_comparison": {
+    "after": {
+      "commands": [
+        "doctor",
+        "open --headless true",
+        "invoke --code-file",
+        "session close --destroy"
+      ],
+      "headless": true,
+      "session_close": "closed",
+      "version": "4.1.128.eafc08c8"
+    },
+    "before": {
+      "commands": [
+        "doctor",
+        "open --headless true",
+        "invoke --code-file",
+        "session close --destroy"
+      ],
+      "headless": true,
+      "session_close": "closed",
+      "version": "4.1.128.eafc08c8"
+    },
+    "different_gerber_layers": [
+      "GTL"
+    ],
+    "equal_gerber_primitive_lists": 14,
+    "flying_probe_file_identical": true,
+    "method": "Independent local export via pcb_ManufactureData.getGerberFile; Gerbonara 1.6.3 primitive comparison",
+    "note": "Data comparison only, not a physical flying-probe test.",
+    "unchanged_drill_files_excluding_timestamp": 3
+  },
+  "manufacturing_release": false,
+  "merged_demo": {
+    "PCB09_05-usb2-highspeed_good": {
+      "artifact": "PCB09_05-usb2-highspeed_good/report.json",
+      "client_mode": "HALF_OFFLINE",
+      "constraints": {
+        "differentialPair": 0,
+        "equalLengthNetGroup": 0,
+        "netClass": 0
+      },
+      "copper_layers": 2,
+      "inventory": {
+        "arcs": 0,
+        "components": 2,
+        "fills": 0,
+        "lines": 6,
+        "nets": 4,
+        "pours": 0,
+        "vias": 0
+      },
+      "native_session": {
+        "commands": [
+          "mode query",
+          "doctor",
+          "open --path <copy> --headless true",
+          "session list",
+          "invoke --code-file",
+          "session close --destroy"
+        ],
+        "headless": true,
+        "session_close": "closed",
+        "version": "4.1.128.eafc08c8"
+      },
+      "pcb_drc": {
+        "by_category": {
+          "Clearance Error": 14
+        },
+        "gate": false,
+        "ratlines": 0,
+        "status": "FAIL",
+        "strict": true,
+        "violations": 14
+      },
+      "pin_check": {
+        "connected": 8,
+        "matched_connected": 8,
+        "pad_records": 8,
+        "pcb_only_pin_keys": 0,
+        "schematic_pins": 8,
+        "status": "PASS"
+      },
+      "schematic_severity": {}
+    },
+    "PCB10_05-usb2-highspeed_bad": {
+      "artifact": "PCB10_05-usb2-highspeed_bad/report.json",
+      "client_mode": "HALF_OFFLINE",
+      "constraints": {
+        "differentialPair": 0,
+        "equalLengthNetGroup": 0,
+        "netClass": 0
+      },
+      "copper_layers": 2,
+      "inventory": {
+        "arcs": 0,
+        "components": 2,
+        "fills": 0,
+        "lines": 6,
+        "nets": 4,
+        "pours": 0,
+        "vias": 0
+      },
+      "native_session": {
+        "commands": [
+          "mode query",
+          "doctor",
+          "open --path <copy> --headless true",
+          "session list",
+          "invoke --code-file",
+          "session close --destroy"
+        ],
+        "headless": true,
+        "session_close": "closed",
+        "version": "4.1.128.eafc08c8"
+      },
+      "pcb_drc": {
+        "by_category": {
+          "Clearance Error": 14
+        },
+        "gate": false,
+        "ratlines": 0,
+        "status": "FAIL",
+        "strict": true,
+        "violations": 14
+      },
+      "pin_check": {
+        "connected": 8,
+        "matched_connected": 8,
+        "pad_records": 8,
+        "pcb_only_pin_keys": 0,
+        "schematic_pins": 8,
+        "status": "PASS"
+      },
+      "schematic_severity": {}
+    },
+    "PCB11_06-pcie-x1-carrier_good": {
+      "artifact": "PCB11_06-pcie-x1-carrier_good/report.json",
+      "client_mode": "HALF_OFFLINE",
+      "constraints": {
+        "differentialPair": 0,
+        "equalLengthNetGroup": 0,
+        "netClass": 0
+      },
+      "copper_layers": 2,
+      "inventory": {
+        "arcs": 0,
+        "components": 4,
+        "fills": 0,
+        "lines": 14,
+        "nets": 8,
+        "pours": 0,
+        "vias": 0
+      },
+      "native_session": {
+        "commands": [
+          "mode query",
+          "doctor",
+          "open --path <copy> --headless true",
+          "session list",
+          "invoke --code-file",
+          "session close --destroy"
+        ],
+        "headless": true,
+        "session_close": "closed",
+        "version": "4.1.128.eafc08c8"
+      },
+      "pcb_drc": {
+        "by_category": {
+          "Clearance Error": 21,
+          "Connection Error": 7
+        },
+        "gate": false,
+        "ratlines": 5,
+        "status": "FAIL",
+        "strict": true,
+        "violations": 28
+      },
+      "pin_check": {
+        "connected": 20,
+        "matched_connected": 20,
+        "pad_records": 20,
+        "pcb_only_pin_keys": 0,
+        "schematic_pins": 20,
+        "status": "PASS"
+      },
+      "schematic_severity": {}
+    },
+    "PCB12_06-pcie-x1-carrier_bad": {
+      "artifact": "PCB12_06-pcie-x1-carrier_bad/report.json",
+      "client_mode": "HALF_OFFLINE",
+      "constraints": {
+        "differentialPair": 0,
+        "equalLengthNetGroup": 0,
+        "netClass": 0
+      },
+      "copper_layers": 2,
+      "inventory": {
+        "arcs": 0,
+        "components": 4,
+        "fills": 0,
+        "lines": 13,
+        "nets": 8,
+        "pours": 0,
+        "vias": 0
+      },
+      "native_session": {
+        "commands": [
+          "mode query",
+          "doctor",
+          "open --path <copy> --headless true",
+          "session list",
+          "invoke --code-file",
+          "session close --destroy"
+        ],
+        "headless": true,
+        "session_close": "closed",
+        "version": "4.1.128.eafc08c8"
+      },
+      "pcb_drc": {
+        "by_category": {
+          "Clearance Error": 46,
+          "Connection Error": 9
+        },
+        "gate": false,
+        "ratlines": 6,
+        "status": "FAIL",
+        "strict": true,
+        "violations": 55
+      },
+      "pin_check": {
+        "connected": 20,
+        "matched_connected": 20,
+        "pad_records": 20,
+        "pcb_only_pin_keys": 0,
+        "schematic_pins": 20,
+        "status": "PASS"
+      },
+      "schematic_severity": {
+        "warn": 1
+      }
+    }
+  },
+  "references": {
+    "h618": {
+      "additional_connected_pcb_keys": 4,
+      "artifact": "audit/report.json",
+      "client_mode": "HALF_OFFLINE",
+      "constraints": {
+        "differentialPair": 23,
+        "equalLengthNetGroup": 4,
+        "netClass": 10
+      },
+      "copper_layers": 6,
+      "ddr3l": {
+        "expected_receiver_paths": 72,
+        "lanes": [
+          {
+            "group": "DATAG1",
+            "longest": "SDQ5",
+            "net_total_range_mm": 3.355102,
+            "receivers": [
+              "U5",
+              "U8"
+            ],
+            "shortest": "SDQ6"
+          },
+          {
+            "group": "DATAG2",
+            "longest": "SDQ8",
+            "net_total_range_mm": 0.697538,
+            "receivers": [
+              "U10",
+              "U4"
+            ],
+            "shortest": "SDQ15"
+          },
+          {
+            "group": "DATAG3",
+            "longest": "SDQ21",
+            "net_total_range_mm": 0.508377,
+            "receivers": [
+              "U3",
+              "U9"
+            ],
+            "shortest": "SDQS2P"
+          },
+          {
+            "group": "DATAG4",
+            "longest": "SDQ31",
+            "net_total_range_mm": 0.534187,
+            "receivers": [
+              "U6",
+              "U7"
+            ],
+            "shortest": "SDQ24"
+          }
+        ],
+        "max_land_offset_mil": 7.0,
+        "model": "XY trace centerlines only; no via Z, pad interior, package, impedance or timing model",
+        "net_total_pair_delta_mm": {
+          "SCK": 0.056345,
+          "SDQS0": 0.103336,
+          "SDQS1": 0.117945,
+          "SDQS2": 0.038978,
+          "SDQS3": 0.070349
+        },
+        "nets_traced": 46,
+        "overlap_joins": 5,
+        "receiver_pair_delta_mm": {
+          "SCK": {
+            "U10": 1.103893,
+            "U3": 0.430133,
+            "U4": 0.821159,
+            "U5": 0.723348,
+            "U6": 0.31486,
+            "U7": 0.12474,
+            "U8": 0.913481,
+            "U9": 0.24
+          },
+          "SDQS0": {
+            "U5": 0.071006,
+            "U8": 0.037915
+          },
+          "SDQS1": {
+            "U10": 0.079081,
+            "U4": 0.045583
+          },
+          "SDQS2": {
+            "U3": 0.04278,
+            "U9": 0.076278
+          },
+          "SDQS3": {
+            "U6": 0.066638,
+            "U7": 0.033394
+          }
+        },
+        "receiver_paths": 72,
+        "status": "REVIEW",
+        "warnings": [
+          {
+            "id": "PAIR_METADATA_REVERSED",
+            "name": "D1",
+            "pair": "SDQS0"
+          },
+          {
+            "id": "PAIR_METADATA_REVERSED",
+            "name": "D2",
+            "pair": "SDQS1"
+          },
+          {
+            "id": "PAIR_METADATA_REVERSED",
+            "name": "D3",
+            "pair": "SDQS2"
+          },
+          {
+            "id": "PAIR_METADATA_REVERSED",
+            "name": "D4",
+            "pair": "SDQS3"
+          },
+          {
+            "id": "PAIR_METADATA_REVERSED",
+            "name": "SCK",
+            "pair": "SCK"
+          }
+        ]
+      },
+      "inventory": {
+        "arcs": 0,
+        "components": 260,
+        "fills": 83,
+        "lines": 10751,
+        "nets": 281,
+        "pours": 13,
+        "vias": 1168
+      },
+      "license": "CC-BY-NC-SA-4.0",
+      "native_session": {
+        "commands": [
+          "mode query",
+          "doctor",
+          "open --path <copy> --headless true",
+          "session list",
+          "invoke --code-file",
+          "session close --destroy"
+        ],
+        "headless": true,
+        "session_close": "closed",
+        "version": "4.1.128.eafc08c8"
+      },
+      "pcb_drc": {
+        "by_category": {
+          "Physical Error": 19
+        },
+        "gate": false,
+        "ratlines": 0,
+        "status": "FAIL",
+        "strict": true,
+        "violations": 19
+      },
+      "pin_check": {
+        "connected": 1642,
+        "matched_connected": 1642,
+        "pad_records": 1837,
+        "pcb_only_pin_keys": 108,
+        "schematic_pins": 1728,
+        "status": "REVIEW"
+      },
+      "schematic_severity": {
+        "warn": 2
+      },
+      "source_sha256": "6367aa874347f5c8c1fb19d38f3c67d11dcd1eecac6e1c3b888c120a89223a31",
+      "unmatched_unassigned_pins": 2,
+      "upstream": "https://github.com/xiangfeng681-lang/h618-devboard/tree/2bf78f7e61c3030c3f64cfe739f35f61074f028e"
+    },
+    "m2": {
+      "artifact": "audit/report.json",
+      "client_mode": "HALF_OFFLINE",
+      "constraints": {
+        "differentialPair": 2,
+        "equalLengthNetGroup": 1,
+        "netClass": 0
+      },
+      "copper_layers": 4,
+      "inventory": {
+        "arcs": 0,
+        "components": 16,
+        "fills": 5,
+        "lines": 357,
+        "nets": 25,
+        "pours": 4,
+        "vias": 176
+      },
+      "license": "MIT",
+      "local_import": {
+        "commands": [
+          "doctor",
+          "open --headless true",
+          "session list",
+          "invoke --code-file",
+          "session close --destroy"
+        ],
+        "headless": true,
+        "operation": "Offline Client Local Path",
+        "session_close": "closed",
+        "version": "4.1.128.eafc08c8"
+      },
+      "native_session": {
+        "commands": [
+          "mode query",
+          "doctor",
+          "open --path <copy> --headless true",
+          "session list",
+          "invoke --code-file",
+          "session close --destroy"
+        ],
+        "headless": true,
+        "session_close": "closed",
+        "version": "4.1.128.eafc08c8"
+      },
+      "pcb_drc": {
+        "by_category": {},
+        "gate": true,
+        "ratlines": 0,
+        "status": "PASS",
+        "strict": true,
+        "violations": 0
+      },
+      "pin_check": {
+        "connected": 95,
+        "matched_connected": 95,
+        "pad_records": 149,
+        "pcb_only_pin_keys": 0,
+        "schematic_pins": 149,
+        "status": "PASS"
+      },
+      "schematic_severity": {
+        "warn": 2
+      },
+      "scope": "SDIO signals, not PCIe validation",
+      "source_sha256": "c90b9241c42b0d6820c2b4f8f6558947c4920f568d44b041be81520ed96db4f8",
+      "upstream": "https://github.com/AAAzhengdianmoney/nano-pi5-m2-wireless-card/tree/c3ba00a48fce1e5f500ad9d40db70871fa6b5881"
+    },
+    "usb3": {
+      "artifact": "audit/report.json",
+      "clearance_bottom_smd_pads": 18,
+      "client_mode": "HALF_OFFLINE",
+      "constraints": {
+        "differentialPair": 7,
+        "equalLengthNetGroup": 0,
+        "netClass": 0
+      },
+      "copper_layers": 2,
+      "inventory": {
+        "arcs": 41,
+        "components": 18,
+        "fills": 0,
+        "lines": 242,
+        "nets": 30,
+        "pours": 2,
+        "vias": 91
+      },
+      "license": "CERN-OHL-S-2.0",
+      "local_import": {
+        "commands": [
+          "doctor",
+          "open --headless true",
+          "session list",
+          "invoke --code-file",
+          "session close --destroy"
+        ],
+        "headless": true,
+        "operation": "Offline Client Local Path",
+        "session_close": "closed",
+        "version": "4.1.128.eafc08c8"
+      },
+      "named_pairs_abs_delta_mm": {
+        "RXA": 0.021574,
+        "RXB": 0.124966,
+        "TXA": 0.0,
+        "TXB": 0.030118
+      },
+      "native_session": {
+        "commands": [
+          "mode query",
+          "doctor",
+          "open --path <copy> --headless true",
+          "session list",
+          "invoke --code-file",
+          "session close --destroy"
+        ],
+        "headless": true,
+        "session_close": "closed",
+        "version": "4.1.128.eafc08c8"
+      },
+      "pcb_drc": {
+        "by_category": {
+          "Clearance Error": 18,
+          "Netlist Error": 1
+        },
+        "gate": false,
+        "ratlines": 0,
+        "status": "FAIL",
+        "strict": true,
+        "violations": 19
+      },
+      "pin_check": {
+        "connected": 91,
+        "matched_connected": 91,
+        "pad_records": 106,
+        "pcb_only_pin_keys": 0,
+        "schematic_pins": 101,
+        "status": "PASS"
+      },
+      "schematic_severity": {
+        "warn": 1
+      },
+      "source_sha256": "58f125e3eab8b45c1d78fba2736c7480520c0fcd76814fd7242a470cae22b081",
+      "upstream": "https://github.com/mnblzs/usb3-redriver-pi3eqx7502/tree/38ad2b4db401fbfe71c8ba3b912dc9e5cb1f4b82"
+    }
+  },
+  "repair": {
+    "approval": "explicit, bound to plan",
+    "artifact": "repair.json",
+    "plan_sha256": "aae8feca2f151155abde9facc1afb99ee7fe03e0ac103795e6613f5fe4c50d78",
+    "prior_attempt": "Full-board repour altered inner copper and was rejected. Final run refilled layer 1 only.",
+    "ratlines": [
+      0,
+      0
+    ],
+    "rebuild_layers": [
+      1
+    ],
+    "reference": "h618",
+    "reopened_copy": {
+      "artifact": "h618-verified/report.json",
+      "client_mode": "HALF_OFFLINE",
+      "constraints": {
+        "differentialPair": 23,
+        "equalLengthNetGroup": 4,
+        "netClass": 10
+      },
+      "copper_layers": 6,
+      "inventory": {
+        "arcs": 0,
+        "components": 260,
+        "fills": 83,
+        "lines": 10751,
+        "nets": 281,
+        "pours": 13,
+        "vias": 1168
+      },
+      "native_session": {
+        "commands": [
+          "mode query",
+          "doctor",
+          "open --path <copy> --headless true",
+          "session list",
+          "invoke --code-file",
+          "session close --destroy"
+        ],
+        "headless": true,
+        "session_close": "closed",
+        "version": "4.1.128.eafc08c8"
+      },
+      "pcb_drc": {
+        "by_category": {},
+        "gate": true,
+        "ratlines": 0,
+        "status": "PASS",
+        "strict": true,
+        "violations": 0
+      },
+      "pin_check": {
+        "connected": 1642,
+        "matched_connected": 1642,
+        "pad_records": 1837,
+        "pcb_only_pin_keys": 108,
+        "schematic_pins": 1728,
+        "status": "REVIEW"
+      },
+      "schematic_severity": {
+        "warn": 2
+      }
+    },
+    "saved_sha256": "1a75328a4dc3570fda5703a5efc730e805aa17d6184e11ce0d8c663c53de6b48",
+    "scope": "H618 SDC track width only",
+    "sessions": {
+      "apply": {
+        "commands": [
+          "doctor",
+          "open --headless true",
+          "invoke --code-file",
+          "session close --destroy"
+        ],
+        "headless": true,
+        "session_close": "closed",
+        "version": "4.1.128.eafc08c8"
+      },
+      "before": {
+        "commands": [
+          "mode query",
+          "doctor",
+          "open --headless true",
+          "invoke --code-file",
+          "session close --destroy"
+        ],
+        "headless": true,
+        "session_close": "closed",
+        "version": "4.1.128.eafc08c8"
+      },
+      "delivered_copy_recheck": {
+        "commands": [
+          "mode query",
+          "doctor",
+          "open --path <copy> --headless true",
+          "session list",
+          "invoke --code-file",
+          "session close --destroy"
+        ],
+        "headless": true,
+        "session_close": "closed",
+        "version": "4.1.128.eafc08c8"
+      },
+      "reopen": {
+        "commands": [
+          "mode query",
+          "doctor",
+          "open --headless true",
+          "invoke --code-file",
+          "session close --destroy"
+        ],
+        "headless": true,
+        "session_close": "closed",
+        "version": "4.1.128.eafc08c8"
+      }
+    },
+    "source_hash_after": "6367aa874347f5c8c1fb19d38f3c67d11dcd1eecac6e1c3b888c120a89223a31",
+    "source_hash_before": "6367aa874347f5c8c1fb19d38f3c67d11dcd1eecac6e1c3b888c120a89223a31",
+    "status": "VERIFIED_FIX",
+    "unchanged": {
+      "arcs": true,
+      "components_pads": true,
+      "ddr_pads": true,
+      "filled_pour_ids": true,
+      "fills": true,
+      "layers": true,
+      "net_rules": true,
+      "netlist": true,
+      "nets": true,
+      "non_top_copper": true,
+      "pcb": true,
+      "pours": true,
+      "rules": true,
+      "schematic": true,
+      "vias": true
+    },
+    "violations": [
+      19,
+      0
+    ],
+    "width_changes_by_bus": {
+      "SDC0": 14,
+      "SDC1": 5
+    },
+    "width_changes_mil": {
+      "10 to 5.9": 5,
+      "6 to 5.9": 14
+    }
+  },
+  "schema_version": 1,
+  "scope": "Local isolated copies, EasyEDA Pro desktop; no cloud changes",
+  "si_timing": "NOT_RUN",
+  "validation": "pcb_Drc.check(true,false,false) AND grouped leaves of pcb_Drc.check(true,false,true)"
+}

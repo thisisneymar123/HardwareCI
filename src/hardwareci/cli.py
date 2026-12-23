@@ -48,7 +48,7 @@ def _safe_outputs(args: argparse.Namespace) -> None:
         if not value:
             continue
         path = _path(value).resolve()
-        if path in inputs or path.suffix.lower() in {".eprj3", ".esch2", ".epcb2", ".epan2", ".ecfg"}:
+        if path in inputs or path.suffix.lower() in {".eprj2", ".eprj3", ".esch2", ".epcb2", ".epan2", ".ecfg"}:
             raise HardwareCIError("output conflicts with input or a design file")
         if project and path.is_relative_to(_path(project).resolve().parent):
             raise HardwareCIError("choose an output outside the source project folder")
@@ -115,6 +115,16 @@ def build_parser() -> argparse.ArgumentParser:
     native.add_argument("--executable")
     native.add_argument("--timeout", type=int, default=120000)
 
+    pcb = sub.add_parser("pcb-drc", help="run strict native PCB DRC on an isolated .eprj2/.eprj3 copy")
+    pcb_source = pcb.add_mutually_exclusive_group(required=True)
+    pcb_source.add_argument("--project")
+    pcb_source.add_argument("--reference", choices=["h618", "usb3", "m2"],
+                            help="download pinned public design (usb3/m2 import to a fresh local folder)")
+    pcb.add_argument("--pcb", help="PCB document UUID (required for multi-board projects)")
+    pcb.add_argument("--out", required=True, help="a new local directory; contains design data")
+    pcb.add_argument("--executable")
+    pcb.add_argument("--timeout", type=int, default=300000)
+
     check = sub.add_parser("check", help="run deterministic YAML rules")
     check.add_argument("--strict", action="store_true")
     check.add_argument("--snapshot")
@@ -153,6 +163,14 @@ def build_parser() -> argparse.ArgumentParser:
     apply_cmd.add_argument("--executable")
     apply_cmd.add_argument("--timeout", type=int, default=120000)
 
+    pcb_apply = repair_sub.add_parser("pcb-apply", help="apply a reviewed H618 width plan on a new copy")
+    pcb_apply.add_argument("--project", required=True)
+    pcb_apply.add_argument("--plan", required=True)
+    pcb_apply.add_argument("--approve", required=True, help="full reviewed plan SHA-256")
+    pcb_apply.add_argument("--out", required=True, help="new local directory outside the source")
+    pcb_apply.add_argument("--executable")
+    pcb_apply.add_argument("--timeout", type=int, default=300000)
+
     agent = sub.add_parser("agent", help="model-backed structured suggestions; never edits an EDA project")
     agent_sub = agent.add_subparsers(dest="agent_command", required=True)
     agent_rules = agent_sub.add_parser(
@@ -177,6 +195,36 @@ def build_parser() -> argparse.ArgumentParser:
 
 def run(args: argparse.Namespace) -> int:
     _safe_outputs(args)
+    if args.command == "pcb-drc":
+        from .pcb import audit
+        from .pcb_references import REFERENCES, prepare
+
+        out = _path(args.out)
+        adapter = _adapter(args)
+        selected = args.pcb
+        if args.reference:
+            if args.pcb:
+                raise HardwareCIError("--pcb is only for a local --project")
+            selected = REFERENCES[args.reference]["pcb"]
+            project = prepare(adapter, args.reference, out)
+            out = out / "audit"
+        else:
+            project = _path(args.project)
+        result, _ = audit(adapter, project, out, selected)
+        drc = result["pcb_drc"]
+        print(json.dumps({"pcb_drc": drc["status"], "violations": drc["violations"],
+                          "ratlines": drc["ratlines"], "pin_check": result["pin_check"]["status"],
+                          "plan_sha256": result.get("plan_sha256"), "report": str(out / "report.json")}))
+        return result["exit_code"]
+    if args.command == "repair" and args.repair_command == "pcb-apply":
+        from .repair.pcb import apply_widths
+
+        out = _path(args.out)
+        result = apply_widths(_adapter(args), _path(args.project), out,
+                              json.loads(_path(args.plan).read_text("utf-8")), args.approve)
+        print(json.dumps({"status": result["status"], "reasons": result["reasons"],
+                          "violations": result.get("violations"), "report": str(out / "repair.json")}))
+        return 0 if result["status"] == "VERIFIED_FIX" else 2
     if args.command == "ddr3":
         try:
             from .ddr3 import run_ddr3

@@ -96,15 +96,27 @@ class EasyEDAAdapter:
             "doctor": doctor,
         }
 
-    def _invoke(self, project: Path, code: str) -> tuple[dict, dict]:
+    def _invoke(self, project: Path | None, code: str, *, verify_session: bool = False) -> tuple[dict, dict]:
         probe = self.probe()
         if probe["status"] != "VERIFIED":
             raise CliError("EDA doctor failed: check the bridge version and connection")
-        opened = self._json(["open", "--path", str(project), "--headless", "true"])["value"]
+        path_args = ["--path", str(project)] if project is not None else []
+        opened = self._json(["open", *path_args, "--headless", "true"])["value"]
         session = opened.get("sessionId")
         if not session:
             raise CliError("headless open returned no session")
+        owned_session = not verify_session
         try:
+            if verify_session:
+                sessions = self._json(["session", "list"])["value"]
+                owned = [s for s in sessions if s.get("sessionId") == session and s.get("origin") == "cli"
+                         and s.get("headless") is True and s.get("status") == "alive"]
+                if len(owned) != 1:
+                    raise CliError("refusing an unverified editor session")
+                owned_session = True
+                actual = Path(owned[0]["path"]).resolve() if owned[0].get("path") else None
+                if actual != (project.resolve() if project else None):
+                    raise CliError("headless session opened an unexpected project")
             with tempfile.TemporaryDirectory(prefix="hardwareci-") as temp:
                 path = Path(temp) / "operation.js"
                 path.write_text(code, encoding="utf-8", newline="\n")
@@ -115,15 +127,18 @@ class EasyEDAAdapter:
                 if not isinstance(result, dict):
                     raise CliError("EDA invoke returned no object payload")
         finally:
-            close = self._json(["session", "close", "--session", session, "--destroy"], timeout=30_000)
-            closed = close.get("value") or {}
-            if closed.get("sessionId") != session or closed.get("status") != "closed":
-                raise CliError("EDA session did not close: " + session)
+            if owned_session:
+                close = self._json(["session", "close", "--session", session, "--destroy"], timeout=30_000)
+                closed = close.get("value") or {}
+                if closed.get("sessionId") != session or closed.get("status") != "closed":
+                    raise CliError("EDA session did not close: " + session)
         return result, {
             "cli": {
                 "version": probe["version"],
                 "session_id": session,
-                "commands": ["doctor", "open --headless true", "invoke --code-file", "session close --destroy"],
+                "commands": ["doctor", "open --path <copy> --headless true" if project else "open --headless true",
+                             *(["session list"] if verify_session else []),
+                             "invoke --code-file", "session close --destroy"],
             },
             "session_close": {"ok": True, "value": closed},
         }

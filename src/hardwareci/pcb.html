@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HardwareCI | 原生 PCB 复核</title>
+<style>
+*{box-sizing:border-box;letter-spacing:0}body{margin:0;background:#fcfdfc;color:#192d29;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+header,main{max-width:1280px;margin:auto;padding:0 28px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{font-size:14px;min-height:58px;color:#48615b;border-bottom:1px solid #cddbd4}strong,a,.ok{color:#02684d}a{text-underline-offset:3px}
+h1,h2,p,figure{margin:0}h1{font-size:28px;line-height:1.35;margin:22px 0 6px;overflow-wrap:anywhere}h2{font-size:18px}
+p,figcaption,footer{color:#49615b;font-size:14px}figcaption{margin-top:7px;min-height:24px;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:20px 0}.stats span{display:block;color:#4c635d;font-size:13px}
+.stats b{font:600 25px/1.4 system-ui}.warn{color:#9a4508}.bad{color:#b02834}.mono{font:13px/1.6 Consolas,monospace;overflow-wrap:anywhere}
+section,footer{padding:20px 0;border-top:1px solid #cddbd4}.split{display:grid;grid-template-columns:minmax(0,1.44fr) minmax(0,1fr);gap:26px}
+figure,div{min-width:0}canvas{display:block;background:#102623;width:100%;aspect-ratio:1.55;margin-top:12px}
+select{max-width:100%;min-height:34px;color:#153b31;background:#fff;border:1px solid #a6bbb3;border-radius:4px;padding:5px 7px;font-size:14px}
+.row label{font-size:14px}input{accent-color:#00775a;vertical-align:middle}.scroll{overflow:auto;margin-top:12px;max-height:420px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}td,th{padding:8px 9px;border-bottom:1px solid #dae4df;white-space:nowrap;text-align:left}
+th{position:sticky;top:0;background:#edf4f0;font-weight:500;color:#455e55}tr[data-key]{cursor:pointer}tr[data-key]:hover,tr.selected{background:#fff1cf}
+button{font:inherit;color:#016b56;text-decoration:underline;text-underline-offset:3px;border:0;background:transparent;padding:0;cursor:pointer}
+.notice{background:#fff4e5;border-left:3px solid #cf792d;color:#773609;margin-top:14px;padding:10px 12px}footer p{margin:8px 0}
+@media(max-width:920px){.split{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:1fr 1fr}header,main{padding:0 16px}header{padding-block:12px}h1{font-size:23px}.stats b{font-size:21px}.scroll{max-height:320px}td,th{padding:8px 6px}}
+</style>
+<header><strong>HardwareCI　/　原生 PCB 复核</strong><span id="client"></span></header>
+<main>
+<h1 id="title"></h1><p id="summary"></p>
+<div class="stats" id="stats"></div>
+<section class="split">
+<figure>
+<div class="row"><h2>布线投影</h2><select id="signal" aria-label="关注网络"></select><label><input id="focus" type="checkbox"> 局部</label></div>
+<canvas id="board" width="1581" height="1020" role="img" aria-label="由原生直线与过孔读回数据绘制的布线投影"></canvas>
+<figcaption id="detail"></figcaption>
+<p>仅显示直线段与过孔，不含焊盘、圆弧和铺铜。</p>
+</figure>
+<div><div class="row"><h2 id="findings"></h2><span id="gate"></span></div>
+<div class="scroll"><table id="issues"></table></div><p id="note"></p></div>
+</section>
+<section id="ddr" hidden>
+<div class="row"><h2>DDR3L　/　逐颗接收端</h2><strong id="paths"></strong></div>
+<div class="split"><div><div class="scroll"><table id="groups"></table></div><p id="pairNote"></p></div>
+<div><div class="scroll"><table id="clock"></table></div></div></div>
+<p class="notice" id="ddrNote"></p>
+</section>
+<section><h2>原理图与 PCB 对账</h2><p id="pins"></p><p id="rules"></p><p id="pinNote"></p><p id="unknown"></p></section>
+<footer>
+<div class="row" id="links"></div>
+<p id="hash" class="mono"></p><p id="life"></p>
+<p>本地隔离副本。原生 DRC 只核对当前工程规则，不代表阻抗、信号完整性、DDR 时序、上电或生产验收。</p>
+</footer></main>
+<script>
+const {title,report:r,repair,before,lines,vias}=__PCB_REPORT__;
+const el=id=>document.getElementById(id), set=(id,v)=>el(id).textContent=v;
+function element(t,v,parent,cls){const n=document.createElement(t);if(v!=null)n.textContent=v;if(cls)n.className=cls;parent.append(n);return n}
+const drc=r.pcb_drc, diff=repair?.diff, changed=diff?.width_changes||[], fixed=repair?.status==='VERIFIED_FIX';
+const inv=r.inventory,pins=r.pin_check,evidence=r.evidence;
+set('client','嘉立创 EDA Pro '+evidence.cli.version+' · '+evidence.client_mode);
+set('title',title+(fixed?' · 修复复验':' · PCB DRC'));
+set('summary',[r.copper_layers.length+' 层铜',inv.components+' 个器件',inv.nets+' 个网络',inv.lines.toLocaleString()+' 条直线段',inv.vias.toLocaleString()+' 个过孔'].join('　/　'));
+function stat(name,v,cls){const n=element('div',null,el('stats'));element('span',name,n);element('b',v,n,cls)}
+stat('PCB 违规',fixed?repair.violations.join(' → '):drc.violations,drc.gate?'ok':'bad');
+stat('未连飞线',fixed?repair.ratlines.join(' → '):drc.ratlines,drc.ratlines?'bad':'ok');
+stat('已接网引脚一致',pins.connected!=null?pins.matched_connected+' / '+pins.connected:'未知',pins.status==='FAIL'?'bad':'');
+stat(fixed?'线宽变更':'原理图警告',fixed?changed.length+' 段':(r.schematic.by_severity?.warn??(r.schematic.drc?0:'未知')));
+function heading(id,values){const row=el(id).createTHead().insertRow();for(const v of values)element('th',v,row)}
+function row(id,values){const tr=el(id).tBodies[0]?.insertRow()||el(id).createTBody().insertRow();for(const v of values)element('td',v,tr);return tr}
+const canvas=el('board'),ctx=canvas.getContext('2d'),select=el('signal'),zoom=el('focus');
+const rows=new Map(lines.map(l=>[l[0],l])),groups=new Map(),targets=new Set();
+const errors=before?.findings||drc.findings;
+for(const e of errors)for(const id of e.objs||[])if(rows.has(id))targets.add(id);
+const nets=[...new Set(lines.map(l=>l[1]).filter(Boolean))].sort();
+const option=(name,match)=>{const key=String(groups.size);groups.set(key,match);select.add(new Option(name,key))};
+if(targets.size)option(fixed?'修复位置':'违规线段',l=>targets.has(l[0]));
+option('全部网络',()=>false);
+if(r.ddr3l?.lanes){
+  option('DDR · CK',l=>/^SCK[PN]$/.test(l[1]));
+  for(let i=0;i<4;i++)option('DDR · DATAG'+(i+1),l=>[...Array(8)].some((_,j)=>l[1]==='SDQ'+(8*i+j))||l[1]==='SDQM'+i||l[1]?.startsWith('SDQS'+i));
+}
+for(const net of nets)option(net,l=>l[1]===net);
+const current=new Option('已选对象','current');current.hidden=true;select.add(current);
+let selected=null;
+function draw(){
+  const match=selected?l=>selected.has(l[0]):groups.get(select.value);
+  const active=lines.filter(match),fit=zoom.checked&&active.length?active:lines;
+  const x=fit.flatMap(l=>[l[3],l[5]]),y=fit.flatMap(l=>[l[4],l[6]]);
+  const bounds=arr=>arr.reduce(([lo,hi],v)=>[Math.min(lo,v),Math.max(hi,v)],[Infinity,-Infinity]);
+  const [xl,xh]=bounds(x),[yl,yh]=bounds(y),w=canvas.width,h=canvas.height;
+  const scale=Math.min((w-100)/Math.max(xh-xl,130),(h-100)/Math.max(yh-yl,85));
+  ctx.resetTransform();ctx.clearRect(0,0,w,h);ctx.translate(w/2,h/2);ctx.scale(scale,-scale);ctx.translate(-(xh+xl)/2,-(yh+yl)/2);ctx.lineCap='round';
+  function stroke(l,color,pixels=0){ctx.lineWidth=Math.max(l[2],pixels/scale);ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(l[3],l[4]);ctx.lineTo(l[5],l[6]);ctx.stroke()}
+  for(const l of lines)stroke(l,l[7]===1?'#56bda3':l[7]===2?'#eb967e':'#8ca0d9',1);
+  ctx.fillStyle='#c5cabc';for(const [,x,y,d] of vias){ctx.beginPath();ctx.arc(x,y,d/2,0,Math.PI*2);ctx.fill()}
+  if(active.length){
+    ctx.save();ctx.resetTransform();ctx.fillStyle='rgba(8,27,27,.66)';ctx.fillRect(0,0,w,h);ctx.restore();
+    for(const l of active)stroke(l,'#ffe282',selected?9:5);
+  }
+  const names=[...new Set(active.map(l=>l[1]))];
+  set('detail',active.length?names.slice(0,12).join(' · ')+'　/　'+active.length+' 段':'顶层 · 青绿　内层 · 蓝　底层 · 珊瑚色');
+}
+select.onchange=()=>{selected=null;document.querySelector('tr.selected')?.classList.remove('selected');draw()};
+zoom.onchange=draw;
+set('findings',fixed?'批准的线宽改动':'逐项违规');
+set('gate','PCB DRC · '+drc.status);el('gate').className=drc.gate?'ok':'bad';
+if(errors.length)heading('issues',fixed?['网络 / 对象','原宽','现宽','层']:['对象','类型','读数','要求']);
+for(const e of errors){
+  const p=e.explanation?.param||{},ids=(e.objs||[]).filter(id=>rows.has(id)), change=changed.find(v=>v.id===ids[0]);
+  const text=[e.obj1?.suffix,e.obj2?.suffix].filter(Boolean).join(' / ')||e.ruleName;
+  const tr=row('issues',fixed&&change?[text,change.before_mil+' mil',change.after_mil+' mil','Top']:
+    [text,e.errorObjType,p.width||p.minDistance||e.net||'',p.shouldBe||e.ruleName]);
+  if(!ids.length)continue;
+  const td=tr.cells[0],label=td.textContent;td.textContent='';
+  const btn=element('button',label,td);btn.title=ids.join(' / ');tr.dataset.key=ids[0];
+  tr.onclick=()=>{document.querySelector('tr.selected')?.classList.remove('selected');tr.classList.add('selected');
+    selected=new Set(ids);zoom.checked=true;select.value='current';draw()};
+}
+set('note',fixed?'源文件哈希不变。网表、规则、DDR 焊盘、过孔及非顶层铺铜一致。顶层重新铺铜。':
+  errors.length?Object.entries(drc.by_category).map(([name,n])=>name+' × '+n).join(' · '):'布尔检查通过，详细结果为空。');
+if(r.ddr3l?.lanes){
+  el('ddr').hidden=false;const d=r.ddr3l,fmt=n=>n==null?'未知':n.toFixed(3);
+  set('paths',d.receiver_paths+' / '+d.expected_receiver_paths+' 条平面路径');
+  heading('groups',['分组','接收端','最短 / 最长','全网极差 mm']);
+  for(const g of d.lanes)row('groups',[g.group,g.receivers.join(' / '),g.shortest+' / '+g.longest,fmt(g.net_total_range_mm)]);
+  heading('clock',['终点','CK+ mm','CK− mm','路径差 mm']);
+  for(const ref of d.chips)row('clock',[ref,fmt(d.paths.SCKP.paths_mm?.[ref]),fmt(d.paths.SCKN.paths_mm?.[ref]),fmt(d.receiver_pair_delta_mm.SCK[ref])]);
+  set('pairNote','时钟正负全网总长差 '+fmt(d.net_total_pair_delta_mm.SCK)+' mm。多接收端须分别看路径，不能用总长替代。仅统计平面线段，不计孔深、焊盘内部与封装延时。');
+  set('ddrNote',d.warnings.length?d.warnings.map(w=>w.pair).join('、')+' 的差分对正负属性与网名相反；端点极性已对照原理图，不据此判定物理接反。':'本次未发现配对属性异常。');
+}
+set('pins',pins.connected==null?'端点检查未知：'+pins.reason:'引脚检查 '+pins.status+'　/　已接网引脚一致 '+pins.matched_connected+' / '+pins.connected+'　/　引脚冲突 '+pins.mismatches.length+'　/　无对应焊盘的未接网脚 '+pins.missing_unassigned.length+'　/　PCB 侧额外引脚键 '+pins.pcb_only_pin_keys);
+set('rules','原理图：'+(r.schematic.pages?.join('、')||'未知')+'　/　'+(r.schematic.drc?.map(e=>e.type+': '+e.rule).join('、')||(r.schematic.drc?'无违规':'检查未完成')));
+if(pins.pcb_only_connected?.length)set('pinNote','PCB 侧额外接网项：'+pins.pcb_only_connected.map(k=>k.slice(1).join('.')).join('、')+'。需人工复核。');
+if(r.ddr3l?.status==='UNKNOWN')set('unknown','DDR3L 覆盖不完整：'+(r.ddr3l.reason||'未能确认全部路径'));
+function link(label,path){const a=element('a',label,el('links'));a.href=path}
+if(fixed){link('复验记录','repair.json');link('修复前','before/report.json');link('修复后','after/report.json')}
+else {link('详细报告','report.json');link('原生读回','native.json');if(r.plan_sha256)link('候选计划','plan.json')}
+if(r.ddr3l)link('原设计 · xiangfeng681-lang · CC BY-NC-SA 4.0','https://github.com/xiangfeng681-lang/h618-devboard');
+set('hash','SHA-256　'+r.project_sha256);
+set('life',evidence.cli.commands.join(' → ')+'　/　'+evidence.session_close.value.status);
+draw();
+</script>
+</html>

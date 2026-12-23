@@ -32,7 +32,7 @@ Agent 侧已具备 DeepSeek、Anthropic、OpenAI、Gemini、Mistral、Qwen 的�
 
 **结论：VERIFIED（范围受限）。** 以历史提交 `1e2709d` 的六组规则/期望为设计依据，重新生成了六组原生 `.eprj3` good/bad 工程，避免恢复离线 JSON fixture。USB/PCIe 工程经 EasyEDA Pro typed API 导入原理图变更、保存真实 PCB 走线、端点过孔和板框；在线套件重新提取并验证长度差、端点配对、坏例变化和 sidecar 约束来源。
 
-当前验证范围是设计规则回归和演示。详细 PCB DRC、阻抗场求解、板厂实测和生产验收均需独立证据。
+2026-12-23 增补：[原生 PCB 专项](native-pcb.md) 通过独立命令完成详细 DRC，六层 H618 原生工程在用户明确批准计划后，隔离副本的 19 处线宽违规全部消除，独立重开与源文件复核通过。另测 USB 3.0 ReDriver、M.2 SDIO 和四个原有高速演示变体。未做阻抗场求解、板厂实测或生产验收。
 
 ## 云端演示验收
 
