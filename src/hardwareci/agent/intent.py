@@ -89,6 +89,7 @@ def generate(
         targets = rule.get("anchors", [rule] if "component" in rule else [])
         refs = {target["component"] for target in targets}
         names = set(rule.get("nets", [])) | set(rule.get("dqs", []))
+        names.update(a["net"] for a in rule.get("anchors", []) if "net" in a)
         if "net" in rule:
             names.add(rule["net"])
         if not (refs or names) or not refs <= components or not names <= nets:

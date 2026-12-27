@@ -7,7 +7,7 @@ const labOpt = (value, text, selected) => `<option value="${esc(value)}" ${value
 const labButton = (action, name, symbol, cls = "outline", key = "") =>
   `<button type="button" class="${cls}" data-action="lab-${action}" data-key="${esc(key)}">${icon(symbol, 16)}${esc(name)}</button>`;
 const shortId = hash => esc(hash?.slice(0, 10));
-const labOrigins = {manual: "手动规则", "external-agent": "外部 Agent · 手动转交", "imported-candidate": "导入的候选", history: "已存版本", reference: "用例规则"};
+const labOrigins = {manual: "手动规则", mcp: "MCP · Agent", "external-agent": "外部 Agent · 手动转交", "imported-candidate": "导入的候选", history: "已存版本", reference: "用例规则"};
 const labTypes = {component_value:"器件值", pin_connected_to:"引脚连接", passive_between:"无源器件路径", nets_distinct:"网络隔离",
   native_drc:"原理图 DRC", differential_pair:"差分对", length_match:"长度匹配", ddr_byte_lane:"DDR 字节组", impedance:"阻抗约束"};
 
@@ -106,9 +106,15 @@ function nativeSummary() {
 
 function labInputs(item) {
   if (item.mode === "agent") {
+    if (item.handoff && item.handoff.run === item.result?.record.id) {
+      return `<h3>${icon("link-2")} MCP · Agent ${pill("已确认", "green")}</h3>
+        <p class="mcp-request">${esc(item.handoff.requirement)}</p>
+        <p class="muted">请求编号 · ${shortId(item.handoff.request_id)}</p>
+        ${labButton("new", "新建设计要求", "clipboard-list", "primary")}`;
+    }
     const providers = Object.entries(item.context.models).map(([k, v]) => labOpt(k, k + " · " + v, item.channel)).join("");
     return `<label>设计要求<textarea id="labPrompt" rows="4" maxlength="2000" placeholder="例如：R1 应为 4.7 kΩ">${esc(item.prompt)}</textarea></label>
-      <label>生成方式<select id="labChannel">${labOpt("agent", "当前对话 / 其他 Agent", item.channel)}${providers}</select></label>
+      <label>生成方式<select id="labChannel">${labOpt("agent", "手动转交 Agent", item.channel)}${providers}</select></label>
       ${labButton("prepare", "预览请求", "eye", "primary")}
       <p class="muted">${icon("lock-keyhole", 14)}${item.channel === "agent" ? "手动转交，工作台不调用模型 API。" : "确认发送前，内容仅保留在本机。"}</p>`;
   }
@@ -160,7 +166,7 @@ function renderLab() {
   };
   bind("labPrompt", "prompt", "input"); bind("labChannel", "channel", "change", true);
   bind("labRaw", "raw", "input"); bind("labValue", "value", "input");
-  bind("labRef", "ref", "change"); bind("labBase", "base", "change");
+  bind("labRef", "ref", "change"); bind("labBase", "base", "change", Boolean(lab.handoff));
   $("labCase")?.addEventListener("change", e => {
     choose(Number(e.target.value), false, false);
     startDesign();
@@ -212,7 +218,10 @@ function labRuleText(rule) {
     case "native_drc": return rule.allow_warnings ? "允许警告，不允许错误" : "不允许错误或警告";
     case "nets_distinct": return anchors + " · 网络互不相连";
     case "differential_pair": return nets + " · " + anchors;
-    case "ddr_byte_lane": case "length_match": return nets + " · 最大长度差 " + rule.max_skew_mm + " mm";
+    case "ddr_byte_lane": return nets + " · DQS " + rule.dqs.join(" ↔ ") + " · 最大长度差 " + rule.max_skew_mm + " mm";
+    case "length_match": return nets + " · 最大长度差 " + rule.max_skew_mm + " mm" +
+      (rule.min_length_mm != null ? " · 长度 ≥ " + rule.min_length_mm + " mm" : "") +
+      (rule.max_length_mm != null ? " · 长度 ≤ " + rule.max_length_mm + " mm" : "");
     case "impedance": return nets + " · " + rule.target_ohm + " ± " + rule.tolerance_ohm + " Ω";
     default: return JSON.stringify(rule);
   }
@@ -380,6 +389,10 @@ async function designAction(el, action, key) {
     return;
   }
   if (!item || !labCurrent(item) || item.working) return;
+  if (action === "new") {
+    item.handoff = null;
+    invalidateLab(); renderLab(); mobile("list"); $("labPrompt")?.focus(); return;
+  }
   if (action === "mode") {
     if (item.mode === key) return;
     item.mode = key; invalidateLab(); renderLab();

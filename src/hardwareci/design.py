@@ -197,6 +197,21 @@ class DesignLab:
         validate_targets(rules, self._snapshot(key))
         return rules, {"provider": "manual"}
 
+    def handoff_context(self, key, base, prompt):
+        """Resolve the same minimal context as a manual handoff, never a provider."""
+        snap = self._snapshot(key)
+        self._base(key, base)
+        return intent.prepare(prompt, snap, "agent")
+
+    def handoff_candidate(self, key, base, task, text, request_id):
+        rules, origin = intent.generate(task, text, None, self._snapshot(key))
+        origin.update(provider="mcp", request_id=request_id)
+        return self._candidate(key, base, rules, origin)
+
+    def discard_handoff(self, draft):
+        with self.lock:
+            self.pending.pop(draft["ticket"], None)
+
     def request(self, body):
         require(isinstance(body, dict) and body.get("version") == self.version)
         key, action = body.get("target"), body.get("action")
@@ -328,7 +343,11 @@ class DesignLab:
             "diff": diff,
             "plan": plan,
         }
-        if plan["operations"] and key.startswith("case:"):
+        if (
+            plan["operations"]
+            and key.startswith("case:")
+            and review["origin"]["provider"] != "mcp"
+        ):
             _, name, variant = key.split(":")
             require(name in examples.CASES and variant in {"good", "bad"})
             try:

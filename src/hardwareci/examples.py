@@ -129,7 +129,7 @@ def _snapshot(
     return snapshot, preview.read_bytes()
 
 
-def run_examples(out: Path, *, root: Path = Path("."), executable: str | None = None) -> dict:
+def run_examples(out: Path, *, root: Path = Path("."), executable: str | None = None, quiet=False) -> dict:
     out.mkdir(parents=True, exist_ok=False)
     adapter = EasyEDAAdapter(executable)
     evidence = out / "evidence"
@@ -173,7 +173,8 @@ def run_examples(out: Path, *, root: Path = Path("."), executable: str | None = 
             write_json(out / name / "plan.json", plan)
             case["plan"] = plan
         data["cases"].append(case)
-        print(name, "OK", case["bad"]["report"]["summary"]["counts"], flush=True)
+        if not quiet:
+            print(name, "OK", case["bad"]["report"]["summary"]["counts"], flush=True)
     write_html(out / "index.html", data)
     for case in data["cases"]:
         for variant in ("good", "bad"):

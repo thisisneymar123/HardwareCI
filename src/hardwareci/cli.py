@@ -98,6 +98,13 @@ def build_parser() -> argparse.ArgumentParser:
     ui.add_argument("--open", action="store_true", help="open the local workbench in a browser")
     ui.add_argument("--export", type=_path, help="write a new read-only HTML file instead of serving")
     ui.add_argument("--executable")
+    ui.add_argument("--no-mcp", action="store_true", help="do not accept local MCP requests")
+
+    mcp = sub.add_parser("mcp", help="serve scoped design-review tools over MCP stdio")
+    mcp.add_argument("--runs", type=_path, default=Path("runs"), help="same local runs directory as hardwareci ui")
+    mcp.add_argument("--port", type=int, help="select one workbench if several use the same directory")
+    mcp.add_argument("--start-ui", action="store_true", help="start a local review UI on first request if none is running")
+    mcp.add_argument("--root", type=_path, default=Path("."), help="repository with public examples for --start-ui")
 
     examples = sub.add_parser("examples", help="run all real EasyEDA scenario pairs and export the report")
     examples.add_argument("--out", required=True, help="a new output directory")
@@ -211,6 +218,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def run(args: argparse.Namespace) -> int:
+    if args.command == "mcp":
+        from .agent.mcp_server import serve
+
+        return serve(args)
     if args.command == "ui":
         from .ui import launch
 

@@ -66,12 +66,16 @@ class DesignLog:
             raise HardwareCIError("规则记录异常")
         return path.read_text("utf-8")
 
-    def entries(self, scope):
+    def entries(self, scope, *, requested=None):
         if not self.parent.is_dir():
             return
         self._safe(self.parent)
         seen = set()
         for path in sorted(self.parent.iterdir(), reverse=True):
+            # A result link must resolve its exact reviewed run, even when the
+            # history list groups identical rules from different conversations.
+            if requested is not None and path.name != requested:
+                continue
             if not re.fullmatch(r"[0-9]{8}-[0-9]{6}-[0-9a-f]{10}", path.name):
                 continue
             try:
@@ -117,7 +121,7 @@ class DesignLog:
                 continue
 
     def load(self, scope, run):
-        for row, rules in self.entries(scope):
+        for row, rules in self.entries(scope, requested=run):
             if row["id"] == run:
                 return rules
         raise HardwareCIError("该规则版本无法核实，请重新选择。")

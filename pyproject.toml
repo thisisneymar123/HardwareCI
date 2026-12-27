@@ -12,8 +12,9 @@ license = {text = "MIT"}
 dependencies = ["PyYAML>=6.0", "jsonschema>=4.20", "networkx>=3.2,<4"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "hardwareci[ddr3]"]
+dev = ["pytest>=8.0", "hardwareci[ddr3,mcp]"]
 ddr3 = ["sexpdata==1.0.2"]
+mcp = ["mcp>=1.28.1,<2"]
 
 [project.scripts]
 hardwareci = "hardwareci.cli:main"

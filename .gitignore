@@ -9,6 +9,7 @@ __pycache__/
 .coverage
 htmlcov/
 runs/
+**/.mcp/*.json
 outputs/
 work/
 *.log

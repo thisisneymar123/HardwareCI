@@ -188,6 +188,7 @@ function header() {
     <button class="primary ${opt(state.busy, "busy")}" data-action="run" aria-label="${state.busy ? "检查进度" : "运行检查"}">
     ${icon(state.busy || state.design ? "refresh-ccw" : "play", 16)}<span>${state.busy ? "进行中" : state.design ? "原生重检" : "运行检查"}</span></button>` : "";
   $("actions").innerHTML = `${db.notices.length ? tool("triangle-alert", "待核对的记录", "notices") : ""}
+    ${db.mcp && typeof mcpTool === "function" ? mcpTool() : ""}
     ${b || cases || isSheet() ? tool("history", "运行记录与证据", "evidence") : ""}
     ${b || cases || isSheet() ? tool("download", "导出结果", "export") : ""}${run}`;
   document.title = `${cases ? "回归用例" : name || "工作台"} · HardwareCI`;
@@ -1156,6 +1157,7 @@ function showLayerChoices() {
 }
 function action(el) {
   const {action: name, key} = el.dataset, index = Number(key);
+  if (name.startsWith("mcp-") && db.mcp) return mcpAction(el, name.slice(4), key);
   if (name.startsWith("lab-")) return designAction(el, name.slice(4), key);
   if (name.startsWith("save-")) { closePop(); exportFile(name.slice(5)); return; }
   if (name === "tab" || name === "switch") $("dialog").close();
@@ -1349,7 +1351,7 @@ async function start() {
     const lastBoard = db.boards.find(b => b.id === recent?.sha + ":" + recent?.pcb);
     const key = completed?.board || q.get("board") || (landing && lastBoard?.id);
     const active = db.boards.findIndex(b => b.id === key || (key && b.fix?.after.id === key));
-    const design = canDesign && (landing || importing || q.get("tab") === "design" || completed?.board);
+    const design = canDesign && (landing || importing || q.has("mcp") || q.get("tab") === "design" || completed?.board);
     const wantCase = db.suite && !completed?.board && (completed?.suite || !db.boards.length
       || q.get("tab") === "cases" || (design && (q.has("case") || (!key && !q.has("board")))));
     const page = wantCase ? "cases" : completed?.board || design ? "issues" : q.get("tab") || "issues";
@@ -1386,6 +1388,7 @@ async function start() {
     modal("多板检查结果", (source ? `<h3 class="eda-title">${esc(source)}</h3>` : "") + items + failed);
   } else if (completed) message(completed.sheet ? "原理图提取完成 · 未执行 PCB DRC" :
     completed.suite ? "10 组回归检查完成" : "检查完成 · 原生 PCB DRC " + number(completed.drc) + " 处违规");
+  if (db.mcp) startMcp(q.get("mcp"));
 }
 window.addEventListener("hashchange", () => { if (db.token) start(); });
 start();

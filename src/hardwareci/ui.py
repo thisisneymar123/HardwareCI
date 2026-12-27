@@ -7,10 +7,12 @@ import json
 import re
 import secrets
 import shutil
+import sys
 import threading
 import time
 import webbrowser
 from collections import Counter
+from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -18,6 +20,7 @@ from pathlib import Path
 
 from . import eda_import, examples, h618, inputs, pcb, pcb_references
 from .adapters.easyeda import EasyEDAAdapter
+from .agent import bridge
 from .design import DesignLab
 from .errors import CliError, HardwareCIError
 from .repair.planner import digest
@@ -65,10 +68,10 @@ def render(data: dict, token: str = "", targets: list | None = None) -> bytes:
         asset("index.html")
         .replace("{{NONCE}}", secrets.token_hex(16))
         .replace("{{CONNECT}}", "'self'" if token else "'none'")
-        .replace("{{CSS}}", asset("app.css") + "\n" + asset("design.css"))
+        .replace("{{CSS}}", "\n".join(asset(f) for f in ("app.css", "design.css", "mcp.css")))
         .replace("{{ICONS}}", asset("icons.svg"))
         .replace(
-            "{{CODE}}", "\n".join(asset(f) for f in ("board.js", "eda.js", "design.js", "app.js"))
+            "{{CODE}}", "\n".join(asset(f) for f in ("board.js", "eda.js", "design.js", "mcp.js", "app.js"))
         )
         .replace("{{DATA}}", content)
     )
@@ -198,8 +201,10 @@ class Workshop:
         # A catalog refresh can reorder the list. A stale tab must never receive
         # the board now occupying a different revision's numeric index.
         version = secrets.token_hex(12)
-        self.lab = DesignLab(version, data.pop("_sources", {}), data, self.runs, self.root)
-        self.snapshot = (version, data)
+        lab = DesignLab(version, data.pop("_sources", {}), data, self.runs, self.root)
+        with self.lock:
+            self.lab = lab
+            self.snapshot = (version, data)
 
     def choices(self) -> list[dict]:
         return [
@@ -215,7 +220,7 @@ class Workshop:
             for i, t in enumerate(self.targets)
         ]
 
-    def page(self) -> bytes:
+    def page(self, *, mcp=False) -> bytes:
         version, data = self.snapshot
         boards = []
         for board in data["boards"]:
@@ -245,6 +250,7 @@ class Workshop:
         return render(
             {
                 "version": version,
+                "mcp": mcp,
                 "recent": self.recent,
                 "boards": boards,
                 "sheets": [
@@ -462,7 +468,7 @@ class Workshop:
                 result = self._schematic(target, uid)
             elif target.kind == "examples":
                 out = self._directory("ui", uid)
-                examples.run_examples(out, root=self.root, executable=self.executable)
+                examples.run_examples(out, root=self.root, executable=self.executable, quiet=True)
                 data = self._catalog()
                 if not data["suite"] or not data["suite"]["path"].endswith(uid):
                     raise HardwareCIError("新回归记录不完整，未替换历史结果。")
@@ -471,7 +477,7 @@ class Workshop:
             else:
                 result = self._audits(target, uid)
         except INPUT_ERRORS as exc:
-            print(f"Job {uid}: {exc}", flush=True)
+            print(f"Job {uid}: {exc}", file=sys.stderr, flush=True)
             result = {"state": "error", "error": _job_error(exc)}
         finally:
             self._finish(**result)
@@ -614,6 +620,7 @@ class ReviewServer(ThreadingHTTPServer):
     def __init__(self, app: Workshop, port: int):
         super().__init__(("127.0.0.1", port), Handler)
         self.app = app
+        self.endpoint = self.inbox = None
         self.host = f"127.0.0.1:{self.server_port}"
 
 
@@ -653,7 +660,17 @@ class Handler(BaseHTTPRequestHandler):
         if not self._local():
             return self._send(403)
         if self.path == "/":
-            return self._send(200, self.server.app.page(), "text/html")
+            return self._send(200, self.server.app.page(mcp=self.server.inbox is not None), "text/html")
+        if self.path == bridge.ROUTE:
+            # Only the stdio transport probes and posts on one loopback connection.
+            ep = self.server.endpoint
+            if (not ep or "Origin" in self.headers or "Sec-Fetch-Site" in self.headers
+                    or "Content-Length" in self.headers or "Transfer-Encoding" in self.headers):
+                return self._send(403)
+            self.protocol_version = "HTTP/1.1"
+            self.close_connection = False
+            self.connection.settimeout(5)
+            return self._send(200, ep.instance.encode(), "text/plain")
         if self.headers.get("X-HardwareCI") != self.server.app.token:
             return self._send(403)
         if self.path == "/api/job":
@@ -697,9 +714,20 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         app = self.server.app
+        if self.path == bridge.ROUTE:
+            self.close_connection = True
+            ep = self.server.endpoint
+            key = self.headers.get("X-HardwareCI-Bridge", "")
+            caller = self.headers.get("X-HardwareCI-Caller", "")
+            if (not ep or not self._local() or "Origin" in self.headers or "Sec-Fetch-Site" in self.headers
+                    or self.headers.get("Transfer-Encoding") or len(self.headers.get_all("Content-Length", [])) != 1
+                    or not re.fullmatch("[a-f0-9]{48}", caller) or not re.fullmatch("[a-f0-9]{64}", key)
+                    or not secrets.compare_digest(key, ep.key)):
+                return self._send(403)
+            return self._review_request(caller)
         if (
             not self._local()
-            or self.path not in {"/api/job", "/api/project", "/api/eda", "/api/design"}
+            or self.path not in {"/api/job", "/api/project", "/api/eda", "/api/design", bridge.BROWSER_ROUTE}
             or self.headers.get("Origin") != "http://" + self.server.host
             or self.headers.get("Transfer-Encoding")
             or len(self.headers.get_all("Content-Length", [])) != 1
@@ -709,8 +737,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             size = int(self.headers.get("Content-Length", "0"))
             self.connection.settimeout(90)
-            if self.path == "/api/design":
-                return self._design(size)
+            if self.path in {"/api/design", bridge.BROWSER_ROUTE}:
+                return self._review_request()
             if self.path == "/api/project":
                 if not 0 < size <= inputs.MAX_INPUT + inputs.MAX_MANIFEST:
                     return self._send(413)
@@ -742,8 +770,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(409)
         self._send(202, json.dumps(app.job).encode())
 
-    def _design(self, size):
-        if self.headers.get("Content-Type") != "application/json" or not 0 < size <= 131072:
+    def _review_request(self, caller=None):
+        try:
+            size = int(self.headers["Content-Length"])
+        except (ValueError, TypeError):
+            return self._send(400)
+        if self.headers.get("Content-Type") != "application/json" or not 0 < size <= bridge.MAX_BODY:
             return self._send(400)
         app = self.server.app
 
@@ -756,12 +788,18 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(size), object_pairs_hook=unique)
             if not isinstance(body, dict):
                 return self._send(400)
-            if body.get("action") == "repair":
+            if self.path in {bridge.BROWSER_ROUTE, bridge.ROUTE}:
+                inbox = self.server.inbox
+                if inbox is None:
+                    return self._send(404)
+                result = inbox.agent(caller, body) if caller else inbox.browser(body)
+            elif body.get("action") == "repair":
                 result = app.repair(body)
                 if not result:
                     return self._send(409)
                 return self._send(202, json.dumps(result).encode())
-            result = app.lab.request(body)
+            else:
+                result = app.lab.request(body)
             encoded = json.dumps(result, allow_nan=False, ensure_ascii=False, separators=(",", ":")).encode()
         except HardwareCIError as exc:
             error = str(exc)[:320]
@@ -795,7 +833,9 @@ def launch(args) -> int:
     if not 0 <= args.port <= 65535:
         raise HardwareCIError("invalid port")
     app = Workshop(args.runs, args.repair, args.project, args.executable)
-    with ReviewServer(app, args.port) as server:
+    with ReviewServer(app, args.port) as server, (
+        nullcontext() if getattr(args, "no_mcp", False) else bridge.advertise(server)
+    ):
         url = "http://" + server.host + "/"
         print("HardwareCI: " + url, flush=True)
         if args.open:
