@@ -128,6 +128,33 @@ def _load_board(folder: Path) -> tuple[dict, dict]:
             "wrong project identity",
         )
         result["title"] = origin["title"]
+        if "eda" in origin:
+            meta = origin["eda"]
+            _require(
+                isinstance(meta, dict)
+                and set(meta)
+                == {
+                    "mode",
+                    "title",
+                    "version",
+                    "stamp",
+                    "archive_sha256",
+                    "pages",
+                    "pcbs",
+                }
+                and all(
+                    isinstance(meta[k], str) and meta[k]
+                    for k in ("version", "title", "stamp")
+                )
+                and meta["mode"] in {"ONLINE", "HALF_OFFLINE"}
+                and bool(re.fullmatch("[0-9a-f]{64}", meta["archive_sha256"]))
+                and all(
+                    type(meta[k]) is int and meta[k] >= 0 for k in ("pages", "pcbs")
+                )
+                and meta["pcbs"] > 0,
+                "invalid EDA snapshot metadata",
+            )
+            result["eda"] = meta
     copper = data.get("view", {}).get("copper", [])
     if copper:
         _require(
@@ -347,6 +374,7 @@ def catalog(runs: Path, repairs: list[Path], root=Path(".")) -> dict:
                     "path": board["path"],
                     "stamp": board["stamp"],
                     "evidence": board["report"]["evidence"],
+                    **({"eda": board["eda"]} if "eda" in board else {}),
                     "drc": board["report"]["pcb_drc"]["violations"],
                 }
             )

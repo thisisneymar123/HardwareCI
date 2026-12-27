@@ -15,9 +15,9 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import examples, h618, inputs, pcb, pcb_references
+from . import eda_import, examples, h618, inputs, pcb, pcb_references
 from .adapters.easyeda import EasyEDAAdapter
-from .errors import HardwareCIError
+from .errors import CliError, HardwareCIError
 from .reporting import write_json
 from .review import TITLES, board_title, catalog
 
@@ -53,7 +53,9 @@ def render(data: dict, token: str = "", targets: list | None = None) -> bytes:
         .replace("{{CONNECT}}", "'self'" if token else "'none'")
         .replace("{{CSS}}", asset("app.css"))
         .replace("{{ICONS}}", asset("icons.svg"))
-        .replace("{{CODE}}", asset("board.js") + "\n" + asset("app.js"))
+        .replace(
+            "{{CODE}}", "\n".join(asset(f) for f in ("board.js", "eda.js", "app.js"))
+        )
         .replace("{{DATA}}", content)
     )
     return html.encode("utf-8")
@@ -68,9 +70,12 @@ class Target:
     sha: str | None = None
     members: tuple[Target, ...] = ()
     skipped: int = 0
+    source: eda_import.Snapshot | None = None
 
 
-def _choices(path: Path, boards: list[dict]) -> list[Target]:
+def _choices(
+    path: Path, boards: list[dict], source: eda_import.Snapshot | None = None
+) -> list[Target]:
     sha = pcb.design_hash(path)
     if not boards:
         raise HardwareCIError("没有可检查的 PCB，未判定为通过。")
@@ -83,11 +88,15 @@ def _choices(path: Path, boards: list[dict]) -> list[Target]:
     for doc in boards:
         title = board_title(doc)
         duplicate = titles[title] > 1
-        if title == doc["name"] and path.stem != title:
+        if source and title != source.title:
+            title = f"{source.title} · {title}"
+        elif title == doc["name"] and path.stem != title:
             title = f"{path.stem} · {title}"
         if duplicate:
             title += " · " + doc["uuid"]
-        items.append(Target("pcb", title, path, doc["uuid"], sha, skipped=skipped))
+        items.append(
+            Target("pcb", title, path, doc["uuid"], sha, skipped=skipped, source=source)
+        )
     if 1 < len(items) <= 16:
         items.append(
             Target(
@@ -97,6 +106,7 @@ def _choices(path: Path, boards: list[dict]) -> list[Target]:
                 sha=sha,
                 members=tuple(items),
                 skipped=skipped,
+                source=source,
             )
         )
     return items
@@ -158,6 +168,8 @@ class Workshop:
         self.targets = _targets(projects, root, runs)
         self.lock = threading.Lock()
         self.job = {"state": "idle"}
+        self.eda = eda_import.ProjectBrowser(executable)
+        self.download: tuple[str, eda_import.Snapshot] | None = None
         self._publish(catalog(runs, repairs, root))
 
     def _publish(self, data: dict) -> None:
@@ -174,6 +186,7 @@ class Workshop:
                 "sha": t.sha,
                 "pcb": t.uuid,
                 "skipped": t.skipped,
+                **({"source": t.source.summary()} if t.source else {}),
             }
             for i, t in enumerate(self.targets)
         ]
@@ -195,6 +208,8 @@ class Workshop:
                     "pcb_drc": {"violations": r["pcb_drc"]["violations"]},
                 },
             }
+            if "eda" in board:
+                summary["eda"] = board["eda"]
             if fix := board.get("fix"):
                 summary["fix"] = {
                     "after": {"id": fix["after"]["id"]},
@@ -285,6 +300,97 @@ class Workshop:
         threading.Thread(target=self._run, args=(target, uid), daemon=False).start()
         return True
 
+    def eda_request(self, payload: dict) -> bool:
+        selection = eda_import.validate_request(payload)
+        title = {
+            "list": "连接嘉立创 EDA",
+            "browse": "读取工程目录",
+            "lookup": "核对工程链接",
+            "import": "获取 EDA 工程快照",
+        }[selection["action"]]
+        uid = self._reserve("eda", title)
+        if not uid:
+            return False
+        threading.Thread(
+            target=self._run_eda, args=(selection, uid), daemon=False
+        ).start()
+        return True
+
+    def _run_eda(self, selection: dict, uid: str) -> None:
+        result = {"state": "error", "error": "未能完成 EDA 请求，请重新连接。"}
+        try:
+            directory = self._directory("ui-inputs", uid)
+            response = self.eda.request(selection, directory)
+            if isinstance(response, dict):
+                result = response
+            else:
+                self.download = (uid, response)
+                result = {
+                    "state": "downloaded",
+                    "source": response.summary(),
+                    "layouts": list(response.documents["PCB"].values()),
+                }
+                if response.mode != "HALF_OFFLINE":
+                    result["reason"] = (
+                        "全在线模式未提供隔离目录转换，已取回工程包，未执行 DRC。"
+                    )
+                elif not response.documents["PCB"]:
+                    result["reason"] = "工程包中没有 PCB 文档，未执行 DRC。"
+                else:
+                    self._finish(title=response.title, phase="核对隔离副本与 PCB 目录")
+                    try:
+                        result.update(
+                            self._index(response.archive, directory, response)
+                        )
+                    except CliError:
+                        result["reason"] = (
+                            "本地转换未完成，请检查客户端权限或手动打开工程包。未执行 DRC。"
+                        )
+                    except HardwareCIError as exc:
+                        result["reason"] = f"已取回工程包，未执行 DRC。{str(exc)[:250]}"
+                    except INPUT_ERRORS:
+                        result["reason"] = "无法核对隔离副本的工程目录，未执行 DRC。"
+        except HardwareCIError as exc:
+            result = {"state": "error", "error": str(exc)[:350]}
+        except OSError:
+            result = {
+                "state": "error",
+                "error": "本机文件读写失败，请检查空间和目录权限。",
+            }
+        except INPUT_ERRORS:
+            result = {"state": "error", "error": "EDA 工程信息不完整或格式不支持。"}
+        finally:
+            self._finish(**result)
+
+    def _index(
+        self, source: Path, directory: Path, snapshot: eda_import.Snapshot | None = None
+    ) -> dict:
+        project, boards = inputs.inspect(source, directory, self.executable)
+        if snapshot:
+            snapshot.check_index(project)
+            if inputs.input_hash(source) != snapshot.sha256:
+                raise HardwareCIError("导入时工程包发生变化。")
+        choices = _choices(project, boards, snapshot)
+        ids = []
+        with self.lock:
+            for choice in choices:
+                existing = next(
+                    (
+                        i
+                        for i, t in enumerate(self.targets)
+                        if (t.kind, t.sha, t.uuid, t.source)
+                        == (choice.kind, choice.sha, choice.uuid, choice.source)
+                    ),
+                    None,
+                )
+                if existing is None:
+                    ids.append(len(self.targets))
+                    self.targets.append(choice)
+                else:
+                    ids.append(existing)
+                    self.targets[existing] = choice
+        return {"state": "ready", "options": ids, "choices": self.choices()}
+
     def _run(self, target: Target, uid: str, staged: Path | None = None) -> None:
         result = {"state": "error", "error": "检查中止。当前仍显示之前的记录。"}
         try:
@@ -296,27 +402,7 @@ class Workshop:
                     raise HardwareCIError("工程已变化，请重新选择。")
                 directory = staged or self._directory("ui-inputs", uid)
                 directory.mkdir(parents=True, exist_ok=staged is not None)
-                project, boards = inputs.inspect(source, directory, self.executable)
-                choices = _choices(project, boards)
-                ids = []
-                with self.lock:
-                    for choice in choices:
-                        existing = next(
-                            (
-                                i
-                                for i, t in enumerate(self.targets)
-                                if (t.kind, t.sha, t.uuid)
-                                == (choice.kind, choice.sha, choice.uuid)
-                            ),
-                            None,
-                        )
-                        if existing is None:
-                            ids.append(len(self.targets))
-                            self.targets.append(choice)
-                        else:
-                            ids.append(existing)
-                            self.targets[existing] = choice
-                result = {"state": "ready", "options": ids, "choices": self.choices()}
+                result = self._index(source, directory)
             elif target.kind == "examples":
                 out = self._directory("ui", uid)
                 examples.run_examples(out, root=self.root, executable=self.executable)
@@ -342,6 +428,11 @@ class Workshop:
             out = out / "audit"
         if not source or pcb.design_hash(source) != target.sha:
             raise HardwareCIError("工程已变化，请重新选择工程。")
+        if (
+            target.source
+            and inputs.input_hash(target.source.archive) != target.source.sha256
+        ):
+            raise HardwareCIError("EDA 快照已变化，请重新导入。")
         results, failures = [], []
         items = target.members or (target,)
         for n, item in enumerate(items):
@@ -357,7 +448,10 @@ class Workshop:
                     raise HardwareCIError("工程在检查期间发生变化")
                 report = pcb.audit(adapter, source, dest, item.uuid, view=True)[0]
                 key = report["project_sha256"] + ":" + report["pcb"]["uuid"]
-                write_json(dest / "input.json", {"id": key, "title": item.title})
+                origin = {"id": key, "title": item.title}
+                if item.source:
+                    origin["eda"] = item.source.summary()
+                write_json(dest / "input.json", origin)
                 results.append(
                     {
                         "board": key,
@@ -446,7 +540,37 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("X-HardwareCI") != self.server.app.token:
             return self._send(403)
         if self.path == "/api/job":
-            return self._send(200, json.dumps(self.server.app.job).encode())
+            job = self.server.app.job
+            # A new tab polling for audits does not need another tab's private project list.
+            if (
+                job.get("kind") == "eda"
+                and self.headers.get("X-HardwareCI-Job") != job["id"]
+            ):
+                job = {"state": "idle", "busy": job["state"] == "running"}
+            return self._send(200, json.dumps(job).encode())
+        download = self.server.app.download
+        if download and self.path == f"/api/eda/archive/{download[0]}":
+            snap = download[1]
+            try:
+                if inputs.input_hash(snap.archive) != snap.sha256:
+                    return self._send(409)
+                size = snap.archive.stat().st_size
+                archive = snap.archive.open("rb")
+            except INPUT_ERRORS:
+                return self._send(409)
+            with archive:
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header(
+                    "Content-Disposition", 'attachment; filename="HardwareCI.epro2"'
+                )
+                self.send_header("Content-Length", str(size))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+                self.end_headers()
+                shutil.copyfileobj(archive, self.wfile)
+            return
         match = re.fullmatch(r"/api/data/([a-f0-9]{24})/(suite|[0-9]{1,8})", self.path)
         if match:
             body = self.server.app.detail(*match.groups())
@@ -458,7 +582,7 @@ class Handler(BaseHTTPRequestHandler):
         app = self.server.app
         if (
             not self._local()
-            or self.path not in {"/api/job", "/api/project"}
+            or self.path not in {"/api/job", "/api/project", "/api/eda"}
             or self.headers.get("Origin") != "http://" + self.server.host
             or self.headers.get("Transfer-Encoding")
             or len(self.headers.get_all("Content-Length", [])) != 1
@@ -477,11 +601,15 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(409)
                 return self._send(202, json.dumps(app.job).encode())
             if (
-                not 0 < size <= 128
+                not 0 < size <= (2048 if self.path == "/api/eda" else 128)
                 or self.headers.get("Content-Type") != "application/json"
             ):
                 return self._send(400)
             payload = json.loads(self.rfile.read(size))
+            if self.path == "/api/eda":
+                if not app.eda_request(payload):
+                    return self._send(409)
+                return self._send(202, json.dumps(app.job).encode())
             if (
                 not isinstance(payload, dict)
                 or set(payload) != {"target"}
@@ -489,7 +617,7 @@ class Handler(BaseHTTPRequestHandler):
                 or not 0 <= payload["target"] < len(app.targets)
             ):
                 return self._send(400)
-        except (ValueError, TypeError):
+        except (ValueError, TypeError, RecursionError):
             return self._send(400)
         if not app.start(payload["target"]):
             return self._send(409)

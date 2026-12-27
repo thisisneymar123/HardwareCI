@@ -156,8 +156,8 @@ function loadBoard(index) {
 function header() {
   const b = board(), cases = isCase();
   $("project").dataset.tip = cases ? "切换工程" : b?.title || "切换工程";
-  $("project").innerHTML = `${icon(cases ? "flask-conical" : "circuit-board", 19)}
-    <span>${esc(cases ? "设计回归" : b?.title || "选择工程")}</span>${icon("chevron-down", 15)}`;
+  $("project").innerHTML = `${icon(cases ? "flask-conical" : b?.eda ? "cloud-download" : "circuit-board", 19)}
+    <span>${esc(cases ? "设计回归" : boardLabel(b) || "选择工程")}</span>${icon("chevron-down", 15)}`;
   const tabs = [];
   if (b) {
     tabs.push(["issues", "scan-search", "PCB 检查"]);
@@ -169,7 +169,7 @@ function header() {
     const live = state.tab === tab || (tab === "issues" && isPCB());
     return `<button data-action="tab" data-key="${tab}" class="${opt(live)}" aria-current="${live ? "page" : "false"}">${icon(sym)}${text}</button>`;
   }).join("");
-  const run = db.token ? `<button class="open-project" aria-label="打开本机工程" data-tip="打开本机工程" data-action="open">
+  const run = db.token ? `<button class="open-project" aria-label="打开工程" data-tip="打开工程 · 嘉立创 EDA 或本机" data-action="open">
     ${icon("folder-open", 17)}<span>打开工程</span></button>
     <button class="primary ${opt(state.busy, "busy")}" data-action="run" aria-label="${state.busy ? "检查进度" : "运行检查"}">
     ${icon(state.busy ? "refresh-ccw" : "play", 16)}<span>${state.busy ? "进行中" : "运行检查"}</span></button>` : "";
@@ -728,7 +728,9 @@ function projectPicker() {
   const items = db.boards.map((b, i) => {
     const r = b.report, fix = b.fix;
     return `<button class="project-row ${opt(!isCase() && state.board === i)}" data-action="switch" data-key="${i}">
-      ${icon("circuit-board", 21)}<span><b>${esc(b.title)}</b><small>${r.copper_layers.length} 层 · ${r.inventory.components} 器件 · ${esc(r.project_sha256.slice(0, 8))}</small></span>
+      ${icon(b.eda ? "cloud-download" : "circuit-board", 21)}<span><b>${esc(boardLabel(b))}</b>
+      ${b.eda ? `<small>${esc(b.eda.title)} · ${esc(stamp(b.eda.stamp))}</small>` : ""}
+      <small>${r.copper_layers.length} 层 · ${r.inventory.components} 器件 · ${esc(r.project_sha256.slice(0, 8))}</small></span>
       ${fix ? pill(fix.record.violations.join(" → ") + " 复验", "green") : r.pcb_drc.violations ?
         pill(r.pcb_drc.violations + " 处违规", "red") : pill("DRC 通过", "green")}${icon("chevron-right", 15)}</button>`;
   }).join("");
@@ -737,7 +739,7 @@ function projectPicker() {
   modal("选择工程", search + items + (db.suite ? `<button class="project-row ${opt(isCase())}" data-action="tab" data-key="cases">
     ${icon("flask-conical", 20)}<span><b>设计回归</b><small>4 组基线 · 6 组扩展场景</small></span>${icon("chevron-right", 15)}</button>` : "")
     + `<p id="emptySearch" hidden class="muted">没有匹配的工程</p>`
-    + (db.token ? `<button class="outline" data-action="open">${icon("folder-open")}打开本机工程</button>` : ""));
+    + (db.token ? `<button class="outline" data-action="open">${icon("folder-open")}打开其他工程</button>` : ""));
   $("boardSearch")?.addEventListener("input", e => {
     const rows = [...$("dialog").querySelectorAll(".project-row")], q = e.target.value.trim().toLowerCase();
     for (const [i, row] of rows.entries()) {
@@ -753,6 +755,8 @@ function sessionInfo(entry) {
     <span>${esc(entry.path)}<small>${esc(entry.stamp ? stamp(entry.stamp) + " · " : "")}${esc(cli.version)}
     ${mode ? " · " + esc(mode) : ""} · 已关闭</small></span>${icon("chevron-down", 15)}</summary>
     <dl>${field("会话", esc(cli.session_id), "mono")}${field("关闭", esc(close.value.status), "green")}</dl>
+    ${entry.eda ? `<h3>嘉立创 EDA 快照</h3><p>${esc(entry.eda.title)} · ${esc(stamp(entry.eda.stamp))}</p>
+      <p class="hash">${esc(entry.eda.archive_sha256)}</p><p class="muted">原窗口保留，以上关闭记录仅指检查副本。</p>` : ""}
     <pre>${cli.commands.map(esc).join("\n")}</pre></details>`;
 }
 function evidence() {
@@ -885,14 +889,19 @@ function exportFile(key) {
 
 function openDialog(error) {
   if (state.busy) return runDialog();
-  modal("打开本机工程", `<div class="drop-target">${icon("folder-open", 35)}
+  const recent = lastEda?.source;
+  modal("打开工程", `${edaButton()}${recent ? `<button class="project-row eda-recent" data-action="eda-resume">
+      ${icon("history", 17)}<span><b>${esc(recent.title)}</b>
+      <small>最近导入 · ${esc(stamp(recent.stamp))}</small></span>${icon("chevron-right", 15)}</button>` : ""}
+    <div class="local-label">本机文件</div>
+    <div class="drop-target">${icon("folder-open", 35)}
     <h3>拖入工程文件或文件夹</h3>
     <p>.eprj2 文件、.epro2 工程包或含 .eprj3 的完整文件夹</p>
     <div><button class="primary" data-action="pick-file">选择文件</button>
       <button class="outline" data-action="pick-folder">选择文件夹</button></div>
     </div>${error ? `<p class="red">${esc(error)}</p>` : ""}
-    <p class="muted">${icon("lock-keyhole", 14)} 文件仅在本机处理，限 256 MiB。请使用已保存并关闭的可信工程。检查只在隔离副本上运行。</p>
-    <p class="muted">.epro2 需本地导入能力。不会切换客户端模式或创建云工程。</p>`);
+    <p class="muted">${icon("lock-keyhole", 14)} 本机文件限 256 MiB，请使用已保存并关闭的可信工程。检查只在隔离副本上运行。</p>
+    <p class="muted">.epro2 需本地导入能力。不切换客户端模式，不创建云工程。</p>`);
 }
 async function readEntry(entry, prefix, result) {
   if (entry.isFile) {
@@ -939,24 +948,30 @@ async function importFiles(items, folder) {
 }
 function headerBusy(title, text) {
   header();
-  modal(title, `<p class="job-status busy">${icon("refresh-ccw")} <span id="phase">${esc(text)}</span></p>
-    <p class="muted">正在读取隔离副本，未改动原工程。</p>`);
+  modal(title, `<p class="job-status busy" role="status">${icon("refresh-ccw")} <span id="phase">${esc(text)}</span></p>
+    <p class="muted">${edaBusy ? "只读访问，不切换或关闭你的 EDA 窗口。" : "正在读取隔离副本，未改动原工程。"}</p>`);
 }
 let activeJob = "";
-function runDialog(only) {
+function runDialog(only, archiveId) {
   if (state.busy) {
     return headerBusy("正在处理", state.busy);
   }
   const i = db.targets.findIndex(t => isCase() ? t.kind === "examples"
     : t.sha === report()?.project_sha256 && (t.pcb === report()?.pcb.uuid || ["reference", "index"].includes(t.kind)));
   if (!only && i < 0 && board() && !isCase()) {
-    return openDialog("当前记录没有关联的本机工程，请重新选择文件或文件夹。");
+    return openDialog("当前记录没有关联的工程，请重新从 EDA 导入或选择本机文件。");
   }
   const selectedTarget = only ? (only.find(id => db.targets[id].kind === "batch") ?? only[0]) : Math.max(0, i);
   const items = db.targets.filter(t => !only || only.includes(t.id));
-  const options = items.map(t => `<option value="${t.id}" ${t.id === selectedTarget ? "selected" : ""}>
-    ${esc(t.title)} · ${t.kind === "reference" ? "从 GitHub 获取" : t.kind === "examples" ? "原理图及规则" : "本机 " + t.sha.slice(0, 8)}</option>`);
-  modal("运行检查", `<label class="target">检查对象<select id="target">${options.join("")}</select></label>
+  const singleSource = only && items[0]?.source;
+  const options = items.map(t => {
+    const meta = t.kind === "reference" ? "从 GitHub 获取" : t.kind === "examples" ? "原理图及规则"
+      : (t.source ? "快照 " : "本机 ") + t.sha.slice(0, 8);
+    const label = singleSource ? t.title.replace(singleSource.title + " · ", "") : t.title + " · " + meta;
+    return `<option value="${t.id}" ${t.id === selectedTarget ? "selected" : ""}>${esc(label)}</option>`;
+  });
+  modal("运行检查", `${singleSource ? `<h3 class="eda-title">${esc(singleSource.title)}</h3>` : ""}
+    <label class="target">检查对象<select id="target">${options.join("")}</select></label>
     <div id="scope"></div><div class="modal-actions"><button data-action="close">取消</button>
     <button id="start" class="primary" data-action="start">${icon("play", 15)}开始检查</button></div>`);
   const explain = () => {
@@ -966,7 +981,12 @@ function runDialog(only) {
       : t.kind === "index" ? "在本机隔离目录读取可选 PCB 清单。"
       : t.kind === "batch" ? "逐块运行原生 PCB DRC、飞线统计和引脚核对。没有关联原理图的板会标为核对未知。"
       : "从本机工程创建隔离副本，读取原理图、网络和焊盘，执行原生 PCB DRC。";
-    $("scope").innerHTML = `<p>${desc}</p>
+    $("scope").innerHTML = `${t.source ? `<div class="eda-summary">
+        ${icon("cloud-download", 17)}<span>EDA 快照 · ${esc(stamp(t.source.stamp))}
+          <small>工程包 ${esc(t.source.archive_sha256.slice(0, 8))} · 检查副本 ${esc(t.sha.slice(0, 8))}</small></span>
+        ${archiveId ? edaArchiveButton(archiveId) : ""}</div>
+        <p class="muted">${t.source.pages} 页原理图 · ${t.source.pcbs} 个 PCB 文档。云端有新修改时请重新导入。</p>` : ""}
+      <p>${desc}</p>
       ${t.skipped ? `<p class="caution">索引中另有 ${t.skipped} 个空 PCB，未纳入检查，不计为通过。</p>` : ""}
       ${only && items.filter(x => x.kind === "pcb").length > 16 ? '<p class="muted">此工程超过 16 块 PCB，请逐块检查。</p>' : ""}
       <p class="muted">仅运行检查，结果写入新目录。不会执行修复或创建云工程。</p>`;
@@ -977,13 +997,14 @@ function runDialog(only) {
 }
 async function jobRequest(target) {
   const request = {headers: {"X-HardwareCI": db.token}};
+  if (activeJob) request.headers["X-HardwareCI-Job"] = activeJob;
   if (target !== undefined) {
     request.method = "POST";
     request.headers["Content-Type"] = "application/json";
     request.body = JSON.stringify({target});
   }
   const reply = await fetch("/api/job", request);
-  if (reply.status === 409) return jobRequest();
+  if (reply.status === 409) throw Error("已有任务正在进行，请稍后重试。");
   if (!reply.ok) throw Error("本机检查服务不可用，请刷新页面。");
   return reply.json();
 }
@@ -991,7 +1012,17 @@ async function updateJob(target, received) {
   clearTimeout(pollTimer);
   try {
     const job = received || await jobRequest(target);
+    if (activeJob && !received && target === undefined && activeJob !== job.id) {
+      activeJob = "";
+      edaBusy = state.busy = false;
+      sessionStorage.removeItem("hardwareci-active");
+      header();
+      if ($("phase")) modal("任务状态已变更", "<p>请刷新页面或重新选择工程。</p>");
+      return;
+    }
     if (job.state === "running") {
+      if (job.kind === "eda" && !received && activeJob !== job.id) return;
+      edaBusy = job.kind === "eda";
       activeJob = job.id;
       sessionStorage.setItem("hardwareci-active", job.id);
       const seconds = Number.isFinite(job.started) ? Math.max(0, Math.floor(Date.now() / 1000 - job.started)) : 0;
@@ -1001,17 +1032,32 @@ async function updateJob(target, received) {
       const busy = Boolean(state.busy);
       state.busy = text;
       if (!busy) header();
-      if (target !== undefined) headerBusy("正在检查", text);
+      if (target !== undefined || (!busy && edaBusy)) headerBusy(edaBusy ? "嘉立创 EDA" : "正在检查", text);
       if ($("phase")) $("phase").textContent = text;
-      pollTimer = setTimeout(() => updateJob(), 1850);
+      pollTimer = setTimeout(() => updateJob(), edaBusy ? 650 : 1850);
     } else if (activeJob === job.id || target !== undefined) {
-      state.busy = false;
+      const hiddenEda = edaBusy && !$("dialog").open && received === undefined;
+      edaBusy = state.busy = false;
       activeJob = "";
       sessionStorage.removeItem("hardwareci-active");
       header();
+      if (job.kind === "eda") {
+        if (job.state === "ready") {
+          db.targets = job.choices;
+          lastEda = {source: job.source, options: job.options, id: job.id};
+        } else if (job.state === "downloaded") lastEda = job;
+        if (hiddenEda) {
+          if (job.state === "error") return message("未完成 EDA 导入，请重新选择工程。", true);
+          if (job.source) message("工程快照已就绪，可在「打开工程」中继续。");
+          return;
+        }
+        if (job.state === "sources") return edaDialog(job);
+        if (job.state === "downloaded") return edaDownloaded(job);
+        if (job.state === "error") return edaError(job.error);
+      }
       if (job.state === "ready") {
         db.targets = job.choices;
-        runDialog(job.options);
+        runDialog(job.options, job.kind === "eda" ? job.id : undefined);
       }
       if (job.state === "error" && job.kind === "index") openDialog(job.error);
       else if (job.state === "error") modal("检查未完成", `<p class="red">${esc(job.error)}</p><p>仍显示上一次完整记录。</p>`);
@@ -1021,9 +1067,9 @@ async function updateJob(target, received) {
       }
     }
   } catch (exc) {
-    state.busy = false; header();
+    edaBusy = state.busy = false; header();
     if ($("start")) $("start").disabled = false;
-    modal("服务暂不可用", "<p>无法确认检查状态，请刷新本机工作台。</p>");
+    modal("服务暂不可用", exc.message?.startsWith("已有任务") ? "<p>已有任务正在进行，请稍后重试。</p>" : "<p>无法确认检查状态，请刷新本机工作台。</p>");
   }
 }
 
@@ -1053,6 +1099,13 @@ function action(el) {
   switch (name) {
     case "close": return $("dialog").close();
     case "open": return openDialog();
+    case "eda": return edaRequest("list");
+    case "eda-resume": return lastEda.options ? runDialog(lastEda.options, lastEda.id) : edaDownloaded(lastEda);
+    case "eda-browse": return edaRequest("browse", key);
+    case "eda-lookup": return edaRequest("lookup", key, $("edaSearch").value.trim());
+    case "eda-pick": return edaPick(el);
+    case "eda-import": return edaRequest("import", key);
+    case "eda-save": return edaSave(el);
     case "pick-file": $("projectFile").click(); break;
     case "pick-folder": $("projectFolder").click(); break;
     case "projects": return projectPicker();
@@ -1205,8 +1258,14 @@ $("handle").addEventListener("keydown", e => {
 async function start() {
   let completed;
   const landing = !location.hash;
+  const importing = location.hash === "#import";
   if (db.token) {
     try {
+      const recent = db.targets.filter(t => t.source).at(-1)?.source;
+      if (!lastEda && recent) {
+        lastEda = {source: recent,
+          options: db.targets.filter(t => t.source?.archive_sha256 === recent.archive_sha256).map(t => t.id)};
+      }
       activeJob = sessionStorage.getItem("hardwareci-active") || "";
       completed = JSON.parse(sessionStorage.getItem("hardwareci-run"));
       sessionStorage.removeItem("hardwareci-run");
@@ -1228,23 +1287,25 @@ async function start() {
     $("desk").hidden = true;
     $("empty").hidden = false;
     $("empty").innerHTML = `${icon("circuit-board", 52)}<h2>没有完整的检查记录</h2>
-      ${db.token ? `<button data-action="open" class="primary">${icon("folder-open")}打开本机工程</button>` : ""}`;
+      ${db.token ? `<button data-action="open" class="primary">${icon("folder-open")}打开工程</button>` : ""}`;
   }
   if (db.token) updateJob();
+  if (db.token && importing && !activeJob && !completed) openDialog();
   if (db.token && landing && !db.boards.length && !completed && !activeJob) {
     const first = db.targets.find(t => t.kind === "pcb" || t.kind === "index");
     if (first) runDialog(db.targets.filter(t => t.sha === first.sha).map(t => t.id));
   }
   if (completed?.results?.length > 1 || completed?.failures?.length) {
+    const source = board()?.eda?.title;
     const items = completed.results.map(row => {
       const index = db.boards.findIndex(b => b.id === row.board);
       if (index < 0) return "";
       return `<button class="project-row" data-action="switch" data-key="${index}">${icon("circuit-board")}
-        <span><b>${esc(row.title)}</b><small>${number(row.ratlines)} 条飞线 · 引脚核对${states[row.pins] || "未知"}</small></span>
+        <span><b>${esc(source ? boardLabel(db.boards[index]) : row.title)}</b><small>${number(row.ratlines)} 条飞线 · 引脚核对${states[row.pins] || "未知"}</small></span>
         ${pill(row.drc ? row.drc + " 处违规" : "DRC 通过", row.drc ? "red" : "green")}</button>`;
     }).join("");
     const failed = completed.failures.map(f => `<p class="red">${esc(f.title)}：${esc(f.reason)}</p>`).join("");
-    modal("多板检查结果", items + failed);
+    modal("多板检查结果", (source ? `<h3 class="eda-title">${esc(source)}</h3>` : "") + items + failed);
   } else if (completed) message(completed.suite ? "10 组回归检查完成" : "检查完成 · 原生 PCB DRC " + number(completed.drc) + " 处违规");
 }
 window.addEventListener("hashchange", () => { if (db.token) start(); });

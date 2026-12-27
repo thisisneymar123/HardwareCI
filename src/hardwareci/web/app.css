@@ -356,6 +356,46 @@ dialog::backdrop { background: #071f1a58; }
 .drop-target div { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 18px; }
 .drop-target .outline { width: auto; min-height: 35px; background: white; }
 .drop-target + p.muted .ico { vertical-align: -2px; color: var(--green); }
+.eda-entry { width: 100%; padding: 15px 16px; color: #086b51; border: 1px solid #a3d6c2; border-radius: 7px; background: #ecf9f3; font-weight: 650; gap: 12px; }
+.eda-entry:hover { background: #dff5eb; border-color: #66b59b; }
+.eda-entry span { flex: 1; }
+.local-label { display: flex; align-items: center; gap: 13px; margin: 17px 0; color: var(--muted); font-size: 12px; }
+.local-label::before, .local-label::after { content: ""; background: var(--line); flex: 1; height: 1px; }
+.local-label + .drop-target { background: #fafbfb; border-color: #becdc7; }
+dialog.eda-browser { width: min(570px, calc(100% - 24px)); }
+dialog.eda-browser.filtering { margin-top: min(var(--eda-top), max(18px, 100dvh - 540px)); }
+.eda-client, .eda-paging, .eda-caption, .eda-summary, .eda-selectors { display: flex; align-items: center; gap: 9px; font-size: 13px; }
+.eda-client { margin: -4px 0 11px; }
+.eda-client span { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; font-weight: 600; }
+.eda-client small { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.eda-client .tool { margin-left: auto; }
+.eda-summary { background: #f1f8f5; border-radius: 5px; padding: 10px; color: var(--green); }
+.eda-summary span { flex: 1; overflow-wrap: anywhere; font-size: 12px; }
+.eda-summary small { display: block; color: #51685f; font-size: 12px; margin-top: 3px; }
+.eda-title { margin-bottom: 16px; }
+.eda-recent { margin-top: 7px; font-size: 13px; }
+.eda-summary button { flex: none; }
+.eda-selectors select { min-width: 0; flex: 1; background: white; padding: 7px; border: 1px solid #ccd9d3; border-radius: 5px; margin-bottom: 10px; }
+.find.eda-search { padding: 0; max-width: none; }
+.eda-search label { height: 37px; }
+.eda-search .outline { width: auto; gap: 4px; padding: 0 9px; }
+.eda-caption { justify-content: space-between; min-height: 36px; color: var(--muted); font-size: 12px; margin-top: 4px; }
+.eda-list { max-height: clamp(128px, 37dvh, 334px); border-block: 1px solid var(--line); padding-block: 3px; }
+.eda-list #edaEmpty { text-align: center; margin: 20px 0; }
+.eda-row { display: flex; width: 100%; align-items: center; padding: 10px 12px; gap: 13px; }
+.eda-row > .ico { color: #75857f; }
+.eda-row span:not(.pill) { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.eda-row b { font-size: 13px; font-weight: 600; }
+.eda-row small { display: block; color: var(--muted); font: 12px/1.4 var(--mono); margin-top: 3px; }
+.eda-row .pill { white-space: nowrap; }
+.eda-row i { border-radius: 50%; width: 18px; height: 18px; display: grid; place-items: center; flex: none; color: transparent; border: 1px solid #b4c7be; }
+.eda-row[aria-pressed="true"] { background: var(--active); color: #05664e; }
+.eda-row[aria-pressed="true"] > .ico { color: var(--green); }
+.eda-row[aria-pressed="true"] i { background: var(--green); border-color: var(--green); color: white; }
+.modal-body .eda-note { font-size: 12px; }
+.eda-note .ico { color: var(--green); vertical-align: -2px; }
+.eda-browser .modal-actions { margin-top: 17px; }
+.eda-browser button:disabled { cursor: default; opacity: .5; }
 #dropOverlay { position: fixed; z-index: 30; inset: 12px; display: grid; place-items: center; pointer-events: none; background: #effdf8ee; border: 2px dashed var(--green); color: var(--green); font-size: 21px; font-weight: bold; }
 .modal-actions { margin-top: 26px; display: flex; justify-content: flex-end; gap: 22px; font-size: 13px; }
 #tip, #notice {
@@ -526,6 +566,12 @@ dialog::backdrop { background: #071f1a58; }
   .modal-body { padding-inline: 14px; }
   .project-row { padding-inline: 7px; gap: 7px; font-size: 13px; }
   .project-row > .ico:last-child { display: none; }
+  .eda-row { padding: 10px 6px; gap: 8px; }
+  .eda-row > .ico { display: none; }
+  .eda-client { gap: 6px; }
+  .eda-client .tool { width: 26px; }
+  .eda-client small { font-size: 11px; }
+  .eda-search input { font-size: 12px; }
 }
 @media (max-width: 370px) {
   .channels button.active .count { display: none; }

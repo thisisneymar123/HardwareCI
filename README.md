@@ -4,7 +4,7 @@
 
 [![Core CI](https://github.com/thisisneymar123/HardwareCI/actions/workflows/core-ci.yml/badge.svg)](https://github.com/thisisneymar123/HardwareCI/actions/workflows/core-ci.yml)
 
-**硬件设计回归检查工具。** HardwareCI 通过嘉立创 EDA 专业版桌面端提取网表、执行原生原理图和 PCB DRC，并输出设计规则检查结果和语义差异报告。可拖入自己的工程，不需要事先写板型配置或生成报告。
+**硬件设计回归检查工具。** HardwareCI 通过嘉立创 EDA 专业版桌面端提取网表、执行原生原理图和 PCB DRC，并输出设计规则检查结果和语义差异报告。可直接从已登录的 EDA 选择工程，也可拖入本机文件，不需要事先写板型配置或生成报告。
 
 原有十组 `examples` 回归必须使用本机已连接的嘉立创 EDA CLI，不会把预设 JSON 当成真实 EDA 结果。新增的 [8 层 Zynq DDR3 专项](docs/ddr3.md) 单独从上游获取 KiCad 原始 PCB 与网表，不计入嘉立创 EDA 或模型成绩。
 
@@ -17,7 +17,11 @@ python -m pip install -e .
 python -m hardwareci ui --open
 ```
 
-Windows 安装后也可双击 [open_workbench.cmd](scripts/open_workbench.cmd)。拖入 `.eprj2` 文件、含 `.eprj3` 的完整文件夹，或在桌面端支持本地导入时拖入 `.epro2`。选板后开始检查。工作台只监听本机，重新检查需要已经连接的嘉立创 EDA 专业版 CLI。
+Windows 安装后也可双击 [open_workbench.cmd](scripts/open_workbench.cmd)。工作台只监听本机，重新检查需要已经连接的嘉立创 EDA 专业版 CLI。
+
+**从 EDA 导入**：在专业版桌面端登录，点「打开工程 → 从嘉立创 EDA 导入」。搜索工程名，或粘贴专业版编辑器链接、工程 UUID。核对名称后再取回选中的工程快照，不切换正在编辑的窗口。支持本地目录转换的客户端可选 PCB 并运行检查。`ONLINE` 模式只取回工程包和文档清单，不向云端创建副本。详见[权限和模式说明](docs/workbench.md#从-eda-导入)。
+
+**从本机导入**：拖入 `.eprj2` 文件、含 `.eprj3` 的完整文件夹，或在桌面端支持本地导入时拖入 `.epro2`。
 
 左侧筛选违规，中间定位走线，右侧核对实测值、规则和原始证据。高速网络按工程已有的差分对和等长组展开。支持多 PCB 批量检查、导出 JSON/CSV/PNG 和只读 HTML。**通用检查不等于通用修复**，也不把全网长度当作接收端时序。
 
