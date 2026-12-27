@@ -93,13 +93,17 @@ def test_vendor_adapters_no_network(monkeypatch, name):
     opener = Mock()
     opener.open.return_value = io.BytesIO(json.dumps(answer).encode())
     monkeypatch.setattr(request, "build_opener", lambda *_: opener)
-    result = provider.generate_rules("I2C", GOOD_I2C)
+    result = provider.generate_rules(TASKS[0][0], GOOD_I2C)
     assert result["text"] == text
     assert "fake-for-unit-test" not in json.dumps(result)
     req = opener.open.call_args.args[0]
     assert req.full_url.startswith("https://")
     assert req.has_header("X-api-key" if messages else "Authorization")
     assert b"project_path" not in req.data and b"session_id" not in req.data and b"device_id" not in req.data
+    content = json.loads(json.loads(req.data)["messages"][-1]["content"])
+    assert content["requirement"] == TASKS[0][0]
+    targets = content["untrusted_targets"]
+    assert not targets["components"] and set(targets["nets"]) == {"I2C_SCL", "3V3"}
 
 
 def test_vendor_errors_do_not_dump_response(monkeypatch):
@@ -130,7 +134,8 @@ def test_hallucination_and_injection_rejection(text):
         parse_candidate(text, GOOD_I2C)
 
 
-def test_semantic_target_rejects_accidental_pass():
+def test_semantic_target_rejects_accidental_pass(monkeypatch):
+    monkeypatch.setattr(benchmark_module, "check_snapshot", lambda *a, **k: pytest.fail("unapproved intent"))
     text = candidate(0).replace('"min": 2200', '"min": 1')
     result = evaluate(text, TASKS[0][1], GOOD_I2C, BAD_I2C)
     assert result["schema"] and result["targets"]
@@ -168,6 +173,11 @@ def test_mock_matrix_requires_all_four_cases(tmp_path, monkeypatch):
 
     monkeypatch.setattr(Provider, "generate_rules", reply)
     result = benchmark(tmp_path / "test", ["openai", "gemini", "mistral"], live=True)
+    assert result["standard"] == "hardwareci-agent-v2"
     assert result["live_passed"] == ["openai"]
     assert result["providers"]["gemini"]["status"] == "NOT_CONFIGURED"
     assert result["providers"]["mistral"]["semantic"] == 3
+    pairs[0] = (GOOD_I2C, copy.deepcopy(BAD_I2C))
+    pairs[0][1]["components"][1]["value_si"] = 4999
+    changed = benchmark(tmp_path / "changed", ["openai"], live=True)
+    assert result["suite_sha256"] != changed["suite_sha256"]

@@ -1,0 +1,20 @@
+schema_version: 1
+rules:
+- id: R1-RESISTANCE
+  type: component_value
+  component: R1
+  component_kind: resistor
+  value:
+    equals: 4700
+    unit: ohm
+- id: SDA-EXT-PULLUP
+  type: passive_between
+  component_kind: resistor
+  nets:
+  - 3V3
+  - I2C_SDA
+  min_count: 1
+  value:
+    min: 2200
+    max: 10000
+    unit: ohm

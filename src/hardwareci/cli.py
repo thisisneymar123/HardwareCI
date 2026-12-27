@@ -8,14 +8,16 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from .adapters.easyeda import EasyEDAAdapter
-from .agent.provider import ENDPOINTS, Provider, parse_candidate
+from .agent.provider import ENDPOINTS, Provider, parse_candidate, review_candidate
 from .diff.engine import diff_snapshots
 from .errors import HardwareCIError
-from .repair.planner import make_plan
+from .repair.planner import digest, make_plan
 from .repair.transaction import apply_approved
 from .reporting import write_check_markdown, write_diff_markdown, write_html, write_json
-from .rules.engine import check_snapshot, load_rules
+from .rules.engine import check_snapshot, load_rules, parse_rules, rules_hash
 
 
 def _path(value: str) -> Path:
@@ -39,7 +41,7 @@ def _load_snapshot(path: Path) -> dict[str, Any]:
 def _safe_outputs(args: argparse.Namespace) -> None:
     inputs = [
         _path(value).resolve()
-        for key in ("project", "snapshot", "rules", "base", "head", "plan")
+        for key in ("project", "snapshot", "rules", "base", "head", "plan", "candidate")
         if (value := getattr(args, key, None))
     ]
     project = getattr(args, "project", None)
@@ -190,9 +192,14 @@ def build_parser() -> argparse.ArgumentParser:
     agent_rules.add_argument("--snapshot")
     agent_rules.add_argument("--out", required=True)
     agent_rules.add_argument("--provider", choices=ENDPOINTS, required=True)
-    agent_rules.add_argument("--share-context", action="store_true", help="consent to send pin map only")
+    agent_rules.add_argument("--share-context", action="store_true", help="include only named targets, part kinds and pin numbers")
     agent_rules.add_argument("--model")
     agent_rules.add_argument("--timeout", type=int, default=60)
+    review = agent_sub.add_parser("review", help="inspect a candidate; approve only the exact snapshot and rules")
+    review.add_argument("--candidate", required=True)
+    review.add_argument("--snapshot", required=True)
+    review.add_argument("--approve", help="full review_sha256 shown by the preview")
+    review.add_argument("--out", help="new approved rules.yaml; only with --approve")
 
     bench = agent_sub.add_parser("benchmark", help="run the frozen live evaluation against an online EDA run")
     bench.add_argument("--out", required=True)
@@ -374,11 +381,25 @@ def run(args: argparse.Namespace) -> int:
         return 0 if len(result["live_passed"]) == len(args.provider) else 2
     if args.command == "agent" and args.agent_command == "rules":
         snapshot = _load_snapshot(_path(args.snapshot)) if args.snapshot else None
+        destination = _path(args.out)
+        if destination.exists() or destination.is_symlink():
+            raise HardwareCIError("choose a new file for the model candidate")
+        if args.share_context and not snapshot:
+            raise HardwareCIError("--share-context requires --snapshot")
+        destination.parent.mkdir(parents=True, exist_ok=True)
         provider = Provider(args.provider, model=args.model, timeout=args.timeout)
-        reply = provider.generate_rules(args.prompt, snapshot if args.share_context else None)
-        rules_document = parse_candidate(reply.pop("text"), snapshot)
+        if args.share_context:
+            from .agent import intent
+
+            task = intent.prepare(args.prompt, snapshot, "agent")
+            reply = provider.generate_rules(task["content"])
+            rules_document, _ = intent.generate(task, reply.pop("text"), None, snapshot)
+        else:
+            reply = provider.generate_rules(args.prompt)
+            rules_document = parse_candidate(reply.pop("text"), snapshot)
         rules_document["_ai"] = reply
-        write_json(_path(args.out), rules_document)
+        with destination.open("x", encoding="utf-8") as stream:
+            json.dump(rules_document, stream, ensure_ascii=False, indent=2, allow_nan=False)
         print(
             json.dumps(
                 {
@@ -386,10 +407,30 @@ def run(args: argparse.Namespace) -> int:
                     "out": args.out,
                     "provider": reply["provider"],
                     "targets_checked": bool(snapshot),
+                    "approval_required": True,
                     "rules": len(rules_document["rules"]),
                 }
             )
         )
+        return 0
+    if args.command == "agent" and args.agent_command == "review":
+        snapshot = _load_snapshot(_path(args.snapshot))
+        candidate = parse_rules(_path(args.candidate).read_text("utf-8-sig"))
+        rules = review_candidate(candidate, snapshot)
+        result = {"snapshot_sha256": digest(snapshot), "rules_sha256": rules_hash(rules)}
+        approval = digest(result)
+        if args.approve is None and not args.out:
+            print(json.dumps({**result, "candidate": rules, "review_sha256": approval}, ensure_ascii=False))
+            return 0
+        if args.approve != approval or not args.out:
+            raise HardwareCIError("use --out with the full review_sha256 from the preview")
+        path = _path(args.out)
+        if path.suffix.lower() not in {".yaml", ".yml"}:
+            raise HardwareCIError("expected a new .yaml rules file")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("x", encoding="utf-8", newline="\n") as stream:
+            yaml.safe_dump(rules, stream, allow_unicode=True, sort_keys=False)
+        print(json.dumps({**result, "status": "APPROVED", "out": args.out}))
         return 0
     raise HardwareCIError("unsupported command")
 

@@ -30,8 +30,9 @@ if ($Evidence) {
     }
 }
 
-$requiredEvidence = Join-Path $evidenceRoot "evidence/01-good.json"
-if (-not (Test-Path -LiteralPath $requiredEvidence)) {
+$requiredEvidence = Join-Path $evidenceRoot "evidence/01-i2c-pullup-good.json"
+$legacyEvidence = Join-Path $evidenceRoot "evidence/01-good.json"
+if (-not (Test-Path -LiteralPath $requiredEvidence) -and -not (Test-Path -LiteralPath $legacyEvidence)) {
     throw "Evidence directory is not a HardwareCI online run: $evidenceRoot"
 }
 
@@ -61,7 +62,7 @@ try {
     $matrix = Get-Content -LiteralPath $matrixPath -Raw | ConvertFrom-Json
     $entry = $matrix.providers.PSObject.Properties[$Provider].Value
     $summary = [ordered]@{
-        standard = "hardwareci-agent-v1"
+        standard = $matrix.standard
         provider = $Provider
         model = if ($entry) { ($entry.cases | ForEach-Object { $_.model } | Where-Object { $_ } | Select-Object -First 1) } else { $null }
         evidence = $evidenceRoot

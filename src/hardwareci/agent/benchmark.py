@@ -10,10 +10,13 @@ from pathlib import Path
 from .. import __version__
 from ..errors import HardwareCIError
 from ..examples import CASES, read_json, require, run_examples
+from ..ir.normalize import covered
 from ..repair.planner import make_plan
 from ..reporting import write_json
 from ..rules.engine import check_snapshot
-from .provider import Provider, parse_candidate
+from .provider import SYSTEM, Provider, parse_candidate
+
+STANDARD = "hardwareci-agent-v2"
 
 TASKS = (
     (
@@ -70,12 +73,15 @@ def evaluate(text: str, expected: list[dict], good: dict, bad: dict) -> dict:
         score["schema"] = True
         document = parse_candidate(text, good)
         score["targets"] = True
+        # --live authorizes only these frozen intents, not arbitrary model output.
+        if _intent(document["rules"]) != _intent(expected):
+            score["error"] = "candidate differs from the authorized test"
+            return score
         positive = check_snapshot(good, document, strict=True)
         negative = check_snapshot(bad, document, strict=True)
         score.update({"rules": document, "good": positive["summary"], "bad": negative["summary"]})
         score["semantic"] = (
-            _intent(document["rules"]) == _intent(expected)
-            and positive["summary"]["counts"]["PASS"] == len(expected)
+            positive["summary"]["counts"]["PASS"] == len(expected)
             and negative["summary"]["counts"]["FAIL"] == len(expected)
         )
         if score["semantic"] and expected[0]["type"] == "component_value":
@@ -93,12 +99,15 @@ def _fixtures(input_dir: Path | None) -> list[tuple[dict, dict]]:
         run_examples(input_dir)
     fixtures = []
     evidence = input_dir / "evidence"
-    for name in BENCHMARK_CASES:
+    # Never fill gaps in a fresh suite with unrelated historical fixtures.
+    names = BENCHMARK_CASES if any(evidence.glob("0?-*-good.json")) else [n[:2] for n in BENCHMARK_CASES]
+    for name in names:
         pair = []
         for variant in ("good", "bad"):
-            prefix = f"{name[:2]}-{variant}"
-            snapshot = read_json(evidence / f"{prefix}.json")
-            require(snapshot.get("source", {}).get("adapter") == "easyeda", "stale or non-online benchmark")
+            path = evidence / f"{name}-{variant}.json"
+            snapshot = read_json(path)
+            require(snapshot.get("source", {}).get("adapter") == "easyeda" and covered(snapshot),
+                    "incomplete or non-online benchmark")
             pair.append(snapshot)
         fixtures.append(tuple(pair))
     if temporary is not None:
@@ -118,9 +127,10 @@ def benchmark(
     require(len(set(names)) == len(names), "do not repeat a provider")
     cases = _fixtures(input_dir)
     out.mkdir(parents=True, exist_ok=False)
-    suite = [TASKS, BENCHMARK_CASES, [[snap["source"]["project_sha256"] for snap in pair] for pair in cases]]
+    suite = [STANDARD, SYSTEM, TASKS, BENCHMARK_CASES, cases]
     result = {
         "mode": "LIVE",
+        "standard": STANDARD,
         "version": __version__,
         "live_passed": [],
         "providers": {},
@@ -145,7 +155,7 @@ def benchmark(
             except HardwareCIError as exc:
                 row["error"] = str(exc)
         entry.update({field: sum(bool(row.get(field)) for row in rows) for field in ("schema", "targets", "semantic")})
-        same_model = len({row.get("model") for row in rows}) == 1
+        same_model = len({row.get("model") for row in rows}) == 1 and bool(rows[0].get("model"))
         entry["status"] = "PASS" if same_model and entry["semantic"] == len(TASKS) else "INCOMPLETE"
         if entry["status"] == "PASS":
             result["live_passed"].append(name)

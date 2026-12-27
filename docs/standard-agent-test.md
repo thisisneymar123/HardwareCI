@@ -2,6 +2,8 @@
 
 这套流程把 EDA 数据和模型测试分开：先提取一次真实在线 EDA 证据，再让每个模型在同一份四题测试集上回答。换模型时不要重新提取 EDA，直接复用 `-Evidence`。
 
+标准 `hardwareci-agent-v2` 保留原四题与判分条件。脚本会调用指定厂商，可能产生费用。启动前须确认这四题、目标与数据分享范围。每题只发要求、规则格式及点名目标，不发已知答案、真实接线或整份快照。仅当候选与预先限定的规则语义完全相符时才对两份快照运行；不执行修复。用 `standard` 和 `suite_sha256` 一起比对，指纹覆盖系统提示、题目、期望和八份输入内容。与旧版输入口径不同，不混算。
+
 ## 先生成固定测试集
 
 在 Windows、嘉立创 EDA 专业版和 Python 3.11+ 环境中运行：
@@ -13,14 +15,14 @@ $online = "runs/online-standard-" + (Get-Date -Format "yyyyMMdd-HHmmss")
 python -m hardwareci examples --out $online
 ```
 
-这个目录中的 `evidence/01-good.json` 到 `04-bad.json` 是本轮固定输入。不要在同一轮测试中修改或覆盖它。
+这个目录中的 `evidence/01-i2c-pullup-good.json` 到 `04-esp32-c3-carrier-bad.json`（前四组各两份）是本轮固定输入。旧四组导出的短文件名仍可读取，但不能用旧文件补新批次的缺项。不要在同一轮测试中修改或覆盖它。
 
 ## 测试一个模型
 
 先在当前 PowerShell 会话配置密钥。密钥不要写入仓库：
 
 ```powershell
-$env:HARDWARECI_OPENAI_API_KEY = Read-Host "API key"
+$env:HARDWARECI_OPENAI_API_KEY = Read-Host "API key" -MaskInput  # PowerShell 7.1+
 $env:HARDWARECI_OPENAI_MODEL = "模型名称"
 ```
 

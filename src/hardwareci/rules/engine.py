@@ -57,14 +57,32 @@ class _UniqueLoader(yaml.SafeLoader):
         return data
 
 
+def parse_rules(text: str) -> dict:
+    """Parse untrusted workbench text, never a path, YAML graph or constructor."""
+    def unique(pairs):
+        if len(pairs) != len(dict(pairs)):
+            raise RuleConfigError("duplicate key in rules")
+        return dict(pairs)
+
+    try:
+        if text.lstrip().startswith("{"):
+            try:
+                return validate_rules_document(json.loads(text, object_pairs_hook=unique))
+            except json.JSONDecodeError:
+                pass  # YAML flow mappings may also begin with a brace.
+        for token in yaml.scan(text, Loader=_UniqueLoader):
+            if isinstance(token, (yaml.AliasToken, yaml.AnchorToken, yaml.TagToken)):
+                raise RuleConfigError("规则不接受 YAML 别名、锚点或标签")
+        document = yaml.load(text, Loader=_UniqueLoader)
+    except (yaml.YAMLError, RecursionError, ValueError, TypeError) as exc:
+        raise RuleConfigError("规则不是有效的 YAML / JSON 文档") from exc
+    return validate_rules_document(document)
+
+
 def load_rules(path: Path) -> dict[str, Any]:
     if not path.exists():
         raise RuleConfigError(f"rules file does not exist: {path}")
-    try:
-        document = yaml.load(path.read_text(encoding="utf-8"), Loader=_UniqueLoader)
-    except yaml.YAMLError as exc:
-        raise RuleConfigError(f"invalid YAML: {exc}") from exc
-    return validate_rules_document(document)
+    return parse_rules(path.read_text(encoding="utf-8-sig"))
 
 
 def _components(snapshot: dict[str, Any], refdes: str | None = None) -> list[dict[str, Any]]:
@@ -395,9 +413,21 @@ def _check_native_drc(rule: dict[str, Any], snapshot: dict[str, Any]) -> dict[st
     if not covered(snapshot):
         return _coverage_unknown(rule, snapshot)
     evidence = (snapshot.get("evidence") or {}).get("native_drc")
-    if not isinstance(evidence, list) or not evidence:
+    pages = snapshot["evidence"].get("pages")
+    expected = snapshot["coverage"]["pages_expected"]
+    if isinstance(evidence, dict) and evidence.get("scope") == "schematic":
+        # A single schematic-wide native check must not be counted once per sheet.
+        ids = evidence.get("page_ids")
+        if (evidence.get("status") != "OK" or not isinstance(ids, list)
+                or len(ids) != expected or not all(isinstance(i, str) and i for i in ids)
+                or len(set(ids)) != expected or not pages or len(pages) != expected
+                or set(ids) != {p.get("uuid") for p in pages}
+                or not isinstance(evidence.get("violations"), list)):
+            return _base_result(rule, "UNKNOWN", None, "原生 DRC 原理图覆盖不完整")
+        violations = evidence["violations"]
+    elif not isinstance(evidence, list) or not evidence:
         return _base_result(rule, "UNKNOWN", None, "快照没有经验证的原生 DRC 结果")
-    if len(evidence) != snapshot["coverage"]["pages_expected"] or any(
+    elif len(evidence) != expected or any(
         not isinstance(page, dict)
         or not page.get("page_id")
         or page.get("status", "OK") != "OK"
@@ -405,11 +435,11 @@ def _check_native_drc(rule: dict[str, Any], snapshot: dict[str, Any]) -> dict[st
         for page in evidence
     ):
         return _base_result(rule, "UNKNOWN", None, "原生 DRC 证据不完整")
-    page_ids = {page["page_id"] for page in evidence}
-    pages = snapshot["evidence"].get("pages")
-    if len(page_ids) != len(evidence) or pages and page_ids != {p["uuid"] for p in pages}:
-        return _base_result(rule, "UNKNOWN", None, "原生 DRC 图页未对应")
-    violations = [v for page in evidence for v in page["violations"]]
+    else:
+        page_ids = {page["page_id"] for page in evidence}
+        if len(page_ids) != len(evidence) or pages and page_ids != {p["uuid"] for p in pages}:
+            return _base_result(rule, "UNKNOWN", None, "原生 DRC 图页未对应")
+        violations = [v for page in evidence for v in page["violations"]]
     if any(not isinstance(v, dict) or v.get("type") not in ("fatalError", "error", "warn") for v in violations):
         return _base_result(rule, "UNKNOWN", None, "原生 DRC 类型未知")
     counts = {
@@ -423,7 +453,7 @@ def _check_native_drc(rule: dict[str, Any], snapshot: dict[str, Any]) -> dict[st
     return _base_result(
         rule,
         "PASS" if passed else "FAIL",
-        {"pages": len(evidence), "violations": counts},
+        {"pages": expected, "violations": counts},
         "原生 DRC 没有阻断性违规" if passed else "原生 DRC 存在违规",
         affected=[],
     )
@@ -452,8 +482,14 @@ def _check_one(rule: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, Any]
     return _base_result(rule, "UNKNOWN", None, "当前版本尚未接入经验证的原生 ERC/DRC 结果")
 
 
+def rules_hash(document: dict) -> str:
+    return hashlib.sha256(json.dumps(document, sort_keys=True, allow_nan=False).encode()).hexdigest()
+
+
 def check_snapshot(snapshot: dict, rules_document: dict, *, strict: bool = False) -> dict:
     validate_rules_document(rules_document)
+    if "_ai" in rules_document:
+        raise RuleConfigError("unreviewed AI candidate: approve it in the workbench or with agent review")
     board = rules_document.get("scope", {}).get("board")
     if board and board != snapshot.get("project", {}).get("board_id"):
         raise RuleConfigError("requested board does not match snapshot")
@@ -470,7 +506,7 @@ def check_snapshot(snapshot: dict, rules_document: dict, *, strict: bool = False
         exit_code = int("FAIL" in blocking)
     return {
         "schema_version": 1,
-        "rules_sha256": hashlib.sha256(json.dumps(rules_document, sort_keys=True).encode()).hexdigest(),
+        "rules_sha256": rules_hash(rules_document),
         "project": snapshot.get("project"),
         "snapshot_sha256": snapshot.get("source", {}).get("project_sha256"),
         "results": results,

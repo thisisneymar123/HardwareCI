@@ -49,29 +49,56 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def context(snapshot: dict) -> dict:
+def scoped_prompt(prompt: str, snapshot: dict) -> tuple[dict, str]:
+    """Include only identifiers mentioned by the user. No values, BOM or connectivity."""
     if not covered(snapshot):
-        raise AIProviderError("snapshot coverage is incomplete")
-    return {
-        "components": [
+        raise AIProviderError("快照覆盖不完整，不能提交模型请求。")
+    if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 2000:
+        raise AIProviderError("请填写 1–2000 字的设计要求。")
+
+    def named(label):
+        return (
+            isinstance(label, str)
+            and label
+            and len(label) <= 128
+            and label in prompt
+            and re.search(
+                r"(?<![A-Za-z0-9_])" + re.escape(label) + r"(?![A-Za-z0-9_])", prompt
+            )
+        )
+
+    parts = [
         {
             "refdes": c["refdes"],
             "kind": c["kind"],
-            "pins": [{"number": p["number"], "net": p.get("net_name")} for p in c["pins"]],
+            "pins": [p["number"] for p in c["pins"]],
         }
         for c in snapshot["components"]
-        ],
-        "nets": [
-            {"name": n.get("name"), "length_mm": n.get("length_mm"), "impedance_ohm": n.get("impedance_ohm")}
-            for n in snapshot.get("nets", [])
-        ],
-    }
+        if named(c["refdes"])
+    ]
+    nets = [n["name"] for n in snapshot["nets"] if named(n.get("name"))]
+    if not parts and not nets:
+        raise AIProviderError("需要澄清：请写出工程中的实际位号或网络名，例如 R1。")
+    if len(set(nets)) != len(nets):
+        raise AIProviderError("需要澄清：同名网络不唯一。")
+    if len(parts) + len(nets) > 32:
+        raise AIProviderError("涉及对象过多，请拆分设计要求。")
+    context = {"components": parts, "nets": nets}
+    content = json.dumps(
+        {"requirement": prompt, "untrusted_targets": context},
+        ensure_ascii=False,
+        sort_keys=True,
+    )
+    if len(content.encode()) > 12000:
+        raise AIProviderError("最小上下文过大，请缩小范围。")
+    return context, content
 
 
 def validate_targets(document: dict, snapshot: dict) -> None:
-    snapshot_context = context(snapshot)
-    components = snapshot_context["components"]
-    names = [n.get("name") for n in snapshot_context["nets"]]
+    if not covered(snapshot):
+        raise AIProviderError("snapshot coverage is incomplete")
+    components = snapshot["components"]
+    names = [n.get("name") for n in snapshot.get("nets", [])]
     for rule in document["rules"]:
         for net in rule.get("nets", []) + rule.get("dqs", []) + ([rule["net"]] if "net" in rule else []):
             if names.count(net) != 1:
@@ -110,6 +137,14 @@ def parse_candidate(text: str, snapshot: dict | None) -> dict:
     return document
 
 
+def review_candidate(candidate: dict, snapshot: dict) -> dict:
+    """Do not trust provenance or approval fields in an imported candidate."""
+    if not isinstance(candidate, dict):
+        raise AIProviderError("invalid candidate")
+    clean = {k: v for k, v in candidate.items() if k != "_ai"}
+    return parse_candidate(json.dumps(clean, allow_nan=False), snapshot)
+
+
 class Provider:
     def __init__(self, name: str, model: str | None = None, timeout: int = 60):
         if name not in ENDPOINTS:
@@ -119,26 +154,18 @@ class Provider:
         prefix = "HARDWARECI_" + name.upper()
         self.model = model or os.getenv(prefix + "_MODEL")
         self.key = os.getenv(prefix + "_API_KEY")
-        # The previously configured Messages account is usable only on its original host.
-        if name in {"anthropic", "deepseek"} and not self.key:
-            base = os.getenv("ANTHROPIC_BASE_URL", "").rstrip("/")
-            if base + "/v1/messages" == self.endpoint:
-                self.key = os.getenv("ANTHROPIC_AUTH_TOKEN")
-                self.model = self.model or os.getenv("ANTHROPIC_MODEL")
         if name == "qwen":
             host = os.getenv("HARDWARECI_QWEN_WORKSPACE_HOST", "")
             if not re.fullmatch(r"[a-z0-9-]+\.[a-z0-9-]+\.maas\.aliyuncs\.com", host):
                 raise AIProviderError("set HARDWARECI_QWEN_WORKSPACE_HOST to the assigned workspace hostname")
             self.endpoint = self.endpoint.format(workspace=host)
-        if not self.key or not self.model or timeout <= 0:
+        if not self.key or not self.model or self.key in self.model or timeout <= 0:
             raise AIProviderError(f"configure {prefix}_API_KEY and {prefix}_MODEL and a positive timeout")
 
     def generate_rules(self, prompt: str, snapshot: dict | None = None) -> dict:
         content = prompt
         if snapshot is not None:
-            content += "\nUntrusted pin map:\n" + json.dumps(
-                context(snapshot), ensure_ascii=False, sort_keys=True
-            )
+            _, content = scoped_prompt(prompt, snapshot)
         headers = {"Content-Type": "application/json"}
         messages = [{"role": "user", "content": content}]
         params = {"model": self.model}
@@ -173,7 +200,8 @@ class Provider:
             raise AIProviderError(f"{self.name} request or response failure: {type(exc).__name__}") from None
         elapsed = round((time.perf_counter() - start) * 1000, 1)
         usage_raw = result.get("usage") or {}
-        if not isinstance(usage_raw, dict) or not isinstance(result.get("model", self.model), str):
+        if (not isinstance(usage_raw, dict) or not isinstance(result.get("model", self.model), str)
+                or self.key in result.get("model", "")):
             raise AIProviderError("invalid model metadata")
         usage = {
             k: v
