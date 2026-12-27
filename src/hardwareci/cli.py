@@ -88,6 +88,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
+    ui = sub.add_parser("ui", help="review real runs in a local workbench, or export a standalone HTML review")
+    ui.add_argument("--runs", type=_path, default=Path("runs"), help="local audit and regression results")
+    ui.add_argument("--repair", type=_path, action="append", default=[], help="additional repair output folder")
+    ui.add_argument("--project", type=_path, action="append", default=[], help="register an .eprj2, .epro2 or .eprj3 project/folder for PCB rechecks")
+    ui.add_argument("--port", type=int, default=8765, help="127.0.0.1 port (0 selects an unused port)")
+    ui.add_argument("--open", action="store_true", help="open the local workbench in a browser")
+    ui.add_argument("--export", type=_path, help="write a new read-only HTML file instead of serving")
+    ui.add_argument("--executable")
+
     examples = sub.add_parser("examples", help="run all real EasyEDA scenario pairs and export the report")
     examples.add_argument("--out", required=True, help="a new output directory")
     examples.add_argument("--executable")
@@ -123,6 +132,7 @@ def build_parser() -> argparse.ArgumentParser:
     pcb.add_argument("--pcb", help="PCB document UUID (required for multi-board projects)")
     pcb.add_argument("--out", required=True, help="a new local directory; contains design data")
     pcb.add_argument("--executable")
+    pcb.add_argument("--view", action="store_true", help="also read display pads and board outlines")
     pcb.add_argument("--timeout", type=int, default=300000)
 
     check = sub.add_parser("check", help="run deterministic YAML rules")
@@ -194,6 +204,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def run(args: argparse.Namespace) -> int:
+    if args.command == "ui":
+        from .ui import launch
+
+        return launch(args)
     _safe_outputs(args)
     if args.command == "pcb-drc":
         from .pcb import audit
@@ -210,7 +224,7 @@ def run(args: argparse.Namespace) -> int:
             out = out / "audit"
         else:
             project = _path(args.project)
-        result, _ = audit(adapter, project, out, selected)
+        result, _ = audit(adapter, project, out, selected, view=args.view)
         drc = result["pcb_drc"]
         print(json.dumps({"pcb_drc": drc["status"], "violations": drc["violations"],
                           "ratlines": drc["ratlines"], "pin_check": result["pin_check"]["status"],

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; style-src 'unsafe-inline'; script-src 'nonce-{{NONCE}}'; img-src data:; connect-src {{CONNECT}}">
+  <meta name="referrer" content="no-referrer">
+  <title>HardwareCI · 检查工作台</title>
+  <link rel="icon" href="data:,">
+  <style>{{CSS}}</style>
+</head>
+<body>
+  {{ICONS}}
+  <div id="app">
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 34 34" width="32" height="32" fill="none" aria-hidden="true">
+          <rect width="34" height="34" rx="8" fill="#04795d"/>
+          <g stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 9v16m16-16v16M9 20h5l6-6h5"/>
+            <circle cx="9" cy="9" r="2.2" fill="#04795d"/>
+            <circle cx="25" cy="25" r="2.2" fill="#04795d"/>
+          </g>
+        </svg>
+        <span>Hardware<b>CI</b></span>
+      </div>
+      <button id="project" class="project" data-action="projects" aria-haspopup="dialog"></button>
+      <nav id="nav" aria-label="工作区"></nav>
+      <div class="actions" id="actions"></div>
+    </header>
+    <main id="desk">
+      <div class="mobile-switch" id="mobileSwitch"></div>
+      <aside id="left" aria-label="选择检查项">
+        <div id="listHead"></div>
+        <div class="scroll" id="list"></div>
+        <div id="listFoot"></div>
+      </aside>
+      <section class="viewer" id="viewer" aria-label="PCB 布线视图">
+        <canvas id="board" aria-label="PCB 布线和检查标记" tabindex="0"></canvas>
+        <div id="viewTools"></div>
+        <div id="split" hidden>
+          <div class="split-line"></div>
+          <button id="handle" role="slider" aria-label="对比分界" aria-valuemin="5" aria-valuemax="95"></button>
+        </div>
+        <div id="viewFoot"></div>
+        <div class="schematic" id="schematic" hidden></div>
+      </section>
+      <aside id="right" aria-label="检查详情">
+        <div id="detailTitle"></div>
+        <div class="scroll" id="detail"></div>
+      </aside>
+    </main>
+    <section id="empty" hidden></section>
+    <footer id="status"></footer>
+  </div>
+  <dialog id="dialog" aria-labelledby="modalTitle"></dialog>
+  <input id="projectFile" type="file" accept=".eprj2,.epro2,.eprj3" hidden>
+  <input id="projectFolder" type="file" webkitdirectory multiple hidden>
+  <div id="dropOverlay" hidden>松开以读取本机工程</div>
+  <div id="popover" popover="manual"></div>
+  <div id="notice" role="status" aria-live="polite" hidden></div>
+  <div id="tip" role="tooltip" hidden></div>
+  <script id="workspace" type="application/json" nonce="{{NONCE}}">{{DATA}}</script>
+  <script nonce="{{NONCE}}">{{CODE}}</script>
+</body>
+</html>

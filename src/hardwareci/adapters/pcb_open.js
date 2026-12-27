@@ -10,6 +10,10 @@ for (let i = 0; i < 120; ++i) {
 if (state !== 'ready' || !await eda.dmt_Project.waitForReady(undefined, 60000))
   throw Error('project not ready: ' + state);
 const pcbs = await eda.dmt_Pcb.getAllPcbsInfo();
+if (options.indexOnly) {
+  const entries = pcbs.map(p => ({uuid: p.uuid, name: p.name, board: p.parentBoardName || ""}));
+  return {pcbs: entries};
+}
 const candidates = pcbs.filter(p => !options.pcb || p.uuid === options.pcb);
 if (candidates.length !== 1 || !candidates[0].uuid)
   throw Error('select one PCB UUID: ' + pcbs.map(p => p.name + ':' + p.uuid).join(', '));

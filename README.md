@@ -4,9 +4,24 @@
 
 [![Core CI](https://github.com/thisisneymar123/HardwareCI/actions/workflows/core-ci.yml/badge.svg)](https://github.com/thisisneymar123/HardwareCI/actions/workflows/core-ci.yml)
 
-**硬件设计回归检查工具。** HardwareCI 通过嘉立创 EDA 专业版桌面端提取网表、执行原生原理图和 PCB DRC，并输出设计规则检查结果和语义差异报告。PCB 专项支持原生 `.eprj2`、`.eprj3` 和指定公开工程包。
+**硬件设计回归检查工具。** HardwareCI 通过嘉立创 EDA 专业版桌面端提取网表、执行原生原理图和 PCB DRC，并输出设计规则检查结果和语义差异报告。可拖入自己的工程，不需要事先写板型配置或生成报告。
 
 原有十组 `examples` 回归必须使用本机已连接的嘉立创 EDA CLI，不会把预设 JSON 当成真实 EDA 结果。新增的 [8 层 Zynq DDR3 专项](docs/ddr3.md) 单独从上游获取 KiCad 原始 PCB 与网表，不计入嘉立创 EDA 或模型成绩。
+
+## 交互工作台
+
+在仓库根目录执行（Python 3.11+）：
+
+```powershell
+python -m pip install -e .
+python -m hardwareci ui --open
+```
+
+Windows 安装后也可双击 [open_workbench.cmd](scripts/open_workbench.cmd)。拖入 `.eprj2` 文件、含 `.eprj3` 的完整文件夹，或在桌面端支持本地导入时拖入 `.epro2`。选板后开始检查。工作台只监听本机，重新检查需要已经连接的嘉立创 EDA 专业版 CLI。
+
+左侧筛选违规，中间定位走线，右侧核对实测值、规则和原始证据。高速网络按工程已有的差分对和等长组展开。支持多 PCB 批量检查、导出 JSON/CSV/PNG 和只读 HTML。**通用检查不等于通用修复**，也不把全网长度当作接收端时序。
+
+详见[工作台与独立实板验收](docs/workbench.md)：H610 六层 DDR4 主板、ESP32-S31 和 RA6E2 多板工程。没有完整原理图时保留独立 PCB 结果，明确标记未知。
 
 ## 运行
 
@@ -90,7 +105,7 @@ python -m hardwareci repair plan --project $resistor --rules examples/02-resisto
 
 **标题**：HardwareCI：让嘉立创 EDA 工程检查从“能连通”走向“符合设计意图”
 
-**简介**：HardwareCI 连接真实嘉立创 EDA 工程，自动读取网表、执行原生原理图 DRC，检查四组基线和六组历史案例，并展示故障定位、语义 diff 和审批绑定的安全修复计划。USB/PCIe 案例还读回真实 PCB 走线长度；阻抗只按设计约束检查。项目代码公开在 GitHub，结果以真实 EDA 运行证据为准。
+**简介**：把嘉立创 EDA 工程拖进 HardwareCI，逐块检查原生 PCB DRC、飞线和引脚连接，在板上定位违规。用 H610 主板查看 DDR4 等长组和差分对，用 H618 的隔离副本对照审批修复前后的 19 处线宽变化。另有四组基线和六组扩展用例，用于原理图回归和语义差异检查。走线长度不是阻抗或时序验收。项目代码公开在 GitHub，结果以真实 EDA 运行证据为准。
 
 **参赛话题**：#嘉立创EDA AI生态热身赛
 

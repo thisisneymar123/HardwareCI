@@ -22,7 +22,7 @@ hardwareci = "hardwareci.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-hardwareci = ["rules/*.json", "*.html", "adapters/*.js"]
+hardwareci = ["rules/*.json", "*.html", "adapters/*.js", "web/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

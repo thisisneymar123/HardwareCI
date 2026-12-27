@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import shutil
 import tempfile
 from collections import Counter, defaultdict
@@ -103,6 +104,8 @@ def drc_report(data: dict) -> dict:
 
 def pin_check(data: dict) -> dict:
     """Compare connected (unique ID, designator, pin) across SCH, PCB netlist and actual pads."""
+    if data.get("incomplete_schematic"):
+        return {"status": "UNKNOWN", "reason": data["incomplete_schematic"]["reason"]}
     sch = data["schematic"]
     if not sch:
         return {"status": "UNKNOWN", "reason": data["schError"]}
@@ -166,13 +169,65 @@ def pin_check(data: dict) -> dict:
     }
 
 
-def summarize(data: dict, sha: str, evidence: dict) -> dict:
-    if not data["pcb"]["uuid"] or not data["lines"] or not data["components"] or not data["nets"]:
+def signal_groups(data: dict) -> dict:
+    """Describe declared pairs and length groups, without inferring timing or pin polarity."""
+    by_net = defaultdict(list)
+    for row in data["nets"]:
+        by_net[row["net"]].append(row.get("length"))
+    routed = {row[1] for kind in ("lines", "arcs") for row in data[kind]}
+
+    def measure(name, nets):
+        if not isinstance(nets, list) or not all(isinstance(n, str) and n for n in nets):
+            nets = []
+        members, lengths = [], []
+        for net in nets:
+            values = by_net.get(net, [])
+            length = values[0] if len(values) == 1 else None
+            valid = (net in routed and type(length) in (int, float)
+                     and math.isfinite(length) and length > 0)
+            mm = length * native_ddr.MIL_MM if valid else None
+            if valid:
+                lengths.append(mm)
+            members.append({"net": net, "length_mm": round(mm, 6) if valid else None})
+        complete = len(lengths) == len(nets) == len(set(nets)) and len(lengths) > 1
+        return {
+            "name": name, "members": members,
+            "status": "MEASURED" if complete else "UNKNOWN",
+            "spread_mm": round(max(lengths) - min(lengths), 6) if complete else None,
+        }
+
+    # Raw evidence is saved with sorted map keys. Group arrays must retain
+    # identical order when recomputed from that file during report verification.
+    netlist = data["netlist"]
+    return {
+        "pairs": [measure(p.get("name") or key, [p.get("positiveNet"), p.get("negativeNet")])
+                  for key, p in sorted(netlist["differentialPair"].items())],
+        "groups": [measure(g.get("name") or key, g.get("nets"))
+                   for key, g in sorted(netlist["equalLengthNetGroup"].items())],
+    }
+
+
+def summarize(data: dict, sha: str, evidence: dict, *, geometry: dict | None = None) -> dict:
+    if not data["pcb"]["uuid"] or not data["components"] or not data["nets"]:
+        raise HardwareCIError("UNKNOWN: no populated PCB coverage")
+    drc = drc_report(data)
+    # A placed but unrouted board can have real, actionable native findings.
+    # Never turn a missing routing extraction into a clean report.
+    if not (data["lines"] or data["arcs"]) and not (drc["violations"] and drc["ratlines"]):
         raise HardwareCIError("UNKNOWN: no routed PCB coverage")
-    layers = [l for l in data["layers"] if l["type"] in ("SIGNAL", "PLANE") and l["layerStatus"] == 1]
+    # EPCB_LayerStatus: HIDDEN=2 is still manufactured; only NOT_USED=0 is absent.
+    layers = [
+        layer for layer in data["layers"]
+        if layer["type"] in ("SIGNAL", "PLANE") and layer["layerStatus"] in (1, 2)
+    ]
     if not layers:
         raise HardwareCIError("UNKNOWN: no copper layers")
-    sch = data["schematic"]
+    incomplete = data.get("incomplete_schematic")
+    sch = None if incomplete else data["schematic"]
+    try:
+        pins = pin_check(data)
+    except (HardwareCIError, TypeError, KeyError, AttributeError) as exc:
+        pins = {"status": "UNKNOWN", "reason": str(exc)}
     report = {
         "schema_version": 1,
         "mode": "NATIVE_EASYEDA_PCB",
@@ -186,15 +241,16 @@ def summarize(data: dict, sha: str, evidence: dict) -> dict:
         "constraints": {
             k: len(data["netlist"][k]) for k in ("netClass", "differentialPair", "equalLengthNetGroup")
         },
-        "pcb_drc": drc_report(data),
+        "signal_groups": signal_groups(data),
+        "pcb_drc": drc,
         "schematic": {
             "pages": [p["name"] for p in sch["sheets"]],
             "drc": sch["drc"],
             "by_severity": dict(Counter(e["type"] for e in sch["drc"])),
         }
         if sch
-        else {"status": "UNKNOWN", "reason": data["schError"]},
-        "pin_check": pin_check(data),
+        else incomplete or {"status": "UNKNOWN", "reason": data["schError"]},
+        "pin_check": pins,
         "evidence": evidence,
         "raw_artifact": "native.json",
         "si_timing": "NOT_RUN",
@@ -203,11 +259,15 @@ def summarize(data: dict, sha: str, evidence: dict) -> dict:
     report["exit_code"] = 1 if report["pcb_drc"]["violations"] else 0
     if report["pin_check"]["status"] == "UNKNOWN":
         report["exit_code"] = 2
-    elif report["pin_check"]["status"] == "FAIL" or report["schematic"]["by_severity"].get("error"):
+    elif report["pin_check"]["status"] == "FAIL" or any(
+        report["schematic"]["by_severity"].get(level) for level in ("error", "fatalError")
+    ):
         report["exit_code"] = 1
     if data["pcb"]["uuid"] == h618.PCB:
         try:
-            report["ddr3l"] = native_ddr.review(data)
+            if not sch:
+                raise HardwareCIError("incomplete linked schematic")
+            report["ddr3l"] = native_ddr.review(data, geometry=geometry)
         except (HardwareCIError, KeyError, ValueError, TypeError, IndexError) as exc:
             report["ddr3l"] = {"status": "UNKNOWN", "reason": str(exc)}
         if report["ddr3l"]["status"] == "UNKNOWN":
@@ -226,15 +286,55 @@ def check_index(project: Path, data: dict) -> None:
     sch = data.get("schematic")
     if sch:
         expected = {uid for uid, page in profile["sheets"].items() if page["schematic_uuid"] == sch["uuid"]}
+        actual = {p["uuid"] for p in sch["sheets"]}
+        linked = profile["schematics"].get(sch["uuid"], {}).get("board")
+        if (not linked or linked != selected.get("board") or not expected
+                or expected != actual or len(actual) != len(sch["sheets"])):
+            # Native PCB geometry and DRC are still independently usable. Quarantine
+            # the schematic side instead of silently checking only returned pages.
+            data["incomplete_schematic"] = {
+                "status": "UNKNOWN",
+                "reason": "schematic coverage disagrees with PCB index",
+                "expected_pages": len(expected),
+                "returned_pages": len(actual),
+                "missing_pages": [profile["sheets"][uid]["title"] for uid in sorted(expected - actual)],
+                "unexpected_pages": sorted(actual - expected),
+            }
+
+
+RESULT_LIMIT = 256 * 1024 * 1024
+
+
+def _native_payload(reply: dict, result_file: Path, evidence: dict) -> dict:
+    if reply.get("transport") == "temporary-json":
+        size = reply.get("bytes")
         if (
-            profile["schematics"][sch["uuid"]]["board"] != selected["board"]
-            or not expected
-            or expected != {p["uuid"] for p in sch["sheets"]}
+            type(size) is not int
+            or not 0 < size <= RESULT_LIMIT
+            or not result_file.is_file()
+            or result_file.is_symlink()
+            or result_file.stat().st_size != size
         ):
-            raise HardwareCIError("UNKNOWN: schematic coverage disagrees with PCB index")
+            raise HardwareCIError("UNKNOWN: invalid native result file")
+        raw = result_file.read_bytes()
+        sha = hashlib.sha256(raw).hexdigest()
+        if len(raw) != size or sha != reply.get("sha256") or not raw.isascii():
+            raise HardwareCIError("UNKNOWN: damaged native result file")
+        evidence["transport"] = {"type": "temporary-json", "bytes": size, "sha256": sha}
+        text = raw.decode("ascii")
+    else:
+        text = reply.get("asciiJson")
+    if not isinstance(text, str) or not text.isascii() or "\\ufffd" in text.lower():
+        raise HardwareCIError("UNKNOWN: damaged native result encoding")
+    data = json.loads(text)
+    if not isinstance(data, dict) or not isinstance(data.get("pcb"), dict):
+        raise HardwareCIError("UNKNOWN: invalid native result")
+    return data
 
 
-def audit(adapter: EasyEDAAdapter, project: Path, out: Path, pcb: str | None = None) -> tuple[dict, dict]:
+def audit(
+    adapter: EasyEDAAdapter, project: Path, out: Path, pcb: str | None = None, *, view: bool = False
+) -> tuple[dict, dict]:
     project = project.absolute()
     if out.resolve().is_relative_to(project.resolve().parent):
         raise HardwareCIError("choose an output outside the source project")
@@ -245,23 +345,23 @@ def audit(adapter: EasyEDAAdapter, project: Path, out: Path, pcb: str | None = N
     mode = adapter._json(["mode", "query"])["value"]["mode"]
     if mode not in {"ONLINE", "HALF_OFFLINE"}:
         raise HardwareCIError(f"BLOCKED: unsupported EDA mode: {mode}")
-    operation = script("pcb_read.js", {"pcb": pcb, "h618Pcb": h618.PCB})
-    if project.suffix.lower() == ".eprj2":
-        # On Windows 4.1.x the database handle can outlive a confirmed session
-        # close. Keep this throwaway file in the ignored run, not in %TEMP%.
-        copy = isolated_copy(project, out.absolute() / "read-session", sha)
-        data, evidence = adapter._invoke(copy, operation, verify_session=True)
-    else:
-        with tempfile.TemporaryDirectory(prefix="hardwareci-pcb-") as tmp:
-            copy = isolated_copy(project, Path(tmp) / "design", sha)
-            data, evidence = adapter._invoke(copy, operation, verify_session=True)
-    text = data.get("asciiJson")
-    if not isinstance(text, str) or not text.isascii() or "\\ufffd" in text.lower():
-        raise HardwareCIError("UNKNOWN: damaged native result encoding")
-    data = json.loads(text)
-    data["copper_geometry"] = [
-        [key, layer, digest({"paths": paths})] for key, layer, paths in data.pop("copperPaths")
-    ]
+    with tempfile.TemporaryDirectory(prefix="hardwareci-pcb-") as tmp:
+        # On Windows the .eprj2 handle can outlive session close. Keep only
+        # that disposable database in the ignored run rather than in %TEMP%.
+        database = project.suffix.lower() == ".eprj2"
+        folder = out.absolute() / "read-session" if database else Path(tmp) / "design"
+        copy = isolated_copy(project, folder, sha)
+        result_file = Path(tmp) / "pcb-result.json"
+        operation = script("pcb_read.js", {
+            "pcb": pcb, "h618Pcb": h618.PCB, "view": view,
+            "resultPath": result_file.as_posix(), "resultLimit": RESULT_LIMIT,
+        })
+        reply, evidence = adapter._invoke(copy, operation, verify_session=True)
+        data = _native_payload(reply, result_file, evidence)
+    paths = data.pop("copperPaths")
+    data["copper_geometry"] = [[key, layer, digest({"paths": fills})] for key, layer, fills in paths]
+    if view and "view" in data:
+        data["view"]["copper"] = paths
     evidence["client_mode"] = mode
     evidence["source_scope"] = "LOCAL_ISOLATED_COPY"
     evidence["cli"]["commands"].insert(0, "mode query")

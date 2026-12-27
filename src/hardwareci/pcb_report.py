@@ -10,7 +10,7 @@ def write_pcb_html(path: Path, report: dict, data: dict, *, repair=None, before=
     context = {
         "title": "H618 / DDR3L"
         if data["pcb"]["uuid"] == h618.PCB
-        else data["pcb"]["board"] or data["pcb"]["name"],
+        else data["pcb"].get("board") or data["pcb"]["name"],
         "report": report,
         "repair": repair,
         "before": before,

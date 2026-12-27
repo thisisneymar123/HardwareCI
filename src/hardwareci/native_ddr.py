@@ -26,7 +26,7 @@ def _projection(center, a, b):
     return (a[0] + t * dx, a[1] + t * dy, a[2])
 
 
-def trace(lines, vias, pads):
+def trace(lines, vias, pads, *, geometry: dict | None = None):
     """Planar track length to each receiver. Via barrels and pad interiors add no length."""
     import networkx as nx
 
@@ -90,6 +90,15 @@ def trace(lines, vias, pads):
     if "U1" not in g or not nx.is_tree(g) or len(pads) < 2:
         return {"status": "UNKNOWN", "reason": "route is not a single unambiguous tree"}
     lengths = nx.single_source_dijkstra_path_length(g, "U1")
+    if geometry is not None:
+        # Highlight the actual branch, not every stub on a multi-drop clock.
+        # Zero-length graph joins through pads, vias and overlaps are not traces.
+        for ref in sorted(pads.keys() - {"U1"}):
+            geometry[ref] = [
+                [*a[:2], *b[:2], a[2]]
+                for a, b in pairwise(nx.shortest_path(g, "U1", ref))
+                if g[a][b]["weight"] > 0
+            ]
     return {
         "status": "TRACED_XY",
         "paths_mm": {ref: round(lengths[ref] * MIL_MM, 6) for ref in sorted(pads) if ref != "U1"},
@@ -100,7 +109,7 @@ def trace(lines, vias, pads):
     }
 
 
-def review(data: dict) -> dict:
+def review(data: dict, *, geometry: dict | None = None) -> dict:
     """Check design identities, then distinguish net totals from receiver-specific paths."""
     routes = defaultdict(list)
     vias = defaultdict(list)
@@ -182,7 +191,8 @@ def review(data: dict) -> dict:
         if net in unsupported or not math.isclose(total, lengths[net], abs_tol=1e-5):
             paths[net] = {"status": "UNKNOWN", "reason": "incomplete linear route coverage"}
         else:
-            paths[net] = trace(routes[net], vias[net], pads[net])
+            branches = geometry.setdefault(net, {}) if geometry is not None else None
+            paths[net] = trace(routes[net], vias[net], pads[net], geometry=branches)
     endpoints = sum(len(p.get("paths_mm", {})) for p in paths.values())
     deltas = {}
     for name in PAIRS:

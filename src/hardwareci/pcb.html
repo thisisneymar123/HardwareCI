@@ -79,6 +79,11 @@ for(const net of nets)option(net,l=>l[1]===net);
 const current=new Option('已选对象','current');current.hidden=true;select.add(current);
 let selected=null;
 function draw(){
+  if(!lines.length){
+    canvas.hidden=true;select.disabled=zoom.disabled=true;
+    set('detail','没有直线段可投影。请核对原生飞线、焊盘和连接违规。');
+    return;
+  }
   const match=selected?l=>selected.has(l[0]):groups.get(select.value);
   const active=lines.filter(match),fit=zoom.checked&&active.length?active:lines;
   const x=fit.flatMap(l=>[l[3],l[5]]),y=fit.flatMap(l=>[l[4],l[6]]);

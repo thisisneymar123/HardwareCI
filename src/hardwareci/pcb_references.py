@@ -87,6 +87,15 @@ def prepare(adapter: EasyEDAAdapter, name: str, out: Path) -> Path:
     write_json(out / "source.json", spec)
     if not archive:
         return source
+    return import_local_archive(adapter, source, out)
+
+
+def import_local_archive(adapter: EasyEDAAdapter, source: Path, out: Path) -> Path:
+    """Import only via the explicit local-folder operation, never a cloud project."""
+    if adapter._json(["mode", "query"])["value"]["mode"] != "HALF_OFFLINE":
+        raise HardwareCIError("当前模式不支持本地工程包导入，未创建云工程。请使用 .eprj2 或 .eprj3 文件夹。")
+    with source.open("rb") as stream:
+        sha = hashlib.file_digest(stream, "sha256").hexdigest()
     with ZipFile(source) as z:
         if (
             z.testzip()
@@ -100,9 +109,14 @@ def prepare(adapter: EasyEDAAdapter, name: str, out: Path) -> Path:
     result, evidence = adapter._invoke(
         None, _IMPORT_JS.replace("__OPTIONS__", json.dumps(options)), verify_session=True
     )
+    with source.open("rb") as stream:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != sha:
+            raise HardwareCIError("source archive changed during import")
+    evidence.update({"client_mode": "HALF_OFFLINE", "source_scope": "LOCAL_ARCHIVE"})
+    evidence["cli"]["commands"].insert(0, "mode query")
     write_json(
         out / "import.json",
-        {"result": result, "evidence": evidence, "operation": "Offline Client Local Path"},
+        {"result": result, "evidence": evidence, "operation": "Offline Client Local Path", "archive_sha256": sha},
     )
     indexes = list(target.glob("*/*.eprj3"))
     if (
