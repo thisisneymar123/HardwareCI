@@ -7,7 +7,10 @@ import json
 import math
 import shutil
 import tempfile
+import threading
 from collections import Counter, defaultdict
+from collections.abc import Callable
+from contextlib import contextmanager
 from pathlib import Path
 
 from . import h618, native_ddr
@@ -332,8 +335,57 @@ def _native_payload(reply: dict, result_file: Path, evidence: dict) -> dict:
     return data
 
 
+_PHASES = {
+    "consistent": "核对所有图页和器件身份",
+    "netlist": "提取原理图网表与原生 DRC",
+    "board": "加载 PCB",
+    "drc": "执行 PCB 原生 DRC，核对飞线",
+    "geometry": "读取走线、铺铜和焊盘",
+    "close": "回读数据，关闭隔离会话",
+}
+
+
+def _phase(path: Path) -> str | None:
+    try:
+        with path.open("rb") as stream:
+            item = json.loads(stream.read(256))
+        if item["phase"] == "sheet":
+            done, total = item["done"], item["total"]
+            if type(done) is int and type(total) is int and 0 <= done <= total and 0 < total <= 10000:
+                return f"读取原理图 · 已核对 {done} / {total} 页"
+            return None
+        return _PHASES.get(item["phase"])
+    except (OSError, ValueError, TypeError, KeyError):
+        return None  # includes reads overlapping a progress update
+
+
+@contextmanager
+def progress_reader(path: Path, notify: Callable[[str], None] | None):
+    if notify is None:
+        yield
+        return
+    stopped = threading.Event()
+
+    def follow():
+        previous = None
+        while not stopped.wait(0.4):
+            phase = _phase(path)
+            if phase and phase != previous:
+                notify(phase)
+                previous = phase
+
+    worker = threading.Thread(target=follow, daemon=True)
+    worker.start()
+    try:
+        yield
+    finally:
+        stopped.set()
+        worker.join()
+
+
 def audit(
-    adapter: EasyEDAAdapter, project: Path, out: Path, pcb: str | None = None, *, view: bool = False
+    adapter: EasyEDAAdapter, project: Path, out: Path, pcb: str | None = None, *,
+    view: bool = False, progress: Callable[[str], None] | None = None,
 ) -> tuple[dict, dict]:
     project = project.absolute()
     if out.resolve().is_relative_to(project.resolve().parent):
@@ -352,11 +404,18 @@ def audit(
         folder = out.absolute() / "read-session" if database else Path(tmp) / "design"
         copy = isolated_copy(project, folder, sha)
         result_file = Path(tmp) / "pcb-result.json"
+        stage = Path(tmp) / "stage.json"
         operation = script("pcb_read.js", {
             "pcb": pcb, "h618Pcb": h618.PCB, "view": view,
             "resultPath": result_file.as_posix(), "resultLimit": RESULT_LIMIT,
+            "progressPath": stage.as_posix() if progress else None,
         })
-        reply, evidence = adapter._invoke(copy, operation, verify_session=True)
+        if progress:
+            progress("打开嘉立创 EDA 隔离副本")
+        with progress_reader(stage, progress):
+            reply, evidence = adapter._invoke(copy, operation, verify_session=True)
+        if progress:
+            progress("核对网表、引脚及源文件指纹")
         data = _native_payload(reply, result_file, evidence)
     paths = data.pop("copperPaths")
     data["copper_geometry"] = [[key, layer, digest({"paths": fills})] for key, layer, fills in paths]
@@ -370,6 +429,8 @@ def audit(
     check_index(project, data)
     write_json(out / "native.json", {"data": data, "evidence": evidence})
     report = summarize(data, sha, evidence)
+    with (out / "native.json").open("rb") as stream:
+        report["native_sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
     if (
         sha == h618.FILES[h618.PROJECT]
         and report["exit_code"] == 1

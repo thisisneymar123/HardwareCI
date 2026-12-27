@@ -1,3 +1,11 @@
+// Only a stage ID and counts leave the bridge before the verified result.
+const progress = async (phase, done = 0, total = 0) => {
+  if (!options.progressPath) return;
+  try {
+    const data = new Blob([JSON.stringify({phase, done, total})], {type: 'application/json'});
+    await eda.sys_FileSystem.saveFileToFileSystem(options.progressPath, data);
+  } catch { /* Telemetry is optional. Never substitute progress for evidence. */ }
+};
 const boards = (await eda.dmt_Board.getAllBoardsInfo()).filter(b => b.pcb?.uuid === pcb.uuid);
 let schematic = null, schError = null;
 // Multi-unit symbols can appear on several sheets. Fetch one *schematic-wide*
@@ -11,15 +19,27 @@ try {
   if (!pages.length || expected.size !== sch.page.length || pages.length !== expected.size)
     throw Error('incomplete schematic index');
   const sheets = [];
+  await progress('sheet', 0, pages.length);
   for (const page of pages) {
     if (!expected.delete(page.uuid)) throw Error('ambiguous schematic page');
     await openDoc(page.uuid);
-    const ready = await eda.sch_Document.waitForAllDocsConsistent({timeoutMs: 60000});
-    if (!ready?.ok || ready.timeout) throw Error('schematic not consistent');
+    const active = await eda.dmt_SelectControl.getCurrentDocumentInfo();
+    if (active?.uuid !== page.uuid) throw Error('wrong schematic page');
     const parts = await eda.sch_PrimitiveComponent.getAll('part', false);
     sheets.push({uuid: page.uuid, name: page.name,
       parts: parts.map(p => [p.getState_UniqueId(), p.getState_Designator()])});
+    await progress('sheet', sheets.length, pages.length);
   }
+  // This barrier pulls every open sheet. Run it once, then reconcile the
+  // complete multiset (including repeated multi-unit symbols) before DRC.
+  await progress('consistent');
+  const ready = await eda.sch_Document.waitForAllDocsConsistent({timeoutMs: 90000});
+  if (!ready?.ok || ready.timeout) throw Error('schematic not consistent');
+  const verified = (await eda.sch_PrimitiveComponent.getAll('part', true))
+    .map(p => [p.getState_UniqueId(), p.getState_Designator()]);
+  const keys = list => list.map(item => JSON.stringify(item)).sort().join('\n');
+  if (keys(verified) !== keys(sheets.flatMap(s => s.parts))) throw Error('schematic parts changed');
+  await progress('netlist');
   const netlist = JSON.parse(await eda.sch_Netlist.getNetlist('JLCEDA'));
   const drc = await eda.sch_Drc.check(true, false, true);
   if (!Array.isArray(drc) || !netlist?.components) throw Error('incomplete schematic extraction');
@@ -27,7 +47,9 @@ try {
 } catch (e) {
   schError = String(e.message || e);
 }
+await progress('board');
 await openDoc(pcb.uuid);
+await progress('drc');
 const gate = await eda.pcb_Drc.check(true, false, false);
 const detail = await eda.pcb_Drc.check(true, false, true);
 const rats = await eda.pcb_Document.getRatlines({limit: options.view ? 500 : 100});
@@ -43,6 +65,7 @@ if (options.view) {
     rats.hasMore = next.hasMore;
   }
 }
+await progress('geometry');
 const layers = (await eda.pcb_Layer.getAllLayers()).map(({id, name, type, layerStatus, locked}) =>
   ({id, name, type, layerStatus, locked}));
 const nets = (await eda.pcb_Net.getAllNets()).map(({net, length}) => ({net, length}));
@@ -112,6 +135,7 @@ if (options.view) {
   }
   data.view = view;
 }
+await progress('close');
 // On large reports the Windows CLI can split a UTF-8 character at a chunk
 // boundary. Preserve the actual text: never drop description fields from diff.
 const asciiJson = JSON.stringify(data).replace(/[\u0080-\uffff]/g,

@@ -168,6 +168,7 @@ class EasyEDAAdapter:
             payload, evidence = self._invoke(
                 copy,
                 _EXTRACT_JS.replace("__PNG__", json.dumps(preview is not None)).replace("__PCB__", json.dumps(include_pcb)),
+                verify_session=True,
             )
             sidecar = copy.parent / "hardwareci-constraints.json"
             constraints = None
@@ -213,7 +214,9 @@ class EasyEDAAdapter:
             "new_value_raw": operation["new_value"]["raw"],
             "precondition": operation["precondition"],
         }
-        mutation, evidence = self._invoke(project, _REPAIR_JS.replace("__ARGS__", json.dumps(arguments)))
+        mutation, evidence = self._invoke(
+            project, _REPAIR_JS.replace("__ARGS__", json.dumps(arguments)), verify_session=True
+        )
         if (
             mutation.get("saved") is not True
             or mutation.get("after", {}).get("value") != arguments["new_value_raw"]
