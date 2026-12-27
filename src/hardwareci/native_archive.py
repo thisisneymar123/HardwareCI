@@ -240,8 +240,8 @@ def _profile(docs: dict) -> dict:
         if kind == "PCB":
             item["parent_uuid"] = meta.get("parent", "")
         profile[PROFILE[kind]][uid] = item
-    if not profile["pcbs"]:
-        raise HardwareCIError("工程包没有 PCB 文档，未执行 PCB 检查。")
+    if not profile["pcbs"] and not profile["sheets"]:
+        raise HardwareCIError("工程包没有 PCB 或原理图图页，未执行检查。")
     return profile
 
 

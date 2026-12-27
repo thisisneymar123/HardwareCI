@@ -269,7 +269,8 @@ class BoardViewer {
       pass(true, w * this.split, w * (1 - this.split));
     } else pass(this.mode === "after", 0, w);
     if (this.labels && !this.selection?.target) this.paintLabels(ctx);
-    if (this.markers && this.mode === "none") this.paintIssues(ctx);
+    if (this.selection?.ref) this.paintLocation(ctx, this.selection);
+    else if (this.markers && this.mode === "none") this.paintIssues(ctx);
     if (this.selection?.target) this.paintEnds(ctx);
     this.cb.scale(s / this.fitScale, s);
   }
@@ -457,6 +458,9 @@ class BoardViewer {
       ctx.beginPath(); ctx.arc(x, y, 4, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
     }
     if (this.issueFilter && !this.issueFilter.has(sel.index)) return;
+    this.paintLocation(ctx, sel);
+  }
+  paintLocation(ctx, sel) {
     if (!sel.point || !this.visible(sel) || !this.inView(...sel.point, 0)) return;
     const [x, y] = this.screen(...sel.point);
     const small = this.w < 460, radius = small ? 8 : 12;

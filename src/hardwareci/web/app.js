@@ -2,6 +2,8 @@
 
 const $ = id => document.getElementById(id);
 const db = JSON.parse($("workspace").textContent);
+db.sheets ??= [];
+const canDesign = Boolean(db.token && typeof startDesign === "function");
 $("workspace").remove();
 const esc = value => String(value ?? "").replace(/[&<>"']/g, s => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[s]));
 const icon = (name, size = 17) => `<svg class="ico" aria-hidden="true" width="${size}" height="${size}"><use href="#i-${name}"/></svg>`;
@@ -30,12 +32,13 @@ const classes = {1: "顶层", 2: "底层", 12: "多层"};
 const state = {
   tab: "issues", board: 0, issue: 0, network: 0, signal: 0, receiver: "", test: 0, variant: "bad",
   filter: "", search: "", rows: [], pane: "list", busy: false, schZoom: 1, compare: null,
-  pairs: 0, groups: 0, channel: "",
+  pairs: 0, groups: 0, channel: "", design: false,
 };
 const board = () => db.boards[state.board];
 const report = () => board()?.report;
 const regression = () => db.suite.cases[state.test];
 const isCase = () => state.tab === "cases";
+const isSheet = () => state.tab === "sheet";
 const isPCB = () => ["issues", "nets"].includes(state.tab);
 const isGroup = () => ["groups", "pairs"].includes(state.tab);
 const channels = () => ["ddr", "groups", "pairs"].filter(k => k === "ddr" ? signals.length : report()?.signal_groups?.[k].length);
@@ -75,6 +78,11 @@ function normalizeIssues(b) {
 const viewer = new BoardViewer($("board"), {
   pick(type, key) {
     if (isCase()) return;
+    if (state.design) {
+      if (type === "issue") return viewer.select(issues[key], true);
+      viewer.select({paths: [{net: key, color: "#ffe070"}]}, false);
+      return message(key);
+    }
     if (type === "issue") {
       if (state.tab !== "issues") return;
       clearSearch();
@@ -106,7 +114,7 @@ const viewer = new BoardViewer($("board"), {
 });
 
 let opening = 0;
-async function openView(index, tab = "issues") {
+async function openView(index, tab = "issues", design = false, caseName = "") {
   const order = ++opening;
   const read = async key => {
     const item = key === "suite" ? db.suite : db.boards[key];
@@ -120,7 +128,7 @@ async function openView(index, tab = "issues") {
   };
   $("app").setAttribute("aria-busy", "true");
   try {
-    if (db.boards.length) await read(index);
+    if (db.boards.length && tab !== "cases") await read(index);
     if (tab === "cases" && db.suite) await read("suite");
   } catch {
     if (order === opening) modal("记录已更新", '<p>无法读取当前版本的本机记录。</p><button class="outline" data-action="reload">刷新工作台</button>');
@@ -129,9 +137,13 @@ async function openView(index, tab = "issues") {
     if (order === opening) $("app").removeAttribute("aria-busy");
   }
   if (order !== opening) return false;
-  if (db.boards.length && (tab !== "cases" || !viewer.data)) loadBoard(index);
-  if (tab === "cases" && db.suite) switchTab(tab);
+  if (db.boards.length && tab !== "cases") loadBoard(index);
+  if (tab === "cases" && db.suite) {
+    if (caseName) state.test = Math.max(0, db.suite.cases.findIndex(c => c.name === caseName));
+    switchTab(tab);
+  }
   else if (tab === "nets" || channels().includes(tab) || (tab === "fix" && board()?.fix)) switchTab(tab);
+  if (design && db.token) await startDesign();
   return true;
 }
 function loadBoard(index) {
@@ -155,46 +167,52 @@ function loadBoard(index) {
 
 function header() {
   const b = board(), cases = isCase();
-  const name = b?.eda?.pcbs === 1 ? b.eda.title : boardLabel(b);
-  $("project").dataset.tip = cases ? "切换工程" : b?.title || "切换工程";
+  const name = isSheet() ? state.sheet.title : b?.eda?.pcbs === 1 ? b.eda.title : boardLabel(b);
+  $("project").dataset.tip = cases ? "切换工程" : name || "切换工程";
   $("project").innerHTML = `${icon(cases ? "flask-conical" : b?.eda ? "cloud-download" : "circuit-board", 19)}
     <span>${esc(cases ? "设计回归" : name || "选择工程")}</span>${icon("chevron-down", 15)}`;
   const tabs = [];
-  if (b) {
+  if (canDesign && (b || cases || isSheet())) tabs.push(["design", "clipboard-list", "设计测试"]);
+  if (b && !isSheet()) {
     tabs.push(["issues", "scan-search", "PCB 检查"]);
-    if (state.channel) tabs.push([state.channel, "route", "高速网络"]);
-    if (b.fix) tabs.push(["fix", "git-compare-arrows", "修复对比"]);
+    if (!cases && state.channel) tabs.push([state.channel, "route", "高速网络"]);
+    if (!cases && b.fix) tabs.push(["fix", "git-compare-arrows", "修复对比"]);
   }
   if (db.suite) tabs.push(["cases", "flask-conical", "回归用例"]);
   $("nav").innerHTML = tabs.map(([tab, sym, text]) => {
-    const live = state.tab === tab || (tab === "issues" && isPCB());
+    const live = state.design ? tab === "design" : state.tab === tab || (tab === "issues" && isPCB());
     return `<button data-action="tab" data-key="${tab}" class="${opt(live)}" aria-current="${live ? "page" : "false"}">${icon(sym)}${text}</button>`;
   }).join("");
   const run = db.token ? `<button class="open-project" aria-label="打开工程" data-tip="打开工程 · 嘉立创 EDA 或本机" data-action="open">
     ${icon("folder-open", 17)}<span>打开工程</span></button>
     <button class="primary ${opt(state.busy, "busy")}" data-action="run" aria-label="${state.busy ? "检查进度" : "运行检查"}">
-    ${icon(state.busy ? "refresh-ccw" : "play", 16)}<span>${state.busy ? "进行中" : "运行检查"}</span></button>` : "";
+    ${icon(state.busy || state.design ? "refresh-ccw" : "play", 16)}<span>${state.busy ? "进行中" : state.design ? "原生重检" : "运行检查"}</span></button>` : "";
   $("actions").innerHTML = `${db.notices.length ? tool("triangle-alert", "待核对的记录", "notices") : ""}
-    ${b || cases ? tool("history", "运行记录与证据", "evidence") : ""}
-    ${b || cases ? tool("download", "导出结果", "export") : ""}${run}`;
-  document.title = `${cases ? "回归用例" : b?.title || "工作台"} · HardwareCI`;
+    ${b || cases || isSheet() ? tool("history", "运行记录与证据", "evidence") : ""}
+    ${b || cases || isSheet() ? tool("download", "导出结果", "export") : ""}${run}`;
+  document.title = `${cases ? "回归用例" : name || "工作台"} · HardwareCI`;
 }
 
 function footer() {
-  const r = report(), item = isCase() ? regression()[state.variant] : null;
+  const r = report(), item = isSheet() ? state.sheet : isCase() ? regression()[state.variant] : null;
   const source = item || r;
   if (!source) { $("status").innerHTML = ""; return; }
-  const counts = item ? [[item.components, "器件"], [item.nets, "网络"], [item.report.results.length, "规则"]]
+  const counts = isSheet() ? [[item.components, "器件"], [item.nets, "网络"], [item.pages.length, "图页"]]
+    : item ? [[item.components, "器件"], [item.nets, "网络"], [item.report.results.length, state.design ? "内置规则" : "规则"]]
     : [[r.copper_layers.length, "层"], [r.inventory.components, "器件"], [r.inventory.nets, "网络"],
        [r.inventory.lines, "线段"], [r.inventory.vias, "过孔"]];
   $("status").innerHTML = `<button data-action="evidence">${icon("shield-check", 15)}
     嘉立创 EDA ${esc(source.evidence.cli.version.split(".").slice(0, 3).join("."))}<span class="muted">· 隔离副本</span></button>
     <span class="stats">${counts.map(([n, l]) => `<span>${number(n)} ${l}</span>`).join("")}</span>
-    <span class="grow"></span><button data-action="evidence" class="record">${icon("clock-3", 14)}记录于 ${stamp(item ? db.suite.stamp : board().stamp)}</button>`;
+    <span class="grow"></span><button data-action="evidence" class="record">${icon("clock-3", 14)}记录于 ${stamp(isSheet() ? item.stamp : item ? db.suite.stamp : board().stamp)}</button>`;
 }
 
 function switchTab(tab, focus = true) {
   closePop();
+  state.design = false;
+  $("desk").classList.remove("design-mode");
+  $("left").setAttribute("aria-label", "选择检查项");
+  $("right").setAttribute("aria-label", "检查详情");
   state.tab = tab;
   if (isGroup() || tab === "ddr") state.channel = tab;
   state.filter = state.search = "";
@@ -217,6 +235,7 @@ function switchTab(tab, focus = true) {
   if (db.token) {
     const query = new URLSearchParams({tab});
     if (!isCase()) query.set("board", board().id);
+    else { query.set("case", regression().name); query.set("variant", state.variant); }
     history.replaceState(null, "", "#" + query);
   }
 }
@@ -269,7 +288,7 @@ function selectCurrent(focus) {
 function mobile(pane) {
   state.pane = pane;
   $("desk").dataset.pane = pane;
-  $("mobileSwitch").innerHTML = [["list", names[state.tab]], ["detail", isCase() ? "规则详情" : "详情"]]
+  $("mobileSwitch").innerHTML = [["list", state.design ? "设计要求" : names[state.tab]], ["detail", state.design ? "测试与差异" : isCase() ? "规则详情" : "详情"]]
     .map(([key, text]) => `<button class="${opt(key === pane)}" data-action="mobile" data-key="${key}">${text}</button>`).join("");
 }
 function listHead() {
@@ -662,7 +681,8 @@ function changeText(obj) {
   if (obj == null) return "无";
   if (typeof obj === "number") return number(obj);
   if (typeof obj !== "object") return String(obj);
-  if (Array.isArray(obj)) return obj.map(([part, pin]) => String(part).split("@")[0] + "." + pin).join(", ");
+  if (Array.isArray(obj) && obj.every(t => Array.isArray(t) && t.length === 2))
+    return obj.map(([part, pin]) => String(part).split("@")[0] + "." + pin).join(", ");
   return obj.raw || obj.refdes || JSON.stringify(obj);
 }
 function renderCase() {
@@ -701,6 +721,7 @@ function caseDetail() {
       <details><summary>实际值与规则</summary>${literal({observed: row.observed, expected: row.expected})}</details>
     </details>`).join("");
   return `<section class="section">${focusTitle(variants[state.variant], `<p class="muted">${items.length} 条规则 · 原理图与设计约束</p>`, false)}
+    ${db.token ? `<button class="outline" data-action="tab" data-key="design">${icon("clipboard-list")}审查设计规则</button>` : ""}
     <div class="rule-counts">${Object.keys(status).filter(s => status[s] || s === "PASS").map(s =>
       pill(`${states[s] || s} ${status[s]}`, tones[s] || "")).join("")}</div></section>${rules}`;
 }
@@ -739,23 +760,25 @@ function modal(title, contents, size = "") {
 function projectPicker() {
   const items = db.boards.map((b, i) => {
     const r = b.report, fix = b.fix;
-    return `<button class="project-row ${opt(!isCase() && state.board === i)}" data-action="switch" data-key="${i}">
+    return `<button class="project-row ${opt(!isCase() && !isSheet() && state.board === i)}" data-action="switch" data-key="${i}">
       ${icon(b.eda ? "cloud-download" : "circuit-board", 21)}<span><b>${esc(boardLabel(b))}</b>
       ${b.eda ? `<small>${esc(b.eda.title)} · ${esc(stamp(b.eda.stamp))}</small>` : ""}
       <small>${r.copper_layers.length} 层 · ${r.inventory.components} 器件 · ${esc(r.project_sha256.slice(0, 8))}</small></span>
       ${fix ? pill(fix.record.violations.join(" → ") + " 复验", "green") : r.pcb_drc.violations ?
         pill(r.pcb_drc.violations + " 处违规", "red") : pill("DRC 通过", "green")}${icon("chevron-right", 15)}</button>`;
   }).join("");
-  const search = db.boards.length > 4 ? `<div class="find board-search"><label>${icon("search", 16)}
+  const sheets = db.sheets.map((s,i) => `<button class="project-row ${opt(isSheet() && state.sheet.id === s.id)}" data-action="sheet" data-key="${i}">
+    ${icon("file-text", 20)}<span><b>${esc(s.title)}</b><small>仅原理图 · ${number(s.components)} 器件 · ${shortId(s.sha)}</small></span>${icon("chevron-right", 15)}</button>`).join("");
+  const search = db.boards.length + db.sheets.length > 4 ? `<div class="find board-search"><label>${icon("search", 16)}
     <input type="search" id="boardSearch" aria-label="搜索工程" placeholder="搜索工程、PCB 或哈希" autocomplete="off"></label></div>` : "";
-  modal("选择工程", search + items + (db.suite ? `<button class="project-row ${opt(isCase())}" data-action="tab" data-key="cases">
+  modal("选择工程", search + items + sheets + (db.suite ? `<button class="project-row ${opt(isCase())}" data-action="tab" data-key="cases">
     ${icon("flask-conical", 20)}<span><b>设计回归</b><small>4 组基线 · 6 组扩展场景</small></span>${icon("chevron-right", 15)}</button>` : "")
     + `<p id="emptySearch" hidden class="muted">没有匹配的工程</p>`
     + (db.token ? `<button class="outline" data-action="open">${icon("folder-open")}打开其他工程</button>` : ""));
   $("boardSearch")?.addEventListener("input", e => {
     const rows = [...$("dialog").querySelectorAll(".project-row")], q = e.target.value.trim().toLowerCase();
     for (const [i, row] of rows.entries()) {
-      row.hidden = !(row.textContent + " " + (db.boards[i]?.id || "")).toLowerCase().includes(q);
+      row.hidden = !(row.textContent + " " + (db.boards[i]?.id || db.sheets[i-db.boards.length]?.id || "")).toLowerCase().includes(q);
     }
     $("emptySearch").hidden = rows.some(row => !row.hidden);
     $("dialog").querySelector(".modal-body").scrollTop = 0;
@@ -772,9 +795,13 @@ function sessionInfo(entry) {
     <pre>${cli.commands.map(esc).join("\n")}</pre></details>`;
 }
 function evidence() {
+  const design = state.design && lab?.result ? `<details class="raw-detail"><summary>当前设计测试 · ${number(lab.result.report.results.length)} 条规则</summary>
+    <p class="mono">design/${esc(lab.result.record.id)}/</p>${literal(lab.result.record)}</details>` : "";
+  if (isSheet()) return modal("原理图证据", `<h3>${esc(state.sheet.title)}</h3>
+    <p class="hash">${esc(state.sheet.sha)}</p>${sessionInfo(state.sheet)}${design}${literal(state.sheet.drc)}`);
   if (isCase()) {
     const c = regression();
-    modal("回归证据", `<h3>${esc(c.title)}</h3>${["good", "bad"].map(k => sessionInfo(c[k]) + literal({
+    modal("回归证据", `<h3>${esc(c.title)}</h3>${design}<h3>内置用例</h3>${["good", "bad"].map(k => sessionInfo(c[k]) + literal({
       project_sha256: c[k].report.snapshot_sha256, rules_sha256: c[k].report.rules_sha256,
     })).join("")}<p class="muted">本页为原生原理图与 HardwareCI 设计规则的记录，不代替原生 PCB DRC。</p>`);
     return;
@@ -791,7 +818,7 @@ function evidence() {
   const sch = r.schematic.drc?.map(item => `<p>${pill(item.type, item.type === "warn" ? "amber" : "red")}
     ${esc(item.rule)} · ${esc([...new Set((item.primitives || []).map(p => String(p.name || "").split("(")[0]))].join(", "))}</p>`).join("");
   const ddr = r.ddr3l;
-  modal("运行记录与证据", `<h3>${esc(b.title)}</h3>${source}
+  modal("运行记录与证据", `<h3>${esc(b.title)}</h3>${source}${design}
     <p class="hash">${esc(r.project_sha256)}</p>${history}${fixedHistory}
     <h3>原生 PCB DRC ${pill(r.pcb_drc.violations + " 处违规", r.pcb_drc.violations ? "red" : "green")}</h3>
     <dl>${Object.entries(r.pcb_drc.by_category).map(([type, n]) => field(cats[type] || type, number(n))).join("")}
@@ -827,7 +854,12 @@ function plan() {
       `<div class="plan-op"><b>${esc(op.net)}</b><span>${esc(op.id)}</span><strong>${op.before_mil} → ${op.after_mil} mil</strong></div>`).join("")}`, "wide");
 }
 function exportsMenu() {
-  const choices = [["file-json", "原始检查报告", "report"]];
+  const choices = [["file-json", isCase() ? "内置用例报告" : "原生检查报告", "report"]];
+  const design = state.design && lab?.result ? [["report", "设计测试报告", "file-json"], ["yaml", "已批准规则", "file-text"],
+    ["plan", "规则修复计划", "clipboard-list"], ...(lab.result.diff ? [["diff", "基线差异", "git-compare"]] : [])]
+    .map(([key, name, sym]) => labButton(key, name, sym, "")).join("") + "<hr>" : "";
+  if (isSheet()) return design + `<button data-action="lab-drc">${icon("file-json",16)}原理图 DRC</button>`
+    + (state.sheet.image ? `<button data-action="lab-image">${icon("image",16)}原理图 PNG</button>` : "");
   if (!isCase() && issues.length) choices.push(["file-text", "全部违规 CSV", "violations"]);
   if (!isCase() && (report().signal_groups?.groups.length || report().signal_groups?.pairs.length))
     choices.push(["route", "高速网络 CSV", "signals"]);
@@ -835,7 +867,7 @@ function exportsMenu() {
   if (!isCase() && board().plan) choices.push(["clipboard-list", "审批计划", "plan"]);
   if (isCase()) choices.push(["git-compare", "设计差异", "diff"]);
   choices.push(["image", isCase() ? "原理图 PNG" : "画布 PNG", "png"]);
-  return choices.map(([sym, name, key]) => `<button data-action="save-${key}">${icon(sym, 16)}${name}</button>`).join("");
+  return design + choices.map(([sym, name, key]) => `<button data-action="save-${key}">${icon(sym, 16)}${name}</button>`).join("");
 }
 function tableExport(key) {
   const r = report(), project = [r.project_sha256, r.pcb.name, r.pcb.uuid];
@@ -939,7 +971,7 @@ async function importFiles(items, folder) {
     : /\.(eprj2|epro2|eprj3)$/i.test(path));
   const projects = set.filter(([name]) => !name.includes("/") && /\.(eprj2|eprj3|epro2)$/i.test(name));
   if (projects.length !== 1) return openDialog("请一次选择一个 .eprj2、.epro2 文件，或直接包含 .eprj3 的工程文件夹。");
-  if (/\.eprj3$/i.test(projects[0][0]) && !set.some(([name]) => /\.epcb2$/i.test(name)))
+  if (/\.eprj3$/i.test(projects[0][0]) && !set.some(([name]) => /\.(epcb2|esch2)$/i.test(name)))
     return openDialog(".eprj3 只是索引。请拖入它所在的工程文件夹，包含 pcb、sch 等子目录。");
   if (set.reduce((s, [, f]) => s + f.size, 0) > 256 * 1024 * 1024 || set.length > 4096)
     return openDialog("工程超过 256 MiB 或 4096 个文件。");
@@ -969,9 +1001,10 @@ function runDialog(only, archiveId) {
   if (state.busy) {
     return headerBusy("正在处理", state.busy);
   }
-  const i = db.targets.findIndex(t => isCase() ? t.kind === "examples"
+  const i = db.targets.findIndex(t => isSheet() ? t.kind === "schematic" && t.sha === state.sheet.sha
+    : isCase() ? t.kind === "examples"
     : t.sha === report()?.project_sha256 && (t.pcb === report()?.pcb.uuid || ["reference", "index"].includes(t.kind)));
-  if (!only && i < 0 && board() && !isCase()) {
+  if (!only && i < 0 && (board() || isSheet()) && !isCase()) {
     return openDialog("当前记录没有关联的工程，请重新从 EDA 导入或选择本机文件。");
   }
   const selectedTarget = only ? (only.find(id => db.targets[id].kind === "batch") ?? only[0]) : Math.max(0, i);
@@ -987,13 +1020,14 @@ function runDialog(only, archiveId) {
   });
   modal("运行检查", `${singleSource || local ? `<h3 class="eda-title">${esc((singleSource || local).title)}</h3>` : ""}
     <label class="target">检查对象<select id="target">${options.join("")}</select></label>
-    <div id="scope"></div><div class="modal-actions"><button data-action="close">取消</button>
+    <div id="scope"></div><div id="snapshotMatch"></div><div class="modal-actions"><button data-action="close">取消</button>
     <button id="start" class="primary" data-action="start">${icon("play", 15)}开始检查</button></div>`);
   const explain = () => {
     const t = db.targets[Number($("target").value)];
     const desc = t.kind === "reference" ? "从 GitHub 获取 xiangfeng681-lang/h618-devboard 固定版本并核验哈希。CC BY-NC-SA 4.0，仅限非商用。"
       : t.kind === "examples" ? "重新提取 10 组、共 20 份原理图快照，运行设计规则和语义差异对照。"
-      : t.kind === "index" ? "在本机隔离目录读取可选 PCB 清单。"
+      : t.kind === "index" ? "在本机隔离目录读取文档清单。"
+      : t.kind === "schematic" ? "仅提取原理图、器件属性、网表及原生原理图 DRC。没有可检查的 PCB，不计为 PCB 通过。"
       : t.kind === "batch" ? "逐块运行原生 PCB DRC、飞线统计和引脚核对。没有关联原理图的板会标为核对未知。"
       : "在独立副本上执行嘉立创原生 PCB DRC，核对原理图、网络和焊盘。";
     $("scope").innerHTML = `${t.source ? `<div class="eda-summary">
@@ -1007,7 +1041,14 @@ function runDialog(only, archiveId) {
       ${t.skipped ? `<p class="caution">索引中另有 ${t.skipped} 个空 PCB，未纳入检查，不计为通过。</p>` : ""}
       ${only && items.filter(x => x.kind === "pcb").length > 16 ? '<p class="muted">此工程超过 16 块 PCB，请逐块检查。</p>' : ""}
       <p class="muted">检查需要嘉立创 EDA 专业版桌面端。不会执行修复或创建云工程。</p>`;
-    $("start").innerHTML = icon("play", 15) + (t.kind === "reference" ? "获取并检查" : t.kind === "index" ? "读取清单" : "开始检查");
+    const existing = t.kind === "schematic" ? db.sheets.findIndex(s => s.sha === t.sha && s.uuid === t.pcb)
+      : canDesign && t.kind === "pcb" ? db.boards.findIndex(b =>
+      b.id === t.sha + ":" + t.pcb && b.report.pin_check.status !== "UNKNOWN") : -1;
+    const known = t.kind === "schematic" ? db.sheets[existing] : db.boards[existing];
+    $("snapshotMatch").innerHTML = existing < 0 ? "" : `<div class="reuse">
+      <p>工程与文档指纹一致 · 已核验于 ${esc(stamp(known.stamp))}</p>
+      <button class="outline" data-action="${t.kind === "schematic" ? "sheet" : "reuse"}" data-key="${existing}">${icon("clipboard-list")}使用已有快照做设计测试</button></div>`;
+    $("start").innerHTML = icon("play", 15) + (existing >= 0 ? "完整重检" : t.kind === "reference" ? "获取并检查" : t.kind === "index" ? "读取清单" : "开始检查");
   };
   $("target").addEventListener("change", explain);
   explain();
@@ -1051,7 +1092,7 @@ async function updateJob(target, received) {
       if (!busy) header();
       if (target !== undefined || (!busy && edaBusy)) headerBusy(edaBusy ? "嘉立创 EDA" : "正在检查", text);
       if ($("phase")) $("phase").textContent = text;
-      pollTimer = setTimeout(() => updateJob(), edaBusy ? 650 : 1850);
+      pollTimer = setTimeout(() => updateJob(), edaBusy ? 450 : 700);
     } else if (activeJob === job.id || target !== undefined) {
       const hiddenEda = edaBusy && !$("dialog").open && received === undefined;
       edaBusy = state.busy = false;
@@ -1073,6 +1114,7 @@ async function updateJob(target, received) {
         if (job.state === "downloaded") return edaDownloaded(job);
         if (job.state === "error") return edaError(job.error);
       }
+      if (job.kind === "repair") return repairFinished(job);
       if (job.state === "ready") {
         runDialog(job.options, lastImport.id);
       }
@@ -1101,7 +1143,8 @@ function step(direction) {
 }
 function expand() {
   $("app").classList.toggle("expanded");
-  if (isCase()) renderCase();
+  if (isSheet()) renderWorksheet();
+  else if (isCase()) renderCase();
   else {
     viewer.measure(); drawTools();
   }
@@ -1113,6 +1156,7 @@ function showLayerChoices() {
 }
 function action(el) {
   const {action: name, key} = el.dataset, index = Number(key);
+  if (name.startsWith("lab-")) return designAction(el, name.slice(4), key);
   if (name.startsWith("save-")) { closePop(); exportFile(name.slice(5)); return; }
   if (name === "tab" || name === "switch") $("dialog").close();
   switch (name) {
@@ -1130,7 +1174,12 @@ function action(el) {
     case "projects": return projectPicker();
     case "reload": return location.reload();
     case "switch": return openView(index);
-    case "tab": return key === "cases" ? openView(state.board, key) : switchTab(key);
+    case "sheet": $("dialog").close(); return openWorksheet(index);
+    case "reuse": $("dialog").close(); return openView(index, "issues", true);
+    case "tab":
+      if (key === "design") return startDesign();
+      if (key === "cases" || board()?.deferred || isSheet()) return openView(state.board, key);
+      return switchTab(key);
     case "channel": return switchTab(key);
     case "cases": return openView(state.board, "cases");
     case "issues": return switchTab("issues", false);
@@ -1175,7 +1224,10 @@ function action(el) {
     case "expand": return expand();
     case "comparison": viewer.mode = key; return drawTools();
     case "receiver": state.receiver = key; return selectCurrent(true);
-    case "variant": state.variant = key; renderCase(); detail(); return footer();
+    case "variant":
+      state.variant = key; renderCase(); detail(); footer();
+      if (state.design) return startDesign();
+      return;
     case "sch-in": case "sch-out": case "sch-fit":
       state.schZoom = name === "sch-fit" ? 1 : clamp(state.schZoom * (name === "sch-in" ? 1.4 : 1 / 1.4), 1, 9);
       return resizeSheet();
@@ -1222,7 +1274,7 @@ document.addEventListener("keydown", e => {
     else if ($("app").classList.contains("expanded")) expand();
     return;
   }
-  if (e.target.matches("input,select,[role=slider]") || !$("listHead").childElementCount) return;
+  if (e.target.matches("input,select,textarea,[role=slider]") || state.design || !$("listHead").childElementCount) return;
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
     e.preventDefault(); step(e.key === "ArrowDown" ? 1 : -1);
   }
@@ -1285,18 +1337,31 @@ async function start() {
       sessionStorage.removeItem("hardwareci-run");
     } catch {}
   }
-  if (db.boards.length || db.suite) {
-    const q = new URLSearchParams(location.hash.slice(1));
-    const key = completed?.board || q.get("board");
+  if (db.token && importing && !activeJob && !completed) openDialog();
+  const q = new URLSearchParams(location.hash.slice(1));
+  const sheet = completed?.sheet || (!completed && q.get("sheet"));
+  const recentSheet = db.targets[db.recent?.options?.[0]];
+  const match = db.sheets.findIndex(s => s.id === sheet || (landing && !completed && s.sha === recentSheet?.sha));
+  if (match >= 0 || (!db.boards.length && !db.suite && db.sheets.length)) {
+    await openWorksheet(Math.max(0, match));
+  } else if (db.boards.length || db.suite) {
+    const recent = db.targets[db.recent?.options?.[0]];
+    const lastBoard = db.boards.find(b => b.id === recent?.sha + ":" + recent?.pcb);
+    const key = completed?.board || q.get("board") || (landing && lastBoard?.id);
     const active = db.boards.findIndex(b => b.id === key || (key && b.fix?.after.id === key));
-    const page = completed?.suite || !db.boards.length ? "cases" : completed?.board ? "issues" : q.get("tab") || "issues";
-    if (!await openView(Math.max(0, active), page)) return;
+    const design = canDesign && (landing || importing || q.get("tab") === "design" || completed?.board);
+    const wantCase = db.suite && !completed?.board && (completed?.suite || !db.boards.length
+      || q.get("tab") === "cases" || (design && (q.has("case") || (!key && !q.has("board")))));
+    const page = wantCase ? "cases" : completed?.board || design ? "issues" : q.get("tab") || "issues";
+    if (wantCase) state.variant = q.get("variant") === "good" ? "good" : "bad";
+    const example = q.get("case") || (design ? "02-resistor-regression" : "");
+    if (!await openView(Math.max(0, active), page, design && (!key || active >= 0), example)) return;
     if (completed?.board && board().fix?.after.id === completed.board) {
       switchTab("fix"); viewer.mode = "after"; drawTools();
     }
     if (!completed && key && active < 0) message("指定的记录不存在，已打开首条完整记录。", true);
   }
-  if (!db.suite && !db.boards.length) {
+  if (!db.suite && !db.boards.length && !db.sheets.length) {
     header();
     $("desk").hidden = true;
     $("empty").hidden = false;
@@ -1304,9 +1369,8 @@ async function start() {
       ${db.token ? `<button data-action="open" class="primary">${icon("folder-open")}打开工程</button>` : ""}`;
   }
   if (db.token) updateJob();
-  if (db.token && importing && !activeJob && !completed) openDialog();
-  if (db.token && landing && !db.boards.length && !completed && !activeJob) {
-    const first = db.targets.find(t => t.kind === "pcb" || t.kind === "index");
+  if (db.token && landing && !db.boards.length && !db.sheets.length && !completed && !activeJob) {
+    const first = db.targets.find(t => ["pcb","schematic","index"].includes(t.kind));
     if (first) runDialog(db.targets.filter(t => t.sha === first.sha).map(t => t.id));
   }
   if (completed?.results?.length > 1 || completed?.failures?.length) {
@@ -1320,7 +1384,8 @@ async function start() {
     }).join("");
     const failed = completed.failures.map(f => `<p class="red">${esc(f.title)}：${esc(f.reason)}</p>`).join("");
     modal("多板检查结果", (source ? `<h3 class="eda-title">${esc(source)}</h3>` : "") + items + failed);
-  } else if (completed) message(completed.suite ? "10 组回归检查完成" : "检查完成 · 原生 PCB DRC " + number(completed.drc) + " 处违规");
+  } else if (completed) message(completed.sheet ? "原理图提取完成 · 未执行 PCB DRC" :
+    completed.suite ? "10 组回归检查完成" : "检查完成 · 原生 PCB DRC " + number(completed.drc) + " 处违规");
 }
 window.addEventListener("hashchange", () => { if (db.token) start(); });
 start();

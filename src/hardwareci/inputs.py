@@ -74,9 +74,9 @@ def _manifest(header: bytes, total: int) -> tuple[Path, dict[Path, int]]:
         raise HardwareCIError("工程索引缺失、不唯一或文件大小不匹配")
     index = indexes[0]
     if index.suffix.lower() == ".eprj3":
-        if not any(p.suffix.lower() == ".epcb2" for p in files):
+        if not any(p.suffix.lower() in {".epcb2", ".esch2"} for p in files):
             raise HardwareCIError(
-                ".eprj3 只是索引，请选择含 pcb 和 sch 子目录的完整工程文件夹。"
+                ".eprj3 只是索引，请选择含原理图或 PCB 数据的完整工程文件夹。"
             )
     elif len(files) != 1:
         raise HardwareCIError("请一次选择一个工程")
@@ -211,7 +211,7 @@ def folder_boards(project: Path) -> list[dict]:
             raise HardwareCIError("PCB 文档标识重复")
         layouts[uid] = populated
     if (
-        not index
+        (not index and not profile.get("sheets"))
         or layouts.keys() != index.keys()
         or any(i["uuid"] != uid for uid, i in index.items())
     ):
@@ -227,8 +227,25 @@ def folder_boards(project: Path) -> list[dict]:
     ]
 
 
+def schematic_id(project: Path) -> str:
+    """Only an explicitly empty PCB inventory may use schematic-only extraction."""
+    if project.suffix.lower() != ".eprj3" or folder_boards(project):
+        raise HardwareCIError("不能忽略非空 PCB。")
+    profile = json.loads(project.read_text("utf-8-sig"))["profile"]
+    sheets = profile.get("sheets", {})
+    schemas = profile.get("schematics", {})
+    ids = {p["schematic_uuid"] for p in sheets.values()}
+    if len(ids) != 1 or ids != schemas.keys() or not all(ids):
+        raise HardwareCIError("仅原理图模式需要一份完整的原理图及其全部图页。")
+    uid = next(iter(ids))
+    if (schemas[uid].get("uuid") != uid or any(s.get("uuid") != k for k, s in sheets.items())
+            or len(list((project.parent / "sch").rglob("*.esch2"))) != len(sheets)):
+        raise HardwareCIError("原理图索引与图页不一致。")
+    return uid
+
+
 def inspect(
-    project: Path, out: Path, executable: str | None
+    project: Path, out: Path, executable: str | None, *, allow_schematic: bool = False
 ) -> tuple[Path, list[dict]]:
     ext = project.suffix.lower()
     if ext == ".epro2":
@@ -264,6 +281,9 @@ def inspect(
     else:
         raise HardwareCIError("不支持的工程格式")
     if not boards:
+        if allow_schematic and ext in (".eprj3", ".epro2"):
+            schematic_id(project)
+            return project, []
         raise HardwareCIError("未找到有器件或布线的 PCB，未判定为通过。")
     ids = {b["uuid"] for b in boards}
     if len(ids) != len(boards) or not all(isinstance(i, str) and i for i in ids):

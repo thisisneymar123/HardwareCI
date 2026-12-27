@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import re
 from datetime import datetime
 from pathlib import Path
 
 from . import examples, h618, pcb
 from .errors import HardwareCIError
+from .ir.normalize import covered
 from .pcb_references import REFERENCES
 from .repair.pcb import check_approval, verify_readback
 from .repair.planner import digest
+from .rules.engine import check_snapshot
 
 _BAD_INPUT = (
     HardwareCIError,
@@ -92,11 +95,25 @@ def board_title(board: dict) -> str:
     return board.get("name") or board.get("board") or board["uuid"]
 
 
-def _load_board(folder: Path) -> tuple[dict, dict]:
+def _fingerprint(folder: Path) -> tuple:
+    # Even restored timestamps must not conceal a changed archive or plan.
+    def sha(name):
+        with _file(folder, name).open("rb") as stream:
+            return hashlib.file_digest(stream, "sha256").hexdigest()
+
+    return (
+        sha("native.json"), sha("report.json"), _stamp(folder / "report.json"),
+        *(sha(name) if (folder / name).is_file() else None for name in ("input.json", "plan.json")),
+    )
+
+
+def _load_board(folder: Path, signature: tuple | None = None) -> tuple[dict, dict]:
     raw = _read(folder, "native.json")
     data, evidence = raw["data"], raw["evidence"]
     _session(evidence)
     saved = _read(folder, "report.json")
+    if "native_sha256" in saved:
+        _require(saved["native_sha256"] == (signature or _fingerprint(folder))[0], "changed native data")
     sha = saved["project_sha256"]
     _require(
         evidence["source_scope"] == "LOCAL_ISOLATED_COPY"
@@ -106,6 +123,8 @@ def _load_board(folder: Path) -> tuple[dict, dict]:
     )
     routes = {}
     report = pcb.summarize(data, sha, evidence, geometry=routes)
+    if "native_sha256" in saved:
+        report["native_sha256"] = saved["native_sha256"]
     # Early audits predate these optional measurements; derive them only from native data.
     for key, value in report.items():
         if key not in {"ddr3l", "signal_groups"} or key in saved:
@@ -214,7 +233,7 @@ def _drawing(data: dict) -> dict:
     }
 
 
-def _verify_pair(folder: Path, boards: dict, raw: dict) -> tuple[str, str, dict]:
+def _verify_pair(folder: Path, boards: dict, raw: dict, verified: dict) -> tuple[str, str, dict]:
     fix = _read(folder, "repair.json")
     _require(
         fix["status"] == "VERIFIED_FIX" and not fix["reasons"], "unverified repair"
@@ -227,7 +246,7 @@ def _verify_pair(folder: Path, boards: dict, raw: dict) -> tuple[str, str, dict]
     change = fix["mutation"]
     sessions = []
     for rel, selected in (("before", base), ("after", post)):
-        audited, _ = _load_board(folder / rel)
+        audited = verified[folder / rel]
         _require(
             audited["id"] == selected["id"]
             and audited.get("plan") == selected.get("plan"),
@@ -277,7 +296,7 @@ def _verify_pair(folder: Path, boards: dict, raw: dict) -> tuple[str, str, dict]
     )
 
 
-def _suite(folder: Path) -> dict:
+def _suite(folder: Path, snapshots: dict) -> dict:
     summary = _read(folder, "summary.json")
     _require(
         summary["mode"] == "online"
@@ -296,6 +315,7 @@ def _suite(folder: Path) -> dict:
             prefix = "evidence/" + name.replace("scenario-", "sc-") + "-" + variant
             snapshot = _read(folder, prefix + ".json")
             _session(snapshot["evidence"])
+            snapshots[f"case:{name}:{variant}"] = snapshot
             report = _read(folder, f"{name}/{variant}/report.json")
             _require(
                 report == item["report"]
@@ -320,6 +340,47 @@ def _suite(folder: Path) -> dict:
     }
 
 
+def _schematic(folder: Path) -> tuple[dict, dict]:
+    source = _read(folder, "schematic.json")
+    snap = _read(folder, "snapshot.json")
+    cli = snap["evidence"]["cli"]
+    _session(snap["evidence"])
+    pages = snap["evidence"]["pages"]
+    ids = [p["uuid"] for p in pages]
+    loaded = [p["uuid"] for p in snap["evidence"]["loaded_pages"]]
+    sha, uid = source["project_sha256"], source["schematic_uuid"]
+    _require(
+        source["snapshot_sha256"] == digest(snap) and covered(snap)
+        and snap["source"]["adapter"] == "easyeda"
+        and snap["source"]["project_sha256"] == sha and re.fullmatch("[a-f0-9]{64}", sha)
+        and snap["source"]["client_version"] == cli["version"]
+        and isinstance(source["pages"], list)
+        and len(ids) == len(loaded) == len(set(ids)) == len(source["pages"]) == snap["coverage"]["pages_expected"]
+        and set(ids) == set(loaded) == set(source["pages"]) and all(ids)
+        and all(c["page_id"] in ids for c in snap["components"])
+        and isinstance(source["title"], str) and isinstance(uid, str) and uid,
+        "unverified schematic coverage",
+    )
+    image = None
+    if source.get("preview_sha256"):
+        png = _file(folder, "sheet.png").read_bytes()
+        _require(
+            len(ids) == 1 and png.startswith(b"\x89PNG\r\n\x1a\n")
+            and hashlib.sha256(png).hexdigest() == source["preview_sha256"],
+            "schematic preview mismatch",
+        )
+        image = base64.b64encode(png).decode("ascii")
+    native = check_snapshot(snap, {"schema_version": 1, "rules": [{"id": "SCH-DRC", "type": "native_drc"}]})
+    return {
+        "id": f"sch:{sha}:{uid}", "title": source["title"], "sha": sha, "uuid": uid,
+        "stamp": _stamp(folder / "schematic.json"), "image": image, "pages": pages,
+        "drc": native["results"][0], "components": len(snap["components"]), "nets": len(snap["nets"]),
+        "parts": [{k: c[k] for k in ("refdes", "page_id", "value_raw", "pins")} for c in snap["components"]],
+        "evidence": {k: snap["evidence"][k] for k in ("cli", "session_close")},
+        "path": _label(folder / "snapshot.json"),
+    }, snap
+
+
 def _folders(root: Path, depth=3):
     if not root.is_dir():
         return
@@ -338,18 +399,37 @@ def _folders(root: Path, depth=3):
                     "local-import",
                     "evidence",
                     "ui-inputs",
+                    "design",
                 }
             ):
                 yield from _folders(item, depth - 1)
 
 
-def catalog(runs: Path, repairs: list[Path], root=Path(".")) -> dict:
+def catalog(runs: Path, repairs: list[Path], root=Path("."), *, cache=None, sources=None) -> dict:
     """Group identical board revisions by hash+PCB. Never merge on a display name."""
     folders = {f.resolve() for base in [runs, *repairs] for f in _folders(base)}
     boards, raw, history, notices = {}, {}, {}, []
+    verified, refreshed = {}, {}
+    sheets = {}
+    by_key = {}
     suites = [root / "docs/evidence/online-six-20261221"]
     fixes = []
-    for folder in sorted(folders):
+    def latest(folder):
+        try:
+            return _stamp(folder / "report.json")
+        except OSError:
+            return ""
+
+    for folder in sorted(sorted(folders), key=latest, reverse=True):
+        if sources is not None and (folder / "schematic.json").is_file():
+            try:
+                entry, snap = _schematic(folder)
+                key = entry["id"]
+                if key not in sheets or entry["stamp"] > sheets[key]["stamp"]:
+                    sheets[key] = entry
+                    sources[key] = snap
+            except _BAD_INPUT as exc:
+                notices.append(f"{_label(folder)}: {exc}")
         if (folder / "repair.json").is_file() or folder in [
             p.resolve() for p in repairs
         ]:
@@ -359,15 +439,28 @@ def catalog(runs: Path, repairs: list[Path], root=Path(".")) -> dict:
         if not (folder / "native.json").is_file():
             continue
         try:
-            board, data = _load_board(folder)
+            signature = _fingerprint(folder)
+            cached = cache.get(folder) if cache is not None else None
+            if cached and cached[0] == signature:
+                _, board, data = cached
+            else:
+                board, data = _load_board(folder, signature)
+                _require(signature == _fingerprint(folder), "changed during verification")
+            verified[folder] = board
             key = board["id"]
             if key not in boards or board["stamp"] > boards[key]["stamp"]:
-                board["drawing"] = _drawing(data)
-                boards[key] = board
-                # Only the scoped H618 repair verifier needs both complete raw
-                # netlists. Keep render primitives, not every large native export.
+                # A previously superseded report can become current again.
+                if data is None:
+                    board, data = _load_board(folder, signature)
+                if "drawing" not in board:
+                    board = {**board, "drawing": _drawing(data)}
+                boards[key] = dict(board)
+                by_key[key] = folder
                 if board["report"]["pcb"]["uuid"] == h618.PCB:
                     raw[key] = data
+                else:
+                    data = {k: data[k] for k in ("pcb", "nets", "schematic", "schError", "incomplete_schematic") if k in data}
+            refreshed[folder] = (signature, board, data if by_key[key] == folder else None)
             del data
             history.setdefault(key, []).append(
                 {
@@ -383,7 +476,7 @@ def catalog(runs: Path, repairs: list[Path], root=Path(".")) -> dict:
     hidden = set()
     for folder in sorted(fixes, key=lambda f: f.stat().st_mtime):
         try:
-            before, after, result = _verify_pair(folder, boards, raw)
+            before, after, result = _verify_pair(folder, boards, raw, verified)
             boards[before]["fix"] = {**result, "after": boards[after]}
             hidden.add(after)
         except _BAD_INPUT as exc:
@@ -412,8 +505,23 @@ def catalog(runs: Path, repairs: list[Path], root=Path(".")) -> dict:
         reverse=True,
     ):
         try:
-            suite = _suite(folder)
+            snapshots = {}
+            suite = _suite(folder, snapshots)
+            if sources is not None:
+                sources.update(snapshots)
             break
         except _BAD_INPUT as exc:
             notices.append(f"{_label(folder)}: {exc}")
-    return {"boards": sorted(items, key=priority), "suite": suite, "notices": notices}
+    if sources is not None:
+        for b in items:
+            signature, _, data = refreshed[by_key[b["id"]]]
+            sources[b["id"]] = (b["report"], data, signature[0])
+    if cache is not None:
+        cache.clear()
+        for folder, (signature, board, data) in refreshed.items():
+            if by_key[board["id"]] != folder:
+                board = {k: v for k, v in board.items() if k not in ("drawing", "routes")}
+                data = None
+            cache[folder] = (signature, board, data)
+    return {"boards": sorted(items, key=priority), "suite": suite, "notices": notices,
+            "sheets": sorted(sheets.values(), key=lambda s: s["stamp"], reverse=True)}

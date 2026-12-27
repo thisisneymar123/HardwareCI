@@ -40,7 +40,8 @@ Agent 侧已具备 DeepSeek、Anthropic、OpenAI、Gemini、Mistral、Qwen 的�
 
 导入前在桌面端 4.1.126 逐页核对了器件值、引脚网络和原生原理图 DRC。12 页共 6 个警告，0 个错误。USB 的 D− 在正常版和故障版分别为 42.4 mm 和 48.7 mm。PCIe 的 RX− 分别为 48.5 mm 和 61.4 mm。另对这四个 PCB 运行了原生 `pcb_Drc.check(true, false, false)`，均返回 `false`。云端归档对账及桌面端设计规则的结果独立于 PCB DRC 门禁。
 
-## 复审后的下一步
+## 复审后的进展
 
-1. 取得至少一个真实模型的现场 benchmark 记录，再把 M3/A05 从 `PARTIAL` 提升。
+1. 2026-12-27：公开案例 02 完成 [Codex 会话转交、候选校验、人工确认与两版回归](models.md#无需新增-api-key-的-agent-协作)。A05 的单模型工作流已核实。此次只预览修复；未直连厂商，未做独立多模型盲测。不能把历史实际修复和本次只读运行拼成一次新修复。
 2. GitHub 已通过 API 正常提交并核对远端 `main` 与 Actions 成功；A11 已提升为 `VERIFIED`。
+3. 已对齐手册 A12，完整实机演示视频仍未交付，见[验收表](acceptance.md)。

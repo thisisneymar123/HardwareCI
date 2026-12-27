@@ -31,6 +31,7 @@
     <main id="desk">
       <div class="mobile-switch" id="mobileSwitch"></div>
       <aside id="left" aria-label="选择检查项">
+        <div id="designEditor" class="scroll lab"></div>
         <div id="listHead"></div>
         <div class="scroll" id="list"></div>
         <div id="listFoot"></div>
@@ -46,6 +47,7 @@
         <div class="schematic" id="schematic" hidden></div>
       </section>
       <aside id="right" aria-label="检查详情">
+        <div id="designResults" class="lab"></div>
         <div id="detailTitle"></div>
         <div class="scroll" id="detail"></div>
       </aside>
@@ -55,6 +57,7 @@
   </div>
   <dialog id="dialog" aria-labelledby="modalTitle"></dialog>
   <input id="projectFile" type="file" accept=".eprj2,.epro2,.eprj3" hidden>
+  <input id="rulesFile" type="file" accept=".yaml,.yml,.json" hidden>
   <input id="projectFolder" type="file" webkitdirectory multiple hidden>
   <div id="dropOverlay" hidden>松开以读取本机工程</div>
   <div id="popover" popover="manual"></div>

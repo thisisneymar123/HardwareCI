@@ -4,7 +4,9 @@
 
 [![Core CI](https://github.com/thisisneymar123/HardwareCI/actions/workflows/core-ci.yml/badge.svg)](https://github.com/thisisneymar123/HardwareCI/actions/workflows/core-ci.yml)
 
-**硬件设计回归检查工具。** HardwareCI 通过嘉立创 EDA 专业版桌面端提取网表、执行原生原理图和 PCB DRC，并输出设计规则检查结果和语义差异报告。可直接从已登录的 EDA 选择工程，也可拖入本机文件，不需要事先写板型配置或生成报告。
+**把设计要求变成能重复运行的硬件测试。** HardwareCI 从嘉立创 EDA 专业版提取网表和原生检查结果。你用自然语言描述要求，Agent 提出规则，你确认后由程序判定。换一个工程版本，可以用同一组规则比较结果、定位差异、预览修复计划。
+
+**为什么不能只看 DRC？** [案例 02 实测](docs/models.md#无需新增-api-key-的-agent-协作)：R1 从 4.7 kΩ 变成 47 kΩ，前后两版原理图 DRC 都通过。两条经确认的设计测试却从 2 项通过变成 2 项失败，差异只有一个阻值。此次只生成修复计划，没有写入工程。
 
 原有十组 `examples` 回归必须使用本机已连接的嘉立创 EDA CLI，不会把预设 JSON 当成真实 EDA 结果。新增的 [8 层 Zynq DDR3 专项](docs/ddr3.md) 单独从上游获取 KiCad 原始 PCB 与网表，不计入嘉立创 EDA 或模型成绩。
 
@@ -17,9 +19,13 @@ python -m pip install -e .
 python -m hardwareci ui --open
 ```
 
-Windows 安装后也可双击 [open_workbench.cmd](scripts/open_workbench.cmd)。工作台只监听本机，重新检查需要已经连接的嘉立创 EDA 专业版 CLI。
+Windows 安装后也可双击 [open_workbench.cmd](scripts/open_workbench.cmd)。工作台只监听本机。启动后可先看[案例 02 故障版](http://127.0.0.1:8765/#tab=design&case=02-resistor-regression&variant=bad)。仓库附带真实 EDA 归档，不等于刚刚运行过 EDA。
 
-**从 EDA 导入**：在专业版桌面端登录，点「打开工程 → 从嘉立创 EDA 导入」。搜索工程名，或粘贴专业版编辑器链接、工程 UUID。核对名称后点「导入工程」，选择 PCB，再点「开始检查」。全在线和半离线都在本机生成检查副本，不创建云工程，不要求手动另存。详见[权限和模式说明](docs/workbench.md#从-eda-导入)。
+1. 在「设计测试」输入要求，预览要转交的内容。可使用当前 Agent 会话，也可手填元件值、导入规则文件。工作台默认不调用模型 API。
+2. 核对候选规则、当前版本和比较基线，点击「确认规则并运行」。判定与比较在本机执行，不消耗模型 token。
+3. 查看每条规则的实测值和版本差异。满足条件时会生成修复计划。**确认规则不等于批准修复**，修改隔离副本需要另外核准具体计划。详见[设计测试流程](docs/workbench.md#设计测试)。
+
+**从 EDA 导入**：在专业版桌面端登录，点「打开工程 → 从嘉立创 EDA 导入」。搜索工程名，或粘贴专业版编辑器链接、工程 UUID。核对名称后点「导入工程」，选择目标，再点「开始检查」。无布局且能唯一确认完整原理图的目录工程也能做设计测试，不会计为 PCB DRC 通过。检查副本自动在本机建立，不创建云工程，不要求手动另存。详见[权限和模式说明](docs/workbench.md#从-eda-导入)。
 
 **从本机导入**：直接拖入专业版导出的 `.epro2` 工程包、已关闭的 `.eprj2` 文件或含 `.eprj3` 的完整文件夹。`.epro2` 无需手动解压。刷新网页后可在「打开工程 → 最近导入」继续。
 
@@ -109,7 +115,7 @@ python -m hardwareci repair plan --project $resistor --rules examples/02-resisto
 
 **标题**：HardwareCI：让嘉立创 EDA 工程检查从“能连通”走向“符合设计意图”
 
-**简介**：把嘉立创 EDA 工程拖进 HardwareCI，逐块检查原生 PCB DRC、飞线和引脚连接，在板上定位违规。用 H610 主板查看 DDR4 等长组和差分对，用 H618 的隔离副本对照审批修复前后的 19 处线宽变化。另有四组基线和六组扩展用例，用于原理图回归和语义差异检查。走线长度不是阻抗或时序验收。项目代码公开在 GitHub，结果以真实 EDA 运行证据为准。
+**简介**：从一个原理图 DRC 没有报错的错误阻值出发，展示如何让 Agent 把设计要求变成候选规则，经用户确认后比较两版真实网表，定位 R1 变化并预览修复。另有经过独立重开的修复副本记录，以及 H618 的 19 处线宽修复对照。设计测试不替代阻抗、时序或量产验收。项目代码公开在 GitHub，结果以真实 EDA 运行证据为准。
 
 **参赛话题**：#嘉立创EDA AI生态热身赛
 

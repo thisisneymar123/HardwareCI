@@ -164,7 +164,17 @@ def covered(snapshot: dict) -> bool:
 
 
 def snapshot_from_payload(payload: dict[str, Any], project: Path, client_version: str | None) -> dict[str, Any]:
-    """Convert adapter payload into sorted JSON IR."""
+    source = {
+        "adapter": "easyeda",
+        "client_version": client_version,
+        "project_path": str(project),
+        "project_sha256": project_sha256(project),
+    }
+    return normalize_payload(payload, source, project.stem)
+
+
+def normalize_payload(payload: dict, source: dict, fallback_name: str) -> dict:
+    """Convert verified adapter data to sorted IR, without reopening a historical project."""
 
     raw_components = payload.get("components") or []
     components: list[dict[str, Any]] = []
@@ -276,16 +286,10 @@ def snapshot_from_payload(payload: dict[str, Any], project: Path, client_version
         "unresolved": sorted(str(item) for item in unresolved),
     }
     project_info = payload.get("project") or {}
-    source = {
-        "adapter": "easyeda",
-        "client_version": client_version,
-        "project_path": str(project),
-        "project_sha256": project_sha256(project),
-    }
     snapshot = {
         "schema_version": 1,
         "project": {
-            "name": project_info.get("friendlyName") or project_info.get("name") or project.stem,
+            "name": project_info.get("friendlyName") or project_info.get("name") or fallback_name,
             "project_id": project_info.get("uuid"),
             "board_id": (payload.get("boards") or [{}])[0].get("name") if payload.get("boards") else None,
         },

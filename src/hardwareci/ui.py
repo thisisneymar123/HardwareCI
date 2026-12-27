@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import secrets
@@ -17,7 +18,9 @@ from pathlib import Path
 
 from . import eda_import, examples, h618, inputs, pcb, pcb_references
 from .adapters.easyeda import EasyEDAAdapter
+from .design import DesignLab
 from .errors import CliError, HardwareCIError
+from .repair.planner import digest
 from .reporting import write_json
 from .review import TITLES, board_title, catalog
 
@@ -62,10 +65,10 @@ def render(data: dict, token: str = "", targets: list | None = None) -> bytes:
         asset("index.html")
         .replace("{{NONCE}}", secrets.token_hex(16))
         .replace("{{CONNECT}}", "'self'" if token else "'none'")
-        .replace("{{CSS}}", asset("app.css"))
+        .replace("{{CSS}}", asset("app.css") + "\n" + asset("design.css"))
         .replace("{{ICONS}}", asset("icons.svg"))
         .replace(
-            "{{CODE}}", "\n".join(asset(f) for f in ("board.js", "eda.js", "app.js"))
+            "{{CODE}}", "\n".join(asset(f) for f in ("board.js", "eda.js", "design.js", "app.js"))
         )
         .replace("{{DATA}}", content)
     )
@@ -89,7 +92,8 @@ def _choices(
 ) -> list[Target]:
     sha = pcb.design_hash(path)
     if not boards:
-        raise HardwareCIError("没有可检查的 PCB，未判定为通过。")
+        uid = inputs.schematic_id(path)
+        return [Target("schematic", source.title if source else path.stem, path, uid, sha, source=source)]
     skipped = 0
     if path.suffix.lower() == ".eprj3":
         count = len(json.loads(path.read_text("utf-8-sig"))["profile"]["pcbs"])
@@ -182,12 +186,20 @@ class Workshop:
         self.eda = eda_import.ProjectBrowser(executable)
         self.download: tuple[str, eda_import.Snapshot] | None = None
         self.recent: dict | None = None
-        self._publish(catalog(runs, repairs, root))
+        self.cache = {}
+        self._publish(self._catalog())
+
+    def _catalog(self):
+        sources = {}
+        data = catalog(self.runs, self.repairs, self.root, cache=self.cache, sources=sources)
+        return {**data, "_sources": sources}
 
     def _publish(self, data: dict) -> None:
         # A catalog refresh can reorder the list. A stale tab must never receive
         # the board now occupying a different revision's numeric index.
-        self.snapshot = (secrets.token_hex(12), data)
+        version = secrets.token_hex(12)
+        self.lab = DesignLab(version, data.pop("_sources", {}), data, self.runs, self.root)
+        self.snapshot = (version, data)
 
     def choices(self) -> list[dict]:
         return [
@@ -211,6 +223,7 @@ class Workshop:
             summary = {
                 "id": board["id"],
                 "title": board["title"],
+                "stamp": board["stamp"],
                 "deferred": True,
                 "report": {
                     "project_sha256": r["project_sha256"],
@@ -218,6 +231,7 @@ class Workshop:
                     "copper_layers": r["copper_layers"],
                     "inventory": r["inventory"],
                     "pcb_drc": {"violations": r["pcb_drc"]["violations"]},
+                    "pin_check": {"status": r["pin_check"]["status"]},
                 },
             }
             if "eda" in board:
@@ -233,6 +247,10 @@ class Workshop:
                 "version": version,
                 "recent": self.recent,
                 "boards": boards,
+                "sheets": [
+                    {k: item[k] for k in ("id", "title", "sha", "uuid", "stamp", "components", "nets")}
+                    for item in data.get("sheets", [])
+                ],
                 "notices": data["notices"],
                 "suite": {"deferred": True} if data["suite"] else None,
             },
@@ -246,6 +264,8 @@ class Workshop:
             return None
         if key == "suite":
             entry = data["suite"]
+        elif re.fullmatch(r"s[0-9]{1,8}", key) and int(key[1:]) < len(data.get("sheets", [])):
+            entry = data["sheets"][int(key[1:])]
         elif key.isdecimal() and len(key) <= 8 and int(key) < len(data["boards"]):
             entry = data["boards"][int(key)]
         else:
@@ -343,8 +363,8 @@ class Workshop:
                     "source": response.summary(),
                     "layouts": list(response.documents["PCB"].values()),
                 }
-                if not response.documents["PCB"]:
-                    result["reason"] = "工程包中没有 PCB 文档，未执行 DRC。"
+                if not response.documents["PCB"] and not response.documents["SCH_PAGE"]:
+                    result["reason"] = "工程包中没有 PCB 或原理图图页，未执行 DRC。"
                 else:
                     self._finish(title=response.title)
                     try:
@@ -378,11 +398,14 @@ class Workshop:
     ) -> dict:
         if source.suffix.lower() == ".epro2":
             self._finish(phase="在本机展开工程包，核对原理图和 PCB")
-        project, boards = inputs.inspect(source, directory, self.executable)
+        project, boards = inputs.inspect(source, directory, self.executable, allow_schematic=True)
         if snapshot:
             snapshot.check_index(project)
             if inputs.input_hash(source) != snapshot.sha256:
                 raise HardwareCIError("导入时工程包发生变化。")
+        return self._register(source, project, boards, snapshot)
+
+    def _register(self, source, project, boards, snapshot=None):
         choices = _choices(project, boards, snapshot)
         ids = []
         recent = {
@@ -435,10 +458,12 @@ class Workshop:
                 directory = staged or self._directory("ui-inputs", uid)
                 directory.mkdir(parents=True, exist_ok=staged is not None)
                 result = self._index(source, directory)
+            elif target.kind == "schematic":
+                result = self._schematic(target, uid)
             elif target.kind == "examples":
                 out = self._directory("ui", uid)
                 examples.run_examples(out, root=self.root, executable=self.executable)
-                data = catalog(self.runs, self.repairs, self.root)
+                data = self._catalog()
                 if not data["suite"] or not data["suite"]["path"].endswith(uid):
                     raise HardwareCIError("新回归记录不完整，未替换历史结果。")
                 self._publish(data)
@@ -450,6 +475,40 @@ class Workshop:
             result = {"state": "error", "error": _job_error(exc)}
         finally:
             self._finish(**result)
+
+    def _schematic(self, target: Target, uid: str) -> dict:
+        source = target.project
+        if (not source or inputs.schematic_id(source) != target.uuid or pcb.design_hash(source) != target.sha
+                or target.source and inputs.input_hash(target.source.archive) != target.source.sha256):
+            raise HardwareCIError("工程已变化，请重新导入。")
+        out = self._directory("ui", uid)
+        out.mkdir(parents=True, exist_ok=False)
+        pages = list(json.loads(source.read_text("utf-8-sig"))["profile"]["sheets"])
+        preview = out / "sheet.png" if len(pages) == 1 else None
+        self._finish(phase=f"读取 {len(pages)} 页原理图、网表与原生 DRC")
+        adapter = EasyEDAAdapter(self.executable, timeout=300000)
+        mode = adapter._json(["mode", "query"])["value"]["mode"]
+        if mode not in {"ONLINE", "HALF_OFFLINE"}:
+            raise HardwareCIError("当前 EDA 模式不支持检查。")
+        snap = adapter.extract(source, preview=preview)
+        if snap["source"]["project_sha256"] != target.sha or pcb.design_hash(source) != target.sha:
+            raise HardwareCIError("原理图提取期间工程发生变化。")
+        snap["source"]["project_path"] = source.name
+        snap["evidence"].update(client_mode=mode, source_scope="LOCAL_ISOLATED_COPY")
+        snap["evidence"]["cli"]["commands"].insert(0, "mode query")
+        write_json(out / "snapshot.json", snap)
+        write_json(out / "schematic.json", {
+            "title": target.title, "project_sha256": target.sha, "schematic_uuid": target.uuid,
+            "pages": pages, "snapshot_sha256": digest(snap),
+            "preview_sha256": hashlib.sha256(preview.read_bytes()).hexdigest() if preview else None,
+        })
+        self._finish(phase="核验原理图快照与会话记录")
+        data = self._catalog()
+        key = f"sch:{target.sha}:{target.uuid}"
+        if not any(s["id"] == key and uid in s["path"] for s in data["sheets"]):
+            raise HardwareCIError("原理图记录未通过完整性核验。")
+        self._publish(data)
+        return {"state": "done", "sheet": key}
 
     def _audits(self, target: Target, uid: str) -> dict:
         out = self._directory("ui", uid)
@@ -472,13 +531,16 @@ class Workshop:
                 title=item.title,
                 step=n + 1,
                 total=len(items),
-                phase="原生 PCB DRC 与引脚核对",
+                phase="核验工程指纹并准备隔离副本",
             )
             dest = out / f"pcb-{n + 1}" if target.members else out
             try:
                 if pcb.design_hash(source) != item.sha:
                     raise HardwareCIError("工程在检查期间发生变化")
-                report = pcb.audit(adapter, source, dest, item.uuid, view=True)[0]
+                report = pcb.audit(
+                    adapter, source, dest, item.uuid, view=True,
+                    progress=lambda phase: self._finish(phase=phase),
+                )[0]
                 key = report["project_sha256"] + ":" + report["pcb"]["uuid"]
                 origin = {"id": key, "title": item.title}
                 if item.source:
@@ -500,7 +562,7 @@ class Workshop:
                 "；".join(f["title"] + "：" + f["reason"] for f in failures)
             )
         self._finish(phase="核验报告与原始记录")
-        data = catalog(self.runs, self.repairs, self.root)
+        data = self._catalog()
         loaded = set()
         for b in data["boards"]:
             for view in [b, *([b["fix"]["after"]] if b.get("fix") else [])]:
@@ -523,6 +585,29 @@ class Workshop:
             "results": ready,
             "failures": failures,
         }
+
+
+    def repair(self, body):
+        uid = self._reserve("repair", "复核计划，修复隔离副本并重开验证")
+        if not uid:
+            return None
+        try:
+            execute = self.lab.approved_repair(body)
+        except INPUT_ERRORS:
+            self._finish(state="error", error="修复未获批准或凭据已失效。")
+            raise
+
+        def run():
+            result = {"state": "error", "error": "REPAIR_FAILED · 预条件不满足或未能完成复验。"}
+            try:
+                result = {"state": "repaired", "repair": execute(EasyEDAAdapter(self.executable, timeout=300000))}
+            except INPUT_ERRORS:
+                pass
+            finally:
+                self._finish(**result)
+
+        threading.Thread(target=run, daemon=False).start()
+        return {"id": uid, "state": "running", "kind": "repair"}
 
 
 class ReviewServer(ThreadingHTTPServer):
@@ -575,7 +660,7 @@ class Handler(BaseHTTPRequestHandler):
             job = self.server.app.job
             # A new tab polling for audits does not need another tab's private project list.
             if (
-                job.get("kind") == "eda"
+                job.get("kind") in {"eda", "repair"}
                 and self.headers.get("X-HardwareCI-Job") != job["id"]
             ):
                 job = {"state": "idle", "busy": job["state"] == "running"}
@@ -603,7 +688,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 shutil.copyfileobj(archive, self.wfile)
             return
-        match = re.fullmatch(r"/api/data/([a-f0-9]{24})/(suite|[0-9]{1,8})", self.path)
+        match = re.fullmatch(r"/api/data/([a-f0-9]{24})/(suite|s?[0-9]{1,8})", self.path)
         if match:
             body = self.server.app.detail(*match.groups())
             if body:
@@ -614,7 +699,7 @@ class Handler(BaseHTTPRequestHandler):
         app = self.server.app
         if (
             not self._local()
-            or self.path not in {"/api/job", "/api/project", "/api/eda"}
+            or self.path not in {"/api/job", "/api/project", "/api/eda", "/api/design"}
             or self.headers.get("Origin") != "http://" + self.server.host
             or self.headers.get("Transfer-Encoding")
             or len(self.headers.get_all("Content-Length", [])) != 1
@@ -624,6 +709,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             size = int(self.headers.get("Content-Length", "0"))
             self.connection.settimeout(90)
+            if self.path == "/api/design":
+                return self._design(size)
             if self.path == "/api/project":
                 if not 0 < size <= inputs.MAX_INPUT + inputs.MAX_MANIFEST:
                     return self._send(413)
@@ -654,6 +741,36 @@ class Handler(BaseHTTPRequestHandler):
         if not app.start(payload["target"]):
             return self._send(409)
         self._send(202, json.dumps(app.job).encode())
+
+    def _design(self, size):
+        if self.headers.get("Content-Type") != "application/json" or not 0 < size <= 131072:
+            return self._send(400)
+        app = self.server.app
+
+        def unique(pairs):
+            if len(dict(pairs)) != len(pairs):
+                raise ValueError("duplicate key")
+            return dict(pairs)
+
+        try:
+            body = json.loads(self.rfile.read(size), object_pairs_hook=unique)
+            if not isinstance(body, dict):
+                return self._send(400)
+            if body.get("action") == "repair":
+                result = app.repair(body)
+                if not result:
+                    return self._send(409)
+                return self._send(202, json.dumps(result).encode())
+            result = app.lab.request(body)
+            encoded = json.dumps(result, allow_nan=False, ensure_ascii=False, separators=(",", ":")).encode()
+        except HardwareCIError as exc:
+            error = str(exc)[:320]
+            if str(app.root.resolve()) in error or str(app.runs) in error or isinstance(exc, CliError):
+                error = "本机证据或模型服务不可用，未执行规则。"
+            return self._send(422, json.dumps({"error": error}).encode())
+        except INPUT_ERRORS:
+            return self._send(400, json.dumps({"error": "数据格式或证据无效，操作未完成。"}).encode())
+        self._send(200, encoded)
 
     def log_message(self, fmt, *args):
         pass
