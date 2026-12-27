@@ -155,9 +155,10 @@ function loadBoard(index) {
 
 function header() {
   const b = board(), cases = isCase();
+  const name = b?.eda?.pcbs === 1 ? b.eda.title : boardLabel(b);
   $("project").dataset.tip = cases ? "切换工程" : b?.title || "切换工程";
   $("project").innerHTML = `${icon(cases ? "flask-conical" : b?.eda ? "cloud-download" : "circuit-board", 19)}
-    <span>${esc(cases ? "设计回归" : boardLabel(b) || "选择工程")}</span>${icon("chevron-down", 15)}`;
+    <span>${esc(cases ? "设计回归" : name || "选择工程")}</span>${icon("chevron-down", 15)}`;
   const tabs = [];
   if (b) {
     tabs.push(["issues", "scan-search", "PCB 检查"]);
@@ -345,7 +346,7 @@ function renderList(reveal) {
     $("list").innerHTML = `<div class="clean">
       ${icon("circle-check", 30)}<h2>PCB DRC 未发现违规</h2>
       <span>0 处违规 · ${r.pcb_drc.ratlines} 条飞线</span>
-      ${r.pin_check.status !== "PASS" ? pill("引脚核对" + (states[r.pin_check.status] || "未知"), "amber") : ""}
+      ${r.pin_check.status !== "PASS" ? pill("引脚状态 · " + (states[r.pin_check.status] || "未知"), tones[r.pin_check.status] || "amber") : ""}
       <button class="outline" data-action="nets">${icon("network", 16)}浏览网络</button>
     </div>${pairs.length ? `<h4>工程差分对 · ${pairs.length}</h4>` : ""}
       ${pairs.map(p => `<button class="row" data-action="pair" data-key="${networks.indexOf(p.positiveNet)}">
@@ -533,6 +534,17 @@ function coverageNote(r) {
   if (sch.status === "UNKNOWN") return `<p class="caution">${sch.reason === "no unique linked schematic" ?
     "没有唯一关联的原理图，只报告 PCB 侧结果。" : "原理图读取不完整，不能判定引脚核对通过。"}</p>`;
   if (r.pin_check.status === "UNKNOWN") return '<p class="caution">器件或引脚身份无法完整对应，未判定为通过。</p>';
+  if (r.pin_check.status === "REVIEW") {
+    const p = r.pin_check;
+    const notes = [];
+    if (p.pcb_only_pin_keys) {
+      const wired = p.pcb_only_connected?.length;
+      const detail = wired ? `，其中 ${number(wired)} 个已接网` : wired === 0 ? "，均未接网" : "";
+      notes.push(`${number(p.pcb_only_pin_keys)} 个引脚只在 PCB 上出现${detail}`);
+    }
+    if (p.missing_unassigned?.length) notes.push(`${number(p.missing_unassigned.length)} 个未接网的原理图引脚未在 PCB 上找到`);
+    if (notes.length) return `<p class="caution">${notes.join("；")}。</p>`;
+  }
   return "";
 }
 function groupMembers() {
@@ -887,12 +899,13 @@ function exportFile(key) {
   if (a.href.startsWith("blob:")) setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 
+let lastImport = db.recent;
 function openDialog(error) {
   if (state.busy) return runDialog();
-  const recent = lastEda?.source;
+  const recent = lastImport;
   modal("打开工程", `${edaButton()}${recent ? `<button class="project-row eda-recent" data-action="eda-resume">
       ${icon("history", 17)}<span><b>${esc(recent.title)}</b>
-      <small>最近导入 · ${esc(stamp(recent.stamp))}</small></span>${icon("chevron-right", 15)}</button>` : ""}
+      <small>${recent.options ? "最近导入" : "仅工程包"} · ${recent.file ? "本机" : "EDA"} · ${esc(stamp(recent.stamp))}</small></span>${icon("chevron-right", 15)}</button>` : ""}
     <div class="local-label">本机文件</div>
     <div class="drop-target">${icon("folder-open", 35)}
     <h3>拖入工程文件或文件夹</h3>
@@ -900,8 +913,8 @@ function openDialog(error) {
     <div><button class="primary" data-action="pick-file">选择文件</button>
       <button class="outline" data-action="pick-folder">选择文件夹</button></div>
     </div>${error ? `<p class="red">${esc(error)}</p>` : ""}
-    <p class="muted">${icon("lock-keyhole", 14)} 本机文件限 256 MiB，请使用已保存并关闭的可信工程。检查只在隔离副本上运行。</p>
-    <p class="muted">.epro2 需本地导入能力。不切换客户端模式，不创建云工程。</p>`);
+    <p class="muted">${icon("lock-keyhole", 14)} 本机文件限 256 MiB。请先关闭正在编辑的 .eprj2 数据库。</p>
+    <p class="muted">.epro2 自动在本机展开，无需切换 EDA 模式或新建云工程。</p>`);
 }
 async function readEntry(entry, prefix, result) {
   if (entry.isFile) {
@@ -964,13 +977,15 @@ function runDialog(only, archiveId) {
   const selectedTarget = only ? (only.find(id => db.targets[id].kind === "batch") ?? only[0]) : Math.max(0, i);
   const items = db.targets.filter(t => !only || only.includes(t.id));
   const singleSource = only && items[0]?.source;
+  const local = only && lastImport?.file && lastImport.options.includes(selectedTarget) ? lastImport : null;
   const options = items.map(t => {
     const meta = t.kind === "reference" ? "从 GitHub 获取" : t.kind === "examples" ? "原理图及规则"
       : (t.source ? "快照 " : "本机 ") + t.sha.slice(0, 8);
-    const label = singleSource ? t.title.replace(singleSource.title + " · ", "") : t.title + " · " + meta;
+    const name = singleSource?.title || local?.title;
+    const label = name ? t.title.replace(name + " · ", "") : t.title + " · " + meta;
     return `<option value="${t.id}" ${t.id === selectedTarget ? "selected" : ""}>${esc(label)}</option>`;
   });
-  modal("运行检查", `${singleSource ? `<h3 class="eda-title">${esc(singleSource.title)}</h3>` : ""}
+  modal("运行检查", `${singleSource || local ? `<h3 class="eda-title">${esc((singleSource || local).title)}</h3>` : ""}
     <label class="target">检查对象<select id="target">${options.join("")}</select></label>
     <div id="scope"></div><div class="modal-actions"><button data-action="close">取消</button>
     <button id="start" class="primary" data-action="start">${icon("play", 15)}开始检查</button></div>`);
@@ -980,16 +995,18 @@ function runDialog(only, archiveId) {
       : t.kind === "examples" ? "重新提取 10 组、共 20 份原理图快照，运行设计规则和语义差异对照。"
       : t.kind === "index" ? "在本机隔离目录读取可选 PCB 清单。"
       : t.kind === "batch" ? "逐块运行原生 PCB DRC、飞线统计和引脚核对。没有关联原理图的板会标为核对未知。"
-      : "从本机工程创建隔离副本，读取原理图、网络和焊盘，执行原生 PCB DRC。";
+      : "在独立副本上执行嘉立创原生 PCB DRC，核对原理图、网络和焊盘。";
     $("scope").innerHTML = `${t.source ? `<div class="eda-summary">
         ${icon("cloud-download", 17)}<span>EDA 快照 · ${esc(stamp(t.source.stamp))}
           <small>工程包 ${esc(t.source.archive_sha256.slice(0, 8))} · 检查副本 ${esc(t.sha.slice(0, 8))}</small></span>
         ${archiveId ? edaArchiveButton(archiveId) : ""}</div>
         <p class="muted">${t.source.pages} 页原理图 · ${t.source.pcbs} 个 PCB 文档。云端有新修改时请重新导入。</p>` : ""}
+      ${local ? `<div class="eda-summary">${icon("folder-open", 17)}<span>已导入 · ${esc(local.file)}
+        <small>${local.pcbs ? `${local.pages} 页原理图 · ${local.pcbs} 个 PCB 文档 · ` : ""}检查副本 ${esc(t.sha.slice(0, 8))}</small></span></div>` : ""}
       <p>${desc}</p>
       ${t.skipped ? `<p class="caution">索引中另有 ${t.skipped} 个空 PCB，未纳入检查，不计为通过。</p>` : ""}
       ${only && items.filter(x => x.kind === "pcb").length > 16 ? '<p class="muted">此工程超过 16 块 PCB，请逐块检查。</p>' : ""}
-      <p class="muted">仅运行检查，结果写入新目录。不会执行修复或创建云工程。</p>`;
+      <p class="muted">检查需要嘉立创 EDA 专业版桌面端。不会执行修复或创建云工程。</p>`;
     $("start").innerHTML = icon("play", 15) + (t.kind === "reference" ? "获取并检查" : t.kind === "index" ? "读取清单" : "开始检查");
   };
   $("target").addEventListener("change", explain);
@@ -1041,11 +1058,12 @@ async function updateJob(target, received) {
       activeJob = "";
       sessionStorage.removeItem("hardwareci-active");
       header();
+      if (job.state === "ready") {
+        db.targets = job.choices;
+        lastImport = {...job.recent, id: job.kind === "eda" ? job.id : undefined};
+      }
       if (job.kind === "eda") {
-        if (job.state === "ready") {
-          db.targets = job.choices;
-          lastEda = {source: job.source, options: job.options, id: job.id};
-        } else if (job.state === "downloaded") lastEda = job;
+        if (job.state === "downloaded") lastImport = {...job.source, download: job};
         if (hiddenEda) {
           if (job.state === "error") return message("未完成 EDA 导入，请重新选择工程。", true);
           if (job.source) message("工程快照已就绪，可在「打开工程」中继续。");
@@ -1056,11 +1074,12 @@ async function updateJob(target, received) {
         if (job.state === "error") return edaError(job.error);
       }
       if (job.state === "ready") {
-        db.targets = job.choices;
-        runDialog(job.options, job.kind === "eda" ? job.id : undefined);
+        runDialog(job.options, lastImport.id);
       }
       if (job.state === "error" && job.kind === "index") openDialog(job.error);
-      else if (job.state === "error") modal("检查未完成", `<p class="red">${esc(job.error)}</p><p>仍显示上一次完整记录。</p>`);
+      else if (job.state === "error") modal("检查未完成", `<p class="red">${esc(job.error)}</p>
+        ${db.boards.length || db.suite ? "<p>仍显示上一次完整记录。</p>" : ""}
+        ${lastImport?.options ? `<div class="modal-actions"><button data-action="open">${icon("folder-open", 16)}打开工程</button></div>` : ""}`);
       if (job.state === "done") {
         sessionStorage.setItem("hardwareci-run", JSON.stringify(job));
         location.reload();
@@ -1100,7 +1119,7 @@ function action(el) {
     case "close": return $("dialog").close();
     case "open": return openDialog();
     case "eda": return edaRequest("list");
-    case "eda-resume": return lastEda.options ? runDialog(lastEda.options, lastEda.id) : edaDownloaded(lastEda);
+    case "eda-resume": return lastImport.options ? runDialog(lastImport.options, lastImport.id) : edaDownloaded(lastImport.download);
     case "eda-browse": return edaRequest("browse", key);
     case "eda-lookup": return edaRequest("lookup", key, $("edaSearch").value.trim());
     case "eda-pick": return edaPick(el);
@@ -1261,11 +1280,6 @@ async function start() {
   const importing = location.hash === "#import";
   if (db.token) {
     try {
-      const recent = db.targets.filter(t => t.source).at(-1)?.source;
-      if (!lastEda && recent) {
-        lastEda = {source: recent,
-          options: db.targets.filter(t => t.source?.archive_sha256 === recent.archive_sha256).map(t => t.id)};
-      }
       activeJob = sessionStorage.getItem("hardwareci-active") || "";
       completed = JSON.parse(sessionStorage.getItem("hardwareci-run"));
       sessionStorage.removeItem("hardwareci-run");
@@ -1301,7 +1315,7 @@ async function start() {
       const index = db.boards.findIndex(b => b.id === row.board);
       if (index < 0) return "";
       return `<button class="project-row" data-action="switch" data-key="${index}">${icon("circuit-board")}
-        <span><b>${esc(source ? boardLabel(db.boards[index]) : row.title)}</b><small>${number(row.ratlines)} 条飞线 · 引脚核对${states[row.pins] || "未知"}</small></span>
+        <span><b>${esc(source ? boardLabel(db.boards[index]) : row.title)}</b><small>${number(row.ratlines)} 条飞线 · 引脚状态：${states[row.pins] || "未知"}</small></span>
         ${pill(row.drc ? row.drc + " 处违规" : "DRC 通过", row.drc ? "red" : "green")}</button>`;
     }).join("");
     const failed = completed.failures.map(f => `<p class="red">${esc(f.title)}：${esc(f.reason)}</p>`).join("");

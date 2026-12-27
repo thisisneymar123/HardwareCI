@@ -26,15 +26,22 @@ python -m hardwareci pcb-drc --reference m2 --out runs/m2
 Start-Process runs/h618/audit/index.html
 ```
 
-每条命令单独运行，输出目录必须全新。通过 HTTPS 获取固定提交的 LICENSE、README 与工程文件，逐项校验 SHA-256。`h618` 读取原生 `.eprj2`。`usb3` 和 `m2` 使用官方 `sys_FileManager.importProjectByProjectFile`，将作者的 `.epro2` 仅以 `ImportDocument` 导入新建的本地 `.eprj3` 目录。这一归档导入路径只在本次验证过的 `HALF_OFFLINE` 模式启用，不会回退到云端导入。在全在线客户端可直接指定已有的本地工程文件：
+每条命令单独运行，输出目录必须全新。通过 HTTPS 获取固定提交的 LICENSE、README 与工程文件，逐项校验 SHA-256。`h618` 读取原生 `.eprj2`。`usb3` 和 `m2` 这两项固定基准在 `HALF_OFFLINE` 下保留官方 `ImportDocument` 本地目录导入流程，在 `ONLINE` 下使用与工作台相同的[本机展开流程](workbench.md#工程包校验)。两者均不新建云工程。
+
+也可直接传入自己的专业版工程包，或指定已有的本地工程文件：
 
 ```powershell
+python -m hardwareci pcb-drc --project "D:\designs\board.epro2" --out runs/board --view
+Start-Process runs/board/audit/index.html
+
 $p = (Get-Item "examples/scenarios/05-usb2-highspeed/good/*.eprj3").FullName
 python -m hardwareci pcb-drc --project $p --out runs/usb2-good
 Start-Process runs/usb2-good/index.html
 ```
 
-多板工程须附加 `--pcb <PCB文档UUID>`，缺失或歧义会拒绝检查。打开 `.eprj2` 前先关闭正在编辑的数据库。Windows 客户端在会话关闭后也可能暂时占用数据库文件，因此保留 `read-session` 与 `edit-session` 两类过程文件；交付时只用 `verified-copy`。不要提交运行目录，它含实际设计数据。
+直接传入 `.epro2` 时无需手动解压，两个模式均在输出目录内生成 `local-import/`、`import.json` 和 `audit/`。多块可检查的 PCB 须附加 `--pcb <PCB文档UUID>`，缺失或传入空白 PCB 的 UUID 时会拒绝检查。打开 `.eprj2` 前先关闭正在编辑的数据库。Windows 客户端在会话关闭后也可能暂时占用数据库文件，因此保留 `read-session` 与 `edit-session` 两类过程文件；交付时只用 `verified-copy`。不要提交运行目录，它含实际设计数据。
+
+**归档回归：** 在上述专业版版本、`HALF_OFFLINE` 下，将同一份 USB 3.0 和 M.2 原包分别经 `--project` 本机展开、经固定基准的官方目录导入后，比较两条路径的原生结果。两块板的器件和布线统计、引脚核对、原理图与 PCB DRC 明细和飞线均逐项一致：USB 3.0 为 19 处违规，M.2 为 0 处。两次新建的检查会话均已关闭。
 
 - `0`：原生 PCB 检查无违规，已执行的结构检查无阻断。仍可能有原理图警告或需要复核的属性。
 - `1`：检查发现违规或明确不一致；原始 H618 和 USB 3.0 均预期返回 1。

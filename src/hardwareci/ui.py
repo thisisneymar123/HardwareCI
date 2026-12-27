@@ -35,6 +35,17 @@ INPUT_ERRORS = (
 )
 
 
+def _job_error(exc: Exception) -> str:
+    if isinstance(exc, CliError):
+        # CLI envelopes can contain paths and invocation arguments, not user instructions.
+        if "timeout" in str(exc).lower():
+            return "嘉立创 EDA 响应超时，未取得完整结果。请确认桌面客户端可响应后重试。"
+        return "嘉立创 EDA 原生检查未完成。请启动专业版桌面客户端，确认 CLI 已连接且版本匹配后重试。"
+    if isinstance(exc, OSError):
+        return "本机读写失败，请检查目录权限、文件名长度和可用空间。"
+    return str(exc)[:350]
+
+
 def render(data: dict, token: str = "", targets: list | None = None) -> bytes:
     """Make the browser and standalone export use the same assets and data boundary."""
 
@@ -170,6 +181,7 @@ class Workshop:
         self.job = {"state": "idle"}
         self.eda = eda_import.ProjectBrowser(executable)
         self.download: tuple[str, eda_import.Snapshot] | None = None
+        self.recent: dict | None = None
         self._publish(catalog(runs, repairs, root))
 
     def _publish(self, data: dict) -> None:
@@ -219,6 +231,7 @@ class Workshop:
         return render(
             {
                 "version": version,
+                "recent": self.recent,
                 "boards": boards,
                 "notices": data["notices"],
                 "suite": {"deferred": True} if data["suite"] else None,
@@ -282,7 +295,7 @@ class Workshop:
                 and folder.resolve().is_relative_to(self.runs.resolve())
             ):
                 shutil.rmtree(folder, ignore_errors=True)
-            self._finish(state="error", error=str(exc)[:350])
+            self._finish(state="error", error=_job_error(exc))
             return True
         self._finish(title=project.name)
         target = Target("index", project.name, project)
@@ -330,26 +343,24 @@ class Workshop:
                     "source": response.summary(),
                     "layouts": list(response.documents["PCB"].values()),
                 }
-                if response.mode != "HALF_OFFLINE":
-                    result["reason"] = (
-                        "全在线模式未提供隔离目录转换，已取回工程包，未执行 DRC。"
-                    )
-                elif not response.documents["PCB"]:
+                if not response.documents["PCB"]:
                     result["reason"] = "工程包中没有 PCB 文档，未执行 DRC。"
                 else:
-                    self._finish(title=response.title, phase="核对隔离副本与 PCB 目录")
+                    self._finish(title=response.title)
                     try:
                         result.update(
                             self._index(response.archive, directory, response)
                         )
-                    except CliError:
-                        result["reason"] = (
-                            "本地转换未完成，请检查客户端权限或手动打开工程包。未执行 DRC。"
-                        )
                     except HardwareCIError as exc:
                         result["reason"] = f"已取回工程包，未执行 DRC。{str(exc)[:250]}"
+                    except OSError:
+                        result["reason"] = (
+                            "本机展开工程包失败，请检查磁盘空间和目录权限。未执行 DRC。"
+                        )
                     except INPUT_ERRORS:
-                        result["reason"] = "无法核对隔离副本的工程目录，未执行 DRC。"
+                        result["reason"] = (
+                            "工程包的文档目录不完整或格式不受支持，未执行 DRC。"
+                        )
         except HardwareCIError as exc:
             result = {"state": "error", "error": str(exc)[:350]}
         except OSError:
@@ -365,6 +376,8 @@ class Workshop:
     def _index(
         self, source: Path, directory: Path, snapshot: eda_import.Snapshot | None = None
     ) -> dict:
+        if source.suffix.lower() == ".epro2":
+            self._finish(phase="在本机展开工程包，核对原理图和 PCB")
         project, boards = inputs.inspect(source, directory, self.executable)
         if snapshot:
             snapshot.check_index(project)
@@ -372,6 +385,19 @@ class Workshop:
                 raise HardwareCIError("导入时工程包发生变化。")
         choices = _choices(project, boards, snapshot)
         ids = []
+        recent = {
+            "title": snapshot.title if snapshot else project.stem,
+            "stamp": snapshot.stamp
+            if snapshot
+            else datetime.now().isoformat(timespec="seconds"),
+            "options": ids,
+        }
+        if not snapshot:
+            recent["file"] = source.name
+            if project.suffix.lower() == ".eprj3":
+                profile = json.loads(project.read_text("utf-8-sig"))["profile"]
+                recent["pages"] = len(profile.get("sheets", {}))
+                recent["pcbs"] = len(profile["pcbs"])
         with self.lock:
             for choice in choices:
                 existing = next(
@@ -389,7 +415,13 @@ class Workshop:
                 else:
                     ids.append(existing)
                     self.targets[existing] = choice
-        return {"state": "ready", "options": ids, "choices": self.choices()}
+            self.recent = recent
+        return {
+            "state": "ready",
+            "options": ids,
+            "choices": self.choices(),
+            "recent": recent,
+        }
 
     def _run(self, target: Target, uid: str, staged: Path | None = None) -> None:
         result = {"state": "error", "error": "检查中止。当前仍显示之前的记录。"}
@@ -415,7 +447,7 @@ class Workshop:
                 result = self._audits(target, uid)
         except INPUT_ERRORS as exc:
             print(f"Job {uid}: {exc}", flush=True)
-            result = {"state": "error", "error": str(exc)[:350]}
+            result = {"state": "error", "error": _job_error(exc)}
         finally:
             self._finish(**result)
 
@@ -462,7 +494,7 @@ class Workshop:
                     }
                 )
             except INPUT_ERRORS as exc:
-                failures.append({"title": item.title, "reason": str(exc)[:350]})
+                failures.append({"title": item.title, "reason": _job_error(exc)})
         if not results:
             raise HardwareCIError(
                 "；".join(f["title"] + "：" + f["reason"] for f in failures)

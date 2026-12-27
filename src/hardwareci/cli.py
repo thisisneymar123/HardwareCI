@@ -48,7 +48,7 @@ def _safe_outputs(args: argparse.Namespace) -> None:
         if not value:
             continue
         path = _path(value).resolve()
-        if path in inputs or path.suffix.lower() in {".eprj2", ".eprj3", ".esch2", ".epcb2", ".epan2", ".ecfg"}:
+        if path in inputs or path.suffix.lower() in {".epro2", ".eprj2", ".eprj3", ".esch2", ".epcb2", ".epan2", ".ecfg"}:
             raise HardwareCIError("output conflicts with input or a design file")
         if project and path.is_relative_to(_path(project).resolve().parent):
             raise HardwareCIError("choose an output outside the source project folder")
@@ -124,7 +124,7 @@ def build_parser() -> argparse.ArgumentParser:
     native.add_argument("--executable")
     native.add_argument("--timeout", type=int, default=120000)
 
-    pcb = sub.add_parser("pcb-drc", help="run strict native PCB DRC on an isolated .eprj2/.eprj3 copy")
+    pcb = sub.add_parser("pcb-drc", help="run strict native PCB DRC on an isolated .epro2/.eprj2/.eprj3 copy")
     pcb_source = pcb.add_mutually_exclusive_group(required=True)
     pcb_source.add_argument("--project")
     pcb_source.add_argument("--reference", choices=["h618", "usb3", "m2"],
@@ -224,6 +224,17 @@ def run(args: argparse.Namespace) -> int:
             out = out / "audit"
         else:
             project = _path(args.project)
+            if project.suffix.lower() == ".epro2":
+                from .inputs import inspect
+
+                out.mkdir(parents=True, exist_ok=False)
+                project, boards = inspect(project, out, args.executable)
+                available = [b["uuid"] for b in boards]
+                if selected is None and len(available) == 1:
+                    selected = available[0]
+                if selected not in available:
+                    raise HardwareCIError("请选择一块有布局的 PCB：--pcb " + " / ".join(available))
+                out = out / "audit"
         result, _ = audit(adapter, project, out, selected, view=args.view)
         drc = result["pcb_drc"]
         print(json.dumps({"pcb_drc": drc["status"], "violations": drc["violations"],

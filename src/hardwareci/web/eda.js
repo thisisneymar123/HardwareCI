@@ -1,5 +1,5 @@
 // Only explicit user actions query the desktop client. The standalone report has no token.
-let edaBusy = false, lastEda;
+let edaBusy = false;
 const boardLabel = b => b?.eda && b.title.startsWith(b.eda.title + " · ")
   ? b.title.slice(b.eda.title.length + 3) : b?.title;
 const edaButton = () => `<button data-action="eda" class="eda-entry">
@@ -46,7 +46,7 @@ function edaDialog(job) {
   const {teams, folders, rows, total, matched} = job;
   const opts = values => values.map(t =>
     `<option value="${t.entry}" ${t.selected ? "selected" : ""}>${esc(t.name)}</option>`).join("");
-  const snap = job.mode === "ONLINE";
+  const online = job.mode === "ONLINE";
   const multi = total > 40;
   const team = teams.find(t => t.selected);
   const selectors = teams.length > 1 || folders.length ? `<div class="eda-selectors">
@@ -55,7 +55,7 @@ function edaDialog(job) {
       <option value="${team?.entry || job.root}">工作区目录</option>${opts(folders)}</select>` : ""}</div>` : "";
   const workspace = team?.name === "Personal" ? "个人工作区" : team?.name || "嘉立创 EDA 专业版";
   const client = `<div class="eda-client">${led()}<span>${esc(workspace)}</span>
-    <small>桌面端 ${esc(job.version.split(".").slice(0, 3).join("."))} · ${snap ? "全在线" : "半离线"}</small>
+    <small>桌面端 ${esc(job.version.split(".").slice(0, 3).join("."))} · ${online ? "全在线" : "半离线"}</small>
     <button data-action="eda" class="tool" aria-label="刷新工程列表" title="刷新工程列表">${icon("refresh-ccw", 16)}</button></div>`;
   const search = `<div class="find eda-search"><label>${icon("search", 16)}
       <input type="search" id="edaSearch" aria-label="搜索名称或粘贴工程链接" maxlength="1024" autocomplete="off" spellcheck="false"
@@ -75,11 +75,10 @@ function edaDialog(job) {
     <div class="eda-caption"><span id="edaCount">${matched ? "链接对应的工程" : "可选工程 · " + rows.length}</span>${pages}</div>
     <div class="scroll eda-list">${list}<p id="edaEmpty" class="muted" ${rows.length ? "hidden" : ""}>未找到可选工程</p></div>
     ${job.partial ? '<p class="amber">部分目录未返回，可用工程链接单独查找。</p>' : ""}
-    <p class="muted eda-note">${icon("lock-keyhole", 14)} ${snap ? "此模式可获取工程包和文档清单，暂不执行原生 DRC。" :
-    "仅获取所选工程的快照，不会切换或保存 EDA 窗口。未保存的修改可能不包含在内。"}</p>
+    <p class="muted eda-note">${icon("lock-keyhole", 14)} 读取已保存的版本，在本机生成检查副本。不切换窗口，不改动云端工程。</p>
     <div class="modal-actions"><button data-action="open">返回</button>
       <button class="primary" disabled id="edaImport" data-action="eda-import">
-        ${icon("cloud-download", 17)}${snap ? "获取工程包" : "导入工程"}</button></div>`, "eda-browser");
+        ${icon("cloud-download", 17)}导入工程</button></div>`, "eda-browser");
   for (const el of [$("edaTeam"), $("edaFolder")]) {
     el?.addEventListener("change", () => edaRequest("browse", el.value));
   }

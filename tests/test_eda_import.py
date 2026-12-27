@@ -42,10 +42,14 @@ def package(title=TITLE, extra=0):
             (
                 '{"type":"DOCHEAD"}||{"docType":"PCB","uuid":"pcb-1"}|\n'
                 '{"type":"META"}||{"title":"A"}|\n'
+                '{"type":"LINE","id":"a"}||{"startY":12,"endY":15}|\n'
                 '{"type":"DOCHEAD"}||{"docType":"PCB","uuid":"pcb-2"}|\n'
                 '{"type":"META"}||{"title":"B"}|\n'
+                '{"type":"LINE","id":"b"}||{"startY":9,"endY":18}|\n'
                 '{"type":"DOCHEAD"}||{"docType":"SCH","uuid":"schematic"}|\n'
+                '{"type":"META"}||{"title":"SCH"}|\n'
                 '{"type":"DOCHEAD"}||{"docType":"SCH_PAGE","uuid":"sheet-1"}|\n'
+                '{"type":"META"}||{"title":"Sheet","schematic":"schematic"}'
             ),
         )
         if extra:
@@ -317,22 +321,86 @@ def test_connection_failures_do_not_disclose_cli_arguments(protocol, tmp_path):
     assert "sensitive" not in str(err.value)
 
 
-def test_online_download_is_not_a_new_cloud_project_or_drc(
-    protocol, tmp_path, monkeypatch
+@pytest.mark.parametrize("mode", ["ONLINE", "HALF_OFFLINE"])
+def test_snapshot_and_upload_have_the_same_isolated_design_without_native_import(
+    protocol, tmp_path, monkeypatch, mode
 ):
-    protocol.mode = "ONLINE"
+    protocol.mode = mode
     app = ui.Workshop(tmp_path, [], [], root=tmp_path)
-    initial = app.choices()
     monkeypatch.setattr(
-        inputs, "inspect", lambda *args: pytest.fail("unsafe converter")
+        inputs, "EasyEDAAdapter", lambda *a, **kw: pytest.fail("indexing opened EDA")
+    )
+    monkeypatch.setattr(
+        ui.pcb, "audit", lambda *a, **kw: pytest.fail("unrequested DRC")
     )
     app._run_eda({"action": "list"}, "first")
     entry = app.job["rows"][0]["entry"]
     app._run_eda({"action": "import", "entry": entry}, "second")
-    assert app.job["state"] == "downloaded" and "未执行 DRC" in app.job["reason"]
+    assert app.job["state"] == "ready" and len(protocol.invokes) == 2
+    direct = [app.targets[i] for i in app.job["options"]]
+    assert [t.kind for t in direct] == ["pcb", "pcb", "batch"]
+    assert all(t.source.mode == mode for t in direct)
+    assert app.download[1].archive.read_bytes() == protocol.content
+    assert UID.encode() not in app.page() and b"user-session" not in app.page()
+    packet = (
+        json.dumps([["HardwareCI.epro2", len(protocol.content)]]).encode()
+        + b"\n"
+        + protocol.content
+    )
+    folder = tmp_path / "upload"
+    archive = inputs.receive(io.BytesIO(packet), len(packet), folder / "source")
+    app._run(ui.Target("index", archive.name, archive), "third", folder)
+    assert app.job["state"] == "ready" and app.recent["pages"] == 1
+    local = [app.targets[i] for i in app.job["options"]]
+    assert all(t.source is None for t in local)
+    assert local[0].project != direct[0].project
+    assert [(t.sha, t.uuid) for t in local] == [(t.sha, t.uuid) for t in direct]
+    assert archive.read_bytes() == protocol.content
+
+
+def test_unreadable_design_keeps_download_but_never_offers_a_check(protocol, tmp_path):
+    protocol.mode = "ONLINE"
+    app = ui.Workshop(tmp_path, [], [], root=tmp_path)
+    initial = app.choices()
+    # A valid package with a PCB catalog but a missing schematic parent.
+    with ZipFile(io.BytesIO(protocol.content)) as z:
+        raw = z.read("project.epru")
+    content = io.BytesIO()
+    with ZipFile(content, "w") as z:
+        z.writestr("project2.json", json.dumps({"title": TITLE}))
+        z.writestr(
+            "project.epru",
+            raw.replace(b'"schematic":"schematic"', b'"schematic":"gone"'),
+        )
+    protocol.content = content.getvalue()
+    app._run_eda({"action": "list"}, "first")
+    entry = app.job["rows"][0]["entry"]
+    app._run_eda({"action": "import", "entry": entry}, "second")
+    assert app.job["state"] == "downloaded" and "所属原理图" in app.job["reason"]
     assert app.job["layouts"] == ["A", "B"] and app.choices() == initial
-    assert app.download[1].archive.is_file()
+    assert app.download[1].archive.is_file() and app.recent is None
     assert TITLE.encode() not in app.page()
+
+
+def test_local_package_stays_ready_if_native_client_is_unavailable(
+    tmp_path, monkeypatch
+):
+    def disconnected(*args, **kwargs):
+        raise CliError("not connected: private invocation arguments")
+
+    monkeypatch.setattr(inputs, "EasyEDAAdapter", disconnected)
+    monkeypatch.setattr(ui, "EasyEDAAdapter", disconnected)
+    archive = tmp_path / "in" / "board.epro2"
+    archive.parent.mkdir()
+    archive.write_bytes(package())
+    app = ui.Workshop(tmp_path / "runs", [], [archive], root=tmp_path)
+    app._run(app.targets[0], "read")
+    assert app.job["state"] == "ready"
+    target = app.targets[app.job["options"][0]]
+    app._run(target, "check")
+    assert app.job["state"] == "error" and "桌面客户端" in app.job["error"]
+    assert "private" not in app.job["error"]
+    assert app.recent["file"] == archive.name and target.project.is_file()
 
 
 def test_loopback_only_allows_explicit_selections(protocol, tmp_path):
@@ -420,8 +488,8 @@ def test_editor_read_boundary_contract():
 
 
 @pytest.mark.skipif(not os.getenv("HARDWARECI_UI_RUNS"), reason="optional browser test")
-def test_browser_selection_and_package_only_state(protocol, tmp_path):
-    """A simulated ONLINE account: verify the UI never offers to check an unconverted package."""
+def test_browser_online_import_and_reload_from_disk(protocol, tmp_path):
+    """An ONLINE protocol fixture exercises selection and staging, never a native DRC."""
     playwright = pytest.importorskip("playwright.sync_api")
     protocol.mode = "ONLINE"
     protocol.directory["rows"].append(
@@ -461,13 +529,30 @@ def test_browser_selection_and_package_only_state(protocol, tmp_path):
             page.locator("#edaImport:enabled").wait_for()
             assert page.locator(".eda-row").count() == 1
             assert "project" not in protocol.invokes[-1]
+            assert page.locator("#edaImport").inner_text().strip() == "导入工程"
             page.locator("#edaImport").click()
-            page.get_by_text("EDA 工程快照", exact=True).wait_for()
-            assert "未执行 DRC" in page.locator("#dialog").inner_text()
-            assert not page.locator("#start").count()
+            page.locator("#start:enabled").wait_for()
+            assert "1 页原理图 · 2 个 PCB 文档" in page.locator("#scope").inner_text()
+            assert page.locator("#target option").count() == 3
             with page.expect_download() as download:
                 page.locator("[data-action=eda-save]").click()
             assert download.value.path().read_bytes() == protocol.content
+            page.locator("#dialog .modal-actions [data-action=close]").click()
+            page.locator("#projectFile").set_input_files(
+                {
+                    "name": "HardwareCI.epro2",
+                    "mimeType": "application/octet-stream",
+                    "buffer": download.value.path().read_bytes(),
+                }
+            )
+            page.locator("#start:enabled").wait_for()
+            assert "已导入 · HardwareCI.epro2" in page.locator("#scope").inner_text()
+            assert not page.locator("[data-action=eda-save]").count()
+            page.reload()
+            page.locator("[data-action=eda-resume]").click()
+            page.locator("#start:enabled").wait_for()
+            assert page.locator("#target option").count() == 3
+            assert "已导入 · HardwareCI.epro2" in page.locator("#scope").inner_text()
             assert not errors
             browser.close()
         finally:
@@ -500,12 +585,11 @@ def test_native_user_selected_project_snapshot(tmp_path):
         and proof["session_lifecycle"] == "USER_SESSION_PRESERVED"
     )
     assert inputs.input_hash(snapshot.archive) == snapshot.sha256
-    if snapshot.mode == "HALF_OFFLINE":
-        project, boards = inputs.inspect(snapshot.archive, dest, None)
-        snapshot.check_index(project)
-        assert (
-            boards and {b["uuid"] for b in boards} <= snapshot.documents["PCB"].keys()
-        )
-        assert json.loads((dest / "import.json").read_text("utf8"))["evidence"][
-            "session_close"
-        ]["ok"]
+    assert snapshot.mode in {"ONLINE", "HALF_OFFLINE"}
+    project, boards = inputs.inspect(snapshot.archive, dest, None)
+    snapshot.check_index(project)
+    assert boards and {b["uuid"] for b in boards} <= snapshot.documents["PCB"].keys()
+    receipt = json.loads((dest / "import.json").read_text("utf8"))
+    assert receipt["operation"] == "EPRU_TO_EPRJ3"
+    assert receipt["archive_sha256"] == snapshot.sha256
+    assert receipt["project_sha256"] == inputs.input_hash(project)

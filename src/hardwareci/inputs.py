@@ -6,11 +6,12 @@ import hashlib
 import json
 import re
 import stat
+import zlib
 from pathlib import Path
 from typing import BinaryIO
 from zipfile import BadZipFile, ZipFile
 
-from . import pcb, pcb_references
+from . import pcb
 from .adapters.easyeda import EasyEDAAdapter
 from .errors import HardwareCIError
 from .reporting import write_json
@@ -111,7 +112,15 @@ def _check_package(path: Path) -> None:
             title = json.loads(z.read("project2.json")).get("title")
             if len(_path(title).parts) != 1:
                 raise HardwareCIError("工程包名称无效")
-    except (BadZipFile, KeyError, ValueError, AttributeError) as exc:
+    except (
+        BadZipFile,
+        KeyError,
+        ValueError,
+        AttributeError,
+        NotImplementedError,
+        EOFError,
+        zlib.error,
+    ) as exc:
         raise HardwareCIError("工程包损坏或格式不支持") from exc
 
 
@@ -180,7 +189,11 @@ def _layout(path: Path) -> tuple[str, bool]:
                 current = doc["docType"]
                 if current == "PCB":
                     uid = doc["uuid"]
-            elif current == "PCB" and kind in {"LINE", "ARC", "COMPONENT", "PAD_NET"}:
+            elif (
+                current == "PCB"
+                and kind in {"LINE", "ARC", "COMPONENT", "PAD_NET"}
+                and line[end + 2 :].rstrip().removesuffix("|")
+            ):
                 return uid, True
     if not uid:
         raise HardwareCIError(f"PCB 文档标识缺失：{path.name}")
@@ -219,9 +232,11 @@ def inspect(
 ) -> tuple[Path, list[dict]]:
     ext = project.suffix.lower()
     if ext == ".epro2":
-        project = pcb_references.import_local_archive(
-            EasyEDAAdapter(executable, timeout=300000), project, out
-        )
+        # Both EDA downloads and file uploads are snapshots, not requests to
+        # import into the user's account. Only the later audit needs the CLI.
+        from .native_archive import unpack
+
+        project = unpack(project, out)
     if project.suffix.lower() == ".eprj3":
         boards = folder_boards(project)
     elif ext == ".eprj2":

@@ -62,10 +62,9 @@ return {local: true, name: item.friendlyName};
 def prepare(adapter: EasyEDAAdapter, name: str, out: Path) -> Path:
     spec = REFERENCES[name]
     archive = spec["source"].endswith(".epro2")
-    if archive and adapter._json(["mode", "query"])["value"]["mode"] != "HALF_OFFLINE":
-        raise HardwareCIError(
-            "local package import unavailable: supply an existing local --project, no cloud fallback"
-        )
+    mode = adapter._json(["mode", "query"])["value"]["mode"] if archive else None
+    if archive and mode not in {"ONLINE", "HALF_OFFLINE"}:
+        raise HardwareCIError(f"unsupported EDA mode: {mode}")
     out.mkdir(parents=True, exist_ok=False)
     directory = out / "upstream"
     directory.mkdir()
@@ -87,6 +86,10 @@ def prepare(adapter: EasyEDAAdapter, name: str, out: Path) -> Path:
     write_json(out / "source.json", spec)
     if not archive:
         return source
+    if mode == "ONLINE":
+        from .native_archive import unpack
+
+        return unpack(source, out)
     return import_local_archive(adapter, source, out)
 
 

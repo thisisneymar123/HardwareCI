@@ -250,14 +250,14 @@ def test_no_writes_to_unapproved_or_live_database(tmp_path):
         design_hash(source)
 
 
-def test_local_archive_import_never_falls_back_to_cloud(tmp_path):
-    class Online:
+def test_unsupported_mode_stops_before_downloading_reference(tmp_path):
+    class Offline:
         def _json(self, args):
             assert args == ["mode", "query"]
-            return {"value": {"mode": "ONLINE"}}
+            return {"value": {"mode": "OFFLINE"}}
 
-    with pytest.raises(HardwareCIError, match="no cloud fallback"):
-        prepare(Online(), "usb3", tmp_path / "new")
+    with pytest.raises(HardwareCIError, match="unsupported EDA mode"):
+        prepare(Offline(), "usb3", tmp_path / "new")
     assert not (tmp_path / "new").exists()
 
 
