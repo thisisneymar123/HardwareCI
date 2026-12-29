@@ -38,6 +38,38 @@
 .lab .muted { font-size: 12px; }
 .lab .muted .ico { margin-right: 5px; vertical-align: -2px; }
 .lab .link { gap: 5px; min-height: 24px; align-self: flex-start; }
+.actions .chat-launch { color: var(--green); gap: 6px; }
+.chat-launch span { display: none; }
+@media (min-width: 1370px) {
+  .actions .chat-launch { width: auto; padding-inline: 8px; white-space: nowrap; }
+  .chat-launch span { display: inline; font-size: 13px; font-weight: 600; }
+}
+.chat-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.chat-box .lab-line:has(+ textarea) { margin-bottom: -5px; }
+.chat-box .lab-check, .chat-preview { font-size: 12px; }
+.chat-box .lab-check { gap: 6px; }
+.chat-box .lab-line .tool { color: var(--green); }
+.chat-log {
+  display: grid; gap: 12px; align-content: start; overflow: auto; overscroll-behavior: contain;
+  max-height: clamp(160px, 30vh, 350px); border-block: 1px solid var(--line); padding-block: 12px;
+}
+.chat-turn { display: grid; gap: 4px; }
+.chat-turn b { color: var(--green); font-size: 12px; }
+.chat-turn p { white-space: pre-wrap; }
+.chat-turn:nth-child(odd) {
+  margin-left: 12px; justify-self: end; padding: 8px 11px; border-radius: 7px; background: #eef4fa;
+}
+.chat-turn:nth-child(odd) b { color: #365878; }
+.chat-wait { display: flex; align-items: center; gap: 6px; color: var(--green); }
+.chat-preview { color: var(--muted); line-height: 1.55; }
+.chat-preview p:not(.red) { color: var(--ink); font: 12px/1.55 var(--mono); }
+.lab .chat-preview details summary { line-height: 1.6; }
+.chat-box .primary:disabled { background: #eaf0ed; color: #516a60; opacity: 1; }
+@media (max-height: 800px) {
+  .lab .chat-box { gap: 7px; }
+  .lab .chat-box textarea { min-height: 60px; height: 62px; }
+  .chat-log { gap: 8px; max-height: clamp(125px, 21vh, 168px); padding-block: 8px; }
+}
 .lab-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .lab-line .link, .lab-line .pill { flex: none; }
 .lab-line details { flex: 1; min-width: 0; }

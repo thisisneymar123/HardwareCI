@@ -4,14 +4,15 @@
 
 | 你要做什么 | 安装或准备 |
 | --- | --- |
-| Windows x64 先看示例、重复测试 | 只要 [HardwareCI 免安装包](https://github.com/thisisneymar123/HardwareCI/releases/download/v0.3.0/HardwareCI-v0.3.0-windows-x64.zip) 和浏览器 |
+| Windows x64 先看示例、重复测试 | 只要 [HardwareCI 免安装包](https://github.com/thisisneymar123/HardwareCI/releases/download/v0.4.0/HardwareCI-v0.4.0-windows-x64.zip) 和浏览器 |
 | 导入自己的板、重跑原生 DRC | 另装嘉立创 EDA 专业版桌面端，登录并保存工程，确认本机 CLI 可用 |
-| 在 AI 会话中提要求 | 支持标准 MCP stdio 的客户端；自动接入 Codex 还需要 Codex CLI |
+| 在工作台和 Codex 对话 | 本机 Codex CLI，可通过 ChatGPT 登录；无需 MCP |
+| 在外部 AI 会话中提要求 | 支持标准 MCP stdio 的客户端；自动接入 Codex 还需要 Codex CLI |
 | 开发、运行测试或自行构建 | Python 3.11+ 和完整源码，首次安装依赖需要联网 |
 
 ## Windows 免安装
 
-1. 在 [GitHub Releases](https://github.com/thisisneymar123/HardwareCI/releases/tag/v0.3.0) 选 `HardwareCI-v0.3.0-windows-x64.zip`，不是页面底部的 `Source code`。可用下方命令核对校验值。
+1. 在 [GitHub Releases](https://github.com/thisisneymar123/HardwareCI/releases/tag/v0.4.0) 选 `HardwareCI-v0.4.0-windows-x64.zip`，不是页面底部的 `Source code`。可用下方命令核对校验值。
 2. 右键「全部提取」，把整个 `HardwareCI` 文件夹放在固定的本机目录，例如 `D:\Tools\HardwareCI`。不要在压缩包内运行，不要只复制启动文件。
 3. 双击 `HardwareCI.cmd`。浏览器未自动打开时，复制启动窗口里 `HardwareCI:` 后的完整地址。常用地址是 `http://127.0.0.1:8765/`，端口被占用时会换一个。重复启动会尝试重新打开同一记录目录的现有工作台。
 4. 点「使用指南 → 试用 R1 示例」。[图解](workbench.md#第一次打开)里有完整的预期结果。关闭浏览器标签不会结束工作台。请在任务完成后回到启动窗口按 Ctrl+C 关闭。
@@ -19,10 +20,10 @@
 <details>
 <summary>核对下载的 ZIP（PowerShell）</summary>
 
-在下载目录放好 ZIP 及同一版本的 [SHA-256 文件](https://github.com/thisisneymar123/HardwareCI/releases/download/v0.3.0/HardwareCI-v0.3.0-windows-x64.zip.sha256)，运行：
+在下载目录放好 ZIP 及同一版本的 [SHA-256 文件](https://github.com/thisisneymar123/HardwareCI/releases/download/v0.4.0/HardwareCI-v0.4.0-windows-x64.zip.sha256)，运行：
 
 ```powershell
-$zip = "HardwareCI-v0.3.0-windows-x64.zip"
+$zip = "HardwareCI-v0.4.0-windows-x64.zip"
 $expected = (Get-Content "$zip.sha256" -Raw).Split(" ")[0]
 (Get-FileHash $zip -Algorithm SHA256).Hash -eq $expected
 ```
@@ -53,7 +54,8 @@ $env:HARDWARECI_EDA_CLI = 'D:\lceda-pro\lceda-pro.exe'
 
 ## 接入 AI（可选）
 
-- **Codex**：确定文件夹位置后，双击 `Connect-Codex.cmd`。核对解释器路径，输入 `Y` 才会新增 `hardwareci` 配置。不会覆盖已有的其他同名配置。新开会话，请它「调用 hardwareci_status 检查连接」。
+- **在工作台直接聊**：使用本机已登录的 [Codex CLI](https://developers.openai.com/codex/cli/)。若尚未登录，运行 `codex login`，选择 ChatGPT。重新打开工作台，在「设计测试 → AI 对话」里选「Codex · 工作台直聊」。无需运行 `Connect-Codex.cmd`，发送会消耗 Codex 额度。只用 API Key 登录时此通道拒绝发送。
+- **从外部 Codex 会话调用 MCP**：确定文件夹位置后，双击 `Connect-Codex.cmd`。核对解释器路径，输入 `Y` 才会新增 `hardwareci` 配置。不会覆盖已有的其他同名配置。新开会话，请它「调用 hardwareci_status 检查连接」。
 - **其他 MCP 客户端**：在解压目录运行 `.\HardwareCI.cmd --config`，使用输出中的 `command` 和 `args`。这是本机标准输入输出服务，不能把浏览器网址当成 MCP 地址。
 - **不连接 AI**：内置规则、核对单个器件值、导入 YAML/JSON、比较版本都能在本机运行。工作台里的「复制给 AI 的提问」仅复制文字，没有向模型发送消息。
 
@@ -67,6 +69,8 @@ $env:HARDWARECI_EDA_CLI = 'D:\lceda-pro\lceda-pro.exe'
 | 双击后打不开、地址被拒绝 | 在该目录的 PowerShell 运行 `.\HardwareCI.cmd` 查看报错和实际端口。地址只在启动工作台的电脑上有效。 |
 | 看到的是旧界面或旧检查 | 先刷新页面。更换程序版本时，等检查完成后停止旧进程再启动。修改云工程后重新导入，旧快照不会自动更新。 |
 | 「原生检查未完成」 | `--check` 先确认程序位置，再检查桌面端登录、CLI 连接和版本。只有网页登录并不够。 |
+| 看不到「Codex · 工作台直聊」 | 运行 `.\HardwareCI.cmd --check`。工作台查找 PATH 中的原生可执行文件或 Windows 的 Codex 桌面安装。也可将 `HARDWARECI_CODEX_CLI` 设为可信的 `codex.exe` 完整路径后重启，不使用 `.cmd` 包装脚本。 |
+| 已找到 CLI，但发送失败 | 在同一用户下核对 `codex login status`、网络、额度和 CLI 版本。预览和选择通道都不验证登录；不支持只读、临时会话等参数的旧版 CLI 需要升级。 |
 | 显示 MCP 已启用，但没有候选 | 接口开启不等于客户端已接入。用 `hardwareci_status` 核对返回的工作台地址；核实两端使用同一 `--runs`。 |
 | 提示已有其他 hardwareci 配置 | 用 `codex mcp get hardwareci` 核对路径。保留旧项目时不要覆盖配置。迁移前确认原配置确属自己，再在客户端手动更新。 |
 | 收到「证据不足」 | 查阅对应判定证据。缺页、无法对齐或没有原生检查数据时不能算通过。 |
@@ -104,7 +108,7 @@ python3 -m venv .venv
 ```powershell
 python scripts/build_portable.py
 python -m pip install -e ".[dev]" playwright
-$env:HARDWARECI_WINDOWS_ZIP = (Resolve-Path "dist\HardwareCI-v0.3.0-windows-x64.zip").Path
+$env:HARDWARECI_WINDOWS_ZIP = (Resolve-Path "dist\HardwareCI-v0.4.0-windows-x64.zip").Path
 python -m pytest tests/test_windows_bundle.py -ra
 ```
 

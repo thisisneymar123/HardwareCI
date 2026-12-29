@@ -51,12 +51,10 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def scoped_prompt(prompt: str, snapshot: dict) -> tuple[dict, str]:
+def named_targets(prompt: str, snapshot: dict) -> dict:
     """Include only identifiers mentioned by the user. No values, BOM or connectivity."""
     if not covered(snapshot):
         raise AIProviderError("快照覆盖不完整，不能提交模型请求。")
-    if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 2000:
-        raise AIProviderError("请填写 1–2000 字的设计要求。")
 
     def named(label):
         return (
@@ -79,13 +77,19 @@ def scoped_prompt(prompt: str, snapshot: dict) -> tuple[dict, str]:
         if named(c["refdes"])
     ]
     nets = [n["name"] for n in snapshot["nets"] if named(n.get("name"))]
-    if not parts and not nets:
-        raise AIProviderError("需要澄清：请写出工程中的实际位号或网络名，例如 R1。")
     if len(set(nets)) != len(nets):
         raise AIProviderError("需要澄清：同名网络不唯一。")
     if len(parts) + len(nets) > 32:
         raise AIProviderError("涉及对象过多，请拆分设计要求。")
-    context = {"components": parts, "nets": nets}
+    return {"components": parts, "nets": nets}
+
+
+def scoped_prompt(prompt: str, snapshot: dict) -> tuple[dict, str]:
+    if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 2000:
+        raise AIProviderError("请填写 1–2000 字的设计要求。")
+    context = named_targets(prompt, snapshot)
+    if not context["components"] and not context["nets"]:
+        raise AIProviderError("需要澄清：请写出工程中的实际位号或网络名，例如 R1。")
     content = json.dumps(
         {"requirement": prompt, "untrusted_targets": context},
         ensure_ascii=False,
@@ -168,6 +172,9 @@ class Provider:
         content = prompt
         if snapshot is not None:
             _, content = scoped_prompt(prompt, snapshot)
+        return self.complete(SYSTEM, content)
+
+    def complete(self, system: str, content: str) -> dict:
         headers = {"Content-Type": "application/json"}
         messages = [{"role": "user", "content": content}]
         params = {"model": self.model}
@@ -179,11 +186,11 @@ class Provider:
                 params["thinking"] = {"type": "disabled"}
         else:
             headers["Authorization"] = "Bearer " + self.key
-            messages.insert(0, {"role": "system", "content": SYSTEM})
+            messages.insert(0, {"role": "system", "content": system})
             params["max_completion_tokens" if self.name == "openai" else "max_tokens"] = 2048
         payload = {**params, "messages": messages}
         if is_messages:
-            payload["system"] = SYSTEM
+            payload["system"] = system
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         request = urllib.request.Request(self.endpoint, data=body, headers=headers, method="POST")
         start = time.perf_counter()
@@ -217,7 +224,7 @@ class Provider:
             "parameters": params,
             "latency_ms": elapsed,
             "usage": usage,
-            "prompt_sha256": hashlib.sha256((SYSTEM + "\n" + content).encode()).hexdigest(),
+            "prompt_sha256": hashlib.sha256((system + "\n" + content).encode()).hexdigest(),
             "response_sha256": hashlib.sha256(text.encode()).hexdigest(),
             "text": text,
         }

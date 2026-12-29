@@ -13,7 +13,12 @@ Windows x64 免安装版
 找不到程序时，把环境变量 HARDWARECI_EDA_CLI 设为 lceda-pro.exe 完整路径，再启动。
 EDA 重检会重新提取，设计测试则复用当前快照。未知不代表通过。
 
-可选：想在 Codex 聊天中提要求，可在确定存放位置后双击 Connect-Codex.cmd。
+工作台直聊：本机已通过 ChatGPT 登录 Codex CLI 时，选“设计测试 → AI 对话 →
+Codex · 工作台直聊”。核对发送范围，点“发送给 Codex”，可继续追问。
+这会使用 Codex 额度，不需要注册 MCP。AI 给出的规则仍需你确认后才会运行。
+需要附上检查摘要时勾选对应选项；默认不发送工程文件、器件数值或走线长度。
+
+另一个入口：想从外部 Codex 会话调用 MCP，可在确定存放位置后双击 Connect-Codex.cmd。
 这需要已安装 Codex CLI，并在输入 Y 后才会注册。已有同名配置不会覆盖。
 手动配置其他 MCP 客户端：在此目录运行 HardwareCI.cmd --config。
 环境检查：HardwareCI.cmd --check。均不会自动发送工程或调用收费模型。

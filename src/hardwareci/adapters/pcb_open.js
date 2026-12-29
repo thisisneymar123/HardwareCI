@@ -18,10 +18,11 @@ const candidates = pcbs.filter(p => !options.pcb || p.uuid === options.pcb);
 if (candidates.length !== 1 || !candidates[0].uuid)
   throw Error('select one PCB UUID: ' + pcbs.map(p => p.name + ':' + p.uuid).join(', '));
 const pcb = candidates[0];
-const openDoc = async id => {
+const openDoc = async (id, checkActive = false) => {
   const tab = await eda.dmt_EditorControl.openDocument(id);
-  if (!tab || !await eda.dmt_EditorControl.waitForDocumentReady(tab, 90000)
-      || !await eda.dmt_EditorControl.activateDocument(tab)) throw Error('cannot activate ' + id);
+  if (!tab || !await eda.dmt_EditorControl.waitForDocumentReady(tab, 90000)) throw Error('cannot open ' + id);
+  if (checkActive && (await eda.dmt_SelectControl.getCurrentDocumentInfo())?.uuid === id) return;
+  if (!await eda.dmt_EditorControl.activateDocument(tab)) throw Error('cannot activate ' + id);
 };
 const lineRow = l => [l.getState_PrimitiveId(), l.getState_Net(), l.getState_LineWidth(),
   l.getState_StartX(), l.getState_StartY(), l.getState_EndX(), l.getState_EndY(),

@@ -34,8 +34,8 @@ function guideHelp() {
     board() ? "当前是已提取的工程记录。云端修改后需要重新导入。" : "还没有检查记录。";
   const section = (sym, title, text, action) => `<section class="guide-task">${icon(sym, 20)}
     <div><h3>${title}</h3><p>${text}</p>${action}</div></section>`;
-  const mcp = db.mcp ? "在 Codex 等已接入的会话提要求，回到工作台确认。自己的工程先选版本并核对分享内容。"
-    : "本次工作台未开放 MCP。可用手动转交或器件值测试。";
+  const mcp = "选择「Codex · 工作台直聊」即可在这里提问和追问，不用复制。核对发送范围，点击发送。AI 生成的规则须另行确认才会运行。" +
+    (db.mcp ? "外部对话仍可通过 MCP 提交候选。" : "");
   modal("使用指南", `<div class="guide-page">
     <p class="guide-context">${icon("focus", 17)}${intro}</p>
     ${!isSheet() && !isCase() && board() ? section("scan-search", "当前这块板，先看哪里？",
@@ -47,8 +47,8 @@ function guideHelp() {
     ${section("circuit-board", "检查我的工程",
       "在嘉立创 EDA 专业版桌面端登录并保存。选择云端工程或本地 .epro2 文件，提取原理图与 PCB。用「器件值」核对单个元件，不必连接 AI。",
       guideButton("import", state.busy ? "查看进度" : "打开工程", "folder-open"))}
-    ${section("link-2", "让 AI 写规则", mcp,
-      (state.design && lab?.context ? guideButton("agent", "用 AI 对话", "link-2") : "") +
+    ${section("message-circle", "与 AI 对话", mcp,
+      (isCase() || isSheet() || board() ? guideButton("agent", "用 AI 对话", "message-circle") : "") +
       (db.mcp ? guideButton("inbox", "审核请求", "clipboard-list") : ""))}
     <details><summary>测试、原生检查、修复有什么区别？</summary>
       <p><b>设计测试</b>用当前快照验证具体要求。<b>原生检查</b>重新调用嘉立创 EDA，不能判断你期望的阻值。两者可能得出不同结论。</p>
@@ -99,6 +99,7 @@ async function guideAction(el, action, key) {
     focusEditor();
     return;
   }
+  if (action === "agent" && !state.design) await startDesign();
   if (!state.design || !lab?.context || lab.working || !labCurrent(lab)) return;
   if (action === "copy" && lab.channel === "mcp") return copyForAgent();
   if (action === "fill" && demoActive() && $("labPrompt")) {

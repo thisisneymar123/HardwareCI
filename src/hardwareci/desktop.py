@@ -6,7 +6,6 @@ import argparse
 import errno
 import json
 import os
-import shutil
 import subprocess
 import sys
 import webbrowser
@@ -14,7 +13,7 @@ from pathlib import Path
 
 from . import __version__, ui
 from .adapters.easyeda import _find_executable
-from .agent import bridge
+from .agent import bridge, codex_cli
 from .errors import HardwareCIError
 
 
@@ -62,7 +61,7 @@ def _codex(executable: str, *args: str) -> str:
 
 
 def register(config: dict) -> None:
-    cli = shutil.which("codex.exe" if os.name == "nt" else "codex")
+    cli = codex_cli.executable()
     if not cli:
         print("未找到 Codex CLI。也可以在支持 MCP 的客户端里使用以下配置：")
         print(
@@ -202,6 +201,8 @@ def main(argv=None) -> int:
         if args.check:
             from mcp.server.fastmcp import FastMCP  # noqa: F401
 
+            print("已找到 Codex CLI，尚未验证登录。" if codex_cli.executable()
+                  else "未找到 Codex CLI。内置规则和手动转交仍可使用。")
             cases = ui.Workshop(runs, [], [], root=root).snapshot[1]["publicCases"]
             print(f"MCP 可导入；可用公开案例：{len(cases)} 组。")
             return 0 if len(cases) == 10 else 1

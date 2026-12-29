@@ -33,6 +33,17 @@ def test_progress_cannot_supply_a_verdict(tmp_path, item):
     assert "3 / 35" in pcb._phase(path)
 
 
+def test_pcb_first_progress_is_provisional_and_suppresses_invalid_counts(tmp_path):
+    path = tmp_path / "progress.json"
+    phase = {"phase": "sheet", "done": 1, "total": 4}
+    for gate, rats in [(True, 0), (False, 24), (True, 9), (False, -1), (0, 17)]:
+        observed = {"gate": gate, "ratlines": rats}
+        path.write_text(json.dumps({**phase, "observed": observed}), "utf-8")
+        label = pcb._phase(path)
+        assert "1 / 4" in label and "通过" not in label
+        assert ("待核验" in label) == (type(gate) is bool and rats in {0, 24})
+
+
 @pytest.mark.skipif(not shutil.which("node"), reason="requires Node.js")
 def test_read_bridge_checks_every_sheet_and_global_identity_before_netlist():
     # Execute only the schematic part of the checked-in bridge against a small API double.

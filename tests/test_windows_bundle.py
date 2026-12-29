@@ -20,6 +20,11 @@ def test_release_input_is_limited_to_public_examples_and_application():
     payload = dict(builder["application"](ROOT))
     assert "HardwareCI.cmd" in payload and "Connect-Codex.cmd" in payload
     assert "src/hardwareci/web/guide.js" in payload
+    assert {
+        "src/hardwareci/web/chat.js",
+        "src/hardwareci/agent/chat.py",
+        "src/hardwareci/agent/codex_cli.py",
+    } <= payload.keys()
     assert len([p for p in payload if p.endswith(".eprj3")]) == 20
     assert len([p for p in payload if p.endswith(".png")]) == 20
     assert not any(
@@ -62,10 +67,13 @@ def test_standalone_release(tmp_path):
         )
         if k in os.environ
     }
+    # Keep the packaged desktop app on the host out of the discovery path.
+    cli = tmp_path / "codex.exe"
     env.update(
         PATH=str(Path(env["SYSTEMROOT"]) / "System32"),
         LOCALAPPDATA=str(data),
         USERPROFILE=str(tmp_path),
+        HARDWARECI_CODEX_CLI=str(cli),
     )
 
     def command(flag):
@@ -79,7 +87,10 @@ def test_standalone_release(tmp_path):
             input=b"",
         ).stdout.decode("utf-8")
 
-    assert "10 组" in command("--check")
+    status = command("--check")
+    assert "10 组" in status and "未找到 Codex CLI" in status
+    cli.touch()  # Discovery and local preview only. No executable or login is required.
+    assert "已找到 Codex CLI" in command("--check")
     config = json.loads(command("--config"))["mcpServers"]["hardwareci"]
     assert Path(config["command"]) == home / "runtime/python.exe"
     assert str(data / "HardwareCI/runs") in config["args"]
@@ -140,6 +151,14 @@ def test_standalone_release(tmp_path):
                 )
                 page = browser.new_page()
                 page.goto(url)
+                page.locator('[data-action="lab-mode"][data-key="agent"]').click()
+                assert page.locator("#labChannel").input_value() == "chat:codex"
+                page.locator('[data-action="guide-fill"]').click()
+                page.locator("#chatSend:enabled").wait_for()
+                assert "I2C_SDA" in page.locator("#chatPreview").inner_text()
+                assert "47000" not in page.locator("#chatPreview pre").text_content()
+                assert not page.locator("#chatLog").count()
+                page.locator('[data-action="lab-mode"][data-key="reference"]').click()
                 page.locator('[data-action="lab-reference"]').click()
                 assert not (data / "HardwareCI/runs/design").exists()
                 page.locator('[data-action="lab-approve"]').click()

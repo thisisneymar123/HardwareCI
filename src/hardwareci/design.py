@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 from . import examples
-from .agent import intent
+from .agent import chat, codex_cli, intent
 from .agent.provider import review_candidate, validate_targets
 from .design_log import DesignLog, as_yaml, repair_summary
 from .diff.engine import diff_snapshots
@@ -53,6 +53,8 @@ class DesignLab:
         self.log = DesignLog(runs)
         self.saved = {}
         self.pending = {}
+        self.previews = {}
+        self.chat_lock = threading.Lock()
         self.lock = threading.Lock()
         self.labels = {b["id"]: b["stamp"] for b in data["boards"]}
         self.labels.update({s["id"]: s["stamp"] for s in data.get("sheets", [])})
@@ -81,21 +83,24 @@ class DesignLab:
     def _ticket(self, key, kind, item):
         token = secrets.token_hex(24)
         with self.lock:
-            if len(self.pending) >= 64:
-                self.pending.pop(next(iter(self.pending)))
-            self.pending[token] = (key, kind, time.monotonic() + 1800, item)
+            # Typing updates a local preview. It must not evict a pending approval.
+            pool = self.previews if kind == "chat-preview" else self.pending
+            if len(pool) >= 64:
+                pool.pop(next(iter(pool)))
+            pool[token] = (key, kind, time.monotonic() + 1800, item)
         return token
 
     def _take(self, key, kind, token, *, consume=True):
         require(isinstance(token, str))
         with self.lock:
-            ticket = self.pending.get(token)
+            pool = self.previews if kind == "chat-preview" else self.pending
+            ticket = pool.get(token)
             require(
                 ticket and ticket[:2] == (key, kind) and ticket[2] > time.monotonic(),
                 "确认已过期、已使用或不属于当前工程，请重新预览。",
             )
             if consume:
-                del self.pending[token]
+                del pool[token]
             return ticket[3]
 
     def _base(self, key, base):
@@ -140,6 +145,7 @@ class DesignLab:
             "nets": len(snap["nets"]),
             "client": snap["source"]["client_version"],
             "models": intent.available(),
+            "codex": bool(codex_cli.executable()),
             "baselines": sorted(choices, key=lambda b: b["name"], reverse=True),
             "values": [
                 {"ref": c["refdes"], "kind": c["kind"], "raw": c["value_raw"]}
@@ -212,6 +218,42 @@ class DesignLab:
         with self.lock:
             self.pending.pop(draft["ticket"], None)
 
+    def _chat_preview(self, key, snap, body):
+        fields(body, "base", "channel", "prompt", "thread", "share")
+        base, channel = body["base"], body["channel"]
+        self._base(key, base)
+        turns = []
+        if body["thread"] is not None:
+            previous, turns = self._take(key, "conversation", body["thread"], consume=False)
+            require(previous == channel, "切换模型后请新建对话。")
+        checks = None
+        if body["share"] is True and not key.startswith(("case:", "sch:")):
+            pins = self.sources[key][0]["pin_check"]
+            checks = {k: pins[k] for k in ("status", "connected", "matched_connected", "pcb_only_pin_keys")
+                      if k in pins}
+        task = chat.prepare(body["prompt"], snap, channel, turns, body["share"], checks)
+        return {
+            "ticket": self._ticket(key, "chat-preview", (task, base)),
+            **{k: task[k] for k in ("request", "prompt_sha256", "model", "channel")},
+            "targets": task["payload"]["targets"], "turns": len(turns),
+            "observations": task["payload"].get("observations"),
+        }
+
+    def _chat_send(self, key, snap, body):
+        fields(body, "ticket", "consent")
+        task, base = self._take(key, "chat-preview", body["ticket"])
+        require(self.chat_lock.acquire(blocking=False), "有对话正在等待回复，请稍后重试。")
+        try:
+            answer, turns, rules, origin = chat.send(task, body["consent"], snap)
+        finally:
+            self.chat_lock.release()
+        return {
+            "answer": answer,
+            "thread": self._ticket(key, "conversation", (task["channel"], turns)),
+            "draft": self._candidate(key, base, rules, origin) if rules else None,
+            "origin": origin,
+        }
+
     def request(self, body):
         require(isinstance(body, dict) and body.get("version") == self.version)
         key, action = body.get("target"), body.get("action")
@@ -219,6 +261,10 @@ class DesignLab:
         if action == "describe":
             fields(body)
             return self._describe(key, snap)
+        if action == "chat-preview":
+            return self._chat_preview(key, snap, body)
+        if action == "chat-send":
+            return self._chat_send(key, snap, body)
         if action == "compare":
             fields(body, "base")
             base = self._base(key, body["base"])

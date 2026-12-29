@@ -5,10 +5,10 @@
 <p align="center"><strong>嘉立创 EDA 设计测试与版本对比</strong></p>
 <p align="center">
   <a href="https://github.com/thisisneymar123/HardwareCI/actions/workflows/core-ci.yml"><img src="https://github.com/thisisneymar123/HardwareCI/actions/workflows/core-ci.yml/badge.svg" alt="Core CI"></a>
-  <a href="https://github.com/thisisneymar123/HardwareCI/releases/tag/v0.3.0"><img src="https://img.shields.io/badge/Windows_x64-v0.3.0-04785a" alt="Windows x64 v0.3.0"></a>
+  <a href="https://github.com/thisisneymar123/HardwareCI/releases/tag/v0.4.0"><img src="https://img.shields.io/badge/Windows_x64-v0.4.0-04785a" alt="Windows x64 v0.4.0"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/thisisneymar123/HardwareCI/releases/download/v0.3.0/HardwareCI-v0.3.0-windows-x64.zip"><strong>下载 Windows 免安装包</strong></a><br>
+  <a href="https://github.com/thisisneymar123/HardwareCI/releases/download/v0.4.0/HardwareCI-v0.4.0-windows-x64.zip"><strong>下载 Windows 免安装包</strong></a><br>
   <a href="docs/install.md">安装</a> ·
   <a href="docs/workbench.md">界面图解</a> ·
   <a href="docs/mcp.md">接入 MCP</a> ·
@@ -24,7 +24,7 @@
 
 **第一次试用，不需要安装 Python、登录 EDA 或提供 API Key。**
 
-1. 下载 [Windows x64 ZIP](https://github.com/thisisneymar123/HardwareCI/releases/download/v0.3.0/HardwareCI-v0.3.0-windows-x64.zip)，全部解压后双击 `HardwareCI.cmd`。保留启动窗口。
+1. 下载 [Windows x64 ZIP](https://github.com/thisisneymar123/HardwareCI/releases/download/v0.4.0/HardwareCI-v0.4.0-windows-x64.zip)，全部解压后双击 `HardwareCI.cmd`。保留启动窗口。
 2. 点「使用指南 → 试用 R1 示例」，保持检查**故障版**、对照**正常版**。点「预览 3 条规则」。
 3. 核对后点「确认规则并运行」。正常版 3 条通过，故障版 1 条通过、2 条失败。「修复预览」只展示计划，不改工程。
 
@@ -34,19 +34,24 @@
 | :--- | :--- | :--- |
 | 检查自己的工程 | [打开工程](docs/workbench.md#打开自己的板) → 从嘉立创 EDA 导入，或选择 `.epro2` | 专业版桌面端已登录、CLI 可用 |
 | 核对电阻或电容 | 设计测试 → 器件值 → 填写目标值 | 已提取的快照，不用 AI |
-| 用一句话写规则 | [连接 MCP](docs/mcp.md) → 在 Codex 等对话中提要求 → 工作台审核 | 已接入的 AI 会话 |
+| 在工作台提问、写规则 | [设计测试 → AI 对话](docs/workbench.md#设计测试) → Codex · 工作台直聊 | 本机 Codex CLI 已用 ChatGPT 登录 |
+| 从外部 Agent 发起测试 | [连接 MCP](docs/mcp.md) → 在会话里提要求 → 工作台审核 | 支持 MCP 的 AI 客户端 |
 | 看板子哪里违规 | PCB 检查 → 选择违规 → 定位走线 | 原生 PCB 检查报告 |
 | 换机器或从源码运行 | [安装、启动与常见问题](docs/install.md) | 免安装包或 Python 3.11+ |
 
 ### 让 AI 写规则
 
-在支持 MCP 的 AI 对话里直接说：
+选中案例 02 故障版，在「设计测试 → AI 对话」选择「Codex · 工作台直聊」。点「填入示例」，或直接输入：
 
-> 用 HardwareCI 检查公开案例 02：R1 必须为 4.7 kΩ，3V3 和 I2C_SDA 之间至少有一只 2.2 至 10 kΩ 的电阻。给我审核链接，不要修改工程。
+> R1 必须为 4.7 kΩ，3V3 和 I2C_SDA 之间至少有一只 2.2 至 10 kΩ 的电阻。
+
+展开「发送范围」，核对后点「发送给 Codex」。可以在原处继续追问，**不需要复制粘贴，也不必注册 MCP**。直聊使用本机 Codex 的 ChatGPT 登录额度，不需要另填 API Key。[配置与费用](docs/install.md#接入-ai可选)
+
+[![工作台直聊：公开案例 02 的示例问题与发送范围，尚未发送](docs/images/ask-ai.png)](docs/workbench.md#设计测试)
 
 AI 提出候选，你确认后由本机程序判定。[这两条要求的运行记录](docs/models.md#无需新增-api-key-的-agent-协作)是正常版 2 条通过、故障版 2 条失败。上面的内置示例多了一条原理图 DRC，所以总数是 3。**审核规则不等于授权修复。**
 
-自己的工程先在工作台选择快照、确认可分享的内容。MCP 不提供写板工具，也不要求另填厂商密钥；AI 会话本身可能计费。没有 MCP 时也能[手动转交 JSON 或导入规则文件](docs/workbench.md#设计测试)。
+自己的工程先选择快照。想问检查结果，点「解读检查」后再核对发送范围；默认不附测量值，不上传工程文件。没有 Codex 也能用[其他模型、MCP、手动转交或本机规则](docs/workbench.md#设计测试)。
 
 ## 十组公开案例
 

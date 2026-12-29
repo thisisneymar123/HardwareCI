@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 import stat
 import zlib
@@ -198,6 +199,51 @@ def _layout(path: Path) -> tuple[str, bool]:
     if not uid:
         raise HardwareCIError(f"PCB 文档标识缺失：{path.name}")
     return uid, False
+
+
+def layout_preview(project: Path, uid: str, sha: str) -> dict | None:
+    """Read only placement points and straight segments, not an electrical verdict."""
+    if project.suffix.lower() != ".eprj3" or pcb.design_hash(project) != sha:
+        return None
+    decoder = json.JSONDecoder()
+    fields = {
+        "LINE": ("startX", "startY", "endX", "endY", "layerId", "width"),
+        "COMPONENT": ("x", "y"),
+        "VIA": ("centerX", "centerY"),
+    }
+    for path in (project.parent / "pcb").rglob("*.epcb2"):
+        if _layout(path) != (uid, True):
+            continue
+        rows = {tag: {} for tag in fields}
+        selected = False
+        count = 0
+        with path.open(encoding="utf-8-sig") as stream:
+            for line in stream:
+                if not line.strip():
+                    continue
+                head, end = decoder.raw_decode(line)
+                tag = head["type"]
+                if tag == "DOCHEAD":
+                    doc, _ = decoder.raw_decode(line, end + 2)
+                    selected = doc["docType"] == "PCB" and doc["uuid"] == uid
+                elif selected and tag in fields:
+                    key = head["id"]
+                    raw = line[end + 2:].rstrip().removesuffix("|")
+                    if not raw:
+                        rows[tag].pop(key, None)
+                        continue
+                    data = decoder.decode(raw)
+                    coords = [data.get(k) for k in fields[tag]]
+                    if not all(type(v) in (float, int) and math.isfinite(v) and abs(v) <= 1e8 for v in coords):
+                        continue
+                    count += 1
+                    if count > 60000:
+                        return None
+                    rows[tag][key] = coords
+        if not any(rows.values()) or pcb.design_hash(project) != sha:
+            return None
+        return {tag: list(entries.values()) for tag, entries in rows.items()}
+    return None
 
 
 def folder_boards(project: Path) -> list[dict]:

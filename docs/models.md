@@ -1,6 +1,6 @@
 # 在线模型接入与同题测试
 
-模型适配器只生成 HardwareCI DSL 候选，不能打开工程、执行 shell 或修改 EDA。模型请求使用本次在线提取的最小引脚/网络上下文，密钥不会写入仓库、日志或报告。
+模型可以回答问题和提出 HardwareCI DSL 候选，不能替你批准、执行检查或修改 EDA。模型请求与实际测试分开：工作台只将预览范围交给所选通道；本机程序针对已提取的快照判定。密钥不会写入项目、候选或报告。
 
 | 预设 | 参考接口 | 环境变量 |
 |---|---|---|
@@ -11,13 +11,15 @@
 | mistral | [Mistral Chat](https://docs.mistral.ai/getting-started/quickstarts/studio/activate-and-generate-api-key) | `HARDWARECI_MISTRAL_*` |
 | qwen | [阿里云百炼兼容接口](https://www.alibabacloud.com/help/en/model-studio/compatibility-of-openai-with-dashscope) | `HARDWARECI_QWEN_*` |
 
-每个厂商需要本地配置 `_API_KEY` 和 `_MODEL`；Qwen 还需要控制台分配的 `_WORKSPACE_HOST`。工作台和 CLI 均不借用其他 Agent 的默认登录令牌。适配器禁止跟随重定向，也不接受任意 URL 覆盖。
+表中每个 API 适配器需要本地配置 `_API_KEY` 和 `_MODEL`；Qwen 还需要控制台分配的 `_WORKSPACE_HOST`。它们不会使用 Codex 登录，禁止跟随重定向，也不接受任意 URL 覆盖。仅配置后才出现在工作台的通道列表中。
 
 要重复测试不同模型并保持输入完全一致，使用[标准 Agent 测试流程](standard-agent-test.md)：只提取一次在线证据，之后为每个模型复用同一个 `-Evidence` 目录。
 
 ## 无需新增 API Key 的 Agent 协作
 
-**首选 [MCP](mcp.md)**：在 Codex 或其他支持 stdio MCP 的 Agent 会话里提出要求。工作台只分享获准范围，接收规则候选并等待人确认；本机检查器负责判定。工具只回传受限结果，不提供批准或写入工具。模型由会话提供，MCP 不是另一个模型厂商，也不把协议联调计作厂商接入或标准盲测成绩。
+**工作台直聊**：在[设计测试](workbench.md#设计测试)里选 Codex，使用本机 [Codex CLI 非交互调用](https://developers.openai.com/codex/noninteractive/)。不需要 MCP 或额外 API Key，但会使用 Codex 额度。发送时先核对 CLI 登录类型，只接受 ChatGPT 登录；不会自动改用另一个厂商。每条消息在独立临时目录以只读方式运行，从标准输入传入预览内容。延续上下文靠工作台附上最近最多三轮问答，而不是读取其他 Codex 会话。只在勾选摘要时额外取检查数据。候选仍要通过格式、目标和范围校验，等待人工确认。
+
+**外部会话 [MCP](mcp.md)**：在 Codex 或其他支持 stdio MCP 的 Agent 会话里提出要求。工作台只分享获准范围，接收规则候选并等待人确认；本机检查器负责判定。工具只回传受限结果，不提供批准或写入工具。模型由会话提供，MCP 不是另一个模型厂商，也不把协议联调计作厂商接入或标准盲测成绩。
 
 已登录的 Agent 会话也可接收工作台生成的请求，由用户转交 JSON 回答。此时 HardwareCI 不主动访问模型厂商，外部会话自身的用量由该服务决定。不要转交未获授权的设计信息。
 

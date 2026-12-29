@@ -398,6 +398,14 @@ dialog.eda-browser.filtering { margin-top: min(var(--eda-top), max(18px, 100dvh 
 .eda-browser button:disabled { cursor: default; opacity: .5; }
 #dropOverlay { position: fixed; z-index: 30; inset: 12px; display: grid; place-items: center; pointer-events: none; background: #effdf8ee; border: 2px dashed var(--green); color: var(--green); font-size: 21px; font-weight: bold; }
 .modal-actions { margin-top: 26px; display: flex; justify-content: flex-end; gap: 22px; font-size: 13px; }
+#phase { white-space: pre-line; overflow-wrap: anywhere; }
+.layout-preview { margin: 13px 0; }
+.layout-preview canvas { display: block; width: 100%; aspect-ratio: 90 / 31; border-radius: 5px; background: #152a2c; }
+.layout-preview small { display: block; color: var(--muted); font-size: 12px; margin-top: 6px; }
+@media (max-height: 740px) {
+  .layout-preview canvas { height: 104px; object-fit: contain; }
+  #dialog:has(.layout-preview:not([hidden])) .modal-actions { margin-top: 14px; }
+}
 #tip, #notice {
   position: fixed; z-index: 9; background: #102b23; color: white; padding: 5px 9px;
   border-radius: 5px; box-shadow: 0 2px 5px #04150e2b; font-size: 12px; pointer-events: none;

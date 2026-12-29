@@ -7,6 +7,7 @@ const mcpStates = {
 const mcpId = item => item.request_id + ":" + item.state;
 const mcpOpen = () => $("dialog").open && $("mcpReview");
 const mcpEditing = (item, incoming = false) => item && (item.working || item.request || item.draft ||
+  (item.mode === "agent" && item.channel.startsWith("chat:") && item.prompt) ||
   (!item.result && ((item.prompt && !(incoming && item.copied)) || item.value || item.raw)));
 
 function mcpTool() {

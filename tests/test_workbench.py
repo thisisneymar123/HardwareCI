@@ -44,9 +44,14 @@ def test_real_folder_transfer_and_index_identity(tmp_path):
     assert project == name and len(boards) == 1
     (target,) = ui._choices(project, boards)
     assert target.uuid == boards[0]["uuid"] and target.sha == before
+    preview = inputs.layout_preview(project, target.uuid, before)
+    assert preview and set(preview) == {"LINE", "VIA", "COMPONENT"}
+    assert preview["LINE"] and all(type(v) in (int, float) for line in preview["LINE"] for v in line)
+    assert not inputs.layout_preview(project, "wrong-uuid", before)
     index = json.loads(name.read_text("utf-8-sig"))
     index["profile"]["pcbs"][target.uuid]["uuid"] = "different-pcb"
     name.write_text(json.dumps(index), "utf-8")
+    assert not inputs.layout_preview(project, target.uuid, before)
     with pytest.raises(HardwareCIError, match="PCB"):
         inputs.folder_boards(name)
     assert pcb.design_hash(USB) == before

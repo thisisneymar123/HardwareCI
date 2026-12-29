@@ -143,6 +143,7 @@ def test_guided_public_demo_and_mcp_handoff(tmp_path):
             page.locator('[data-action="guide-stage"][data-key="3"]').click()
             assert not page.locator('[data-action="lab-approve"]').count()
             page.locator('[data-action="lab-mode"][data-key="agent"]').click()
+            page.locator("#labChannel").select_option("mcp")
             page.locator('[data-action="guide-fill"]').click()
             assert page.locator("#labChannel").input_value() == "mcp"
             assert "公开案例 02" in page.evaluate("mcpPrompt()")

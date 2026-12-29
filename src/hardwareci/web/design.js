@@ -1,13 +1,14 @@
 // The board and suite viewers remain live while a design test is being reviewed.
 let lab;
 const designs = new Map();
+const isDirect = item => item.channel.startsWith("chat:");
 const labTarget = () => isSheet() ? state.sheet.id : isCase() ? "case:" + regression().name + ":" + state.variant : board().id;
 const labCurrent = item => state.design && lab === item && item.target === labTarget();
 const labOpt = (value, text, selected) => `<option value="${esc(value)}" ${value === selected ? "selected" : ""}>${esc(text)}</option>`;
 const labButton = (action, name, symbol, cls = "outline", key = "") =>
   `<button type="button" class="${cls}" data-action="lab-${action}" data-key="${esc(key)}">${icon(symbol, 16)}${esc(name)}</button>`;
 const shortId = hash => esc(hash?.slice(0, 10));
-const labOrigins = {manual: "手动规则", mcp: "MCP · Agent", "external-agent": "外部 Agent · 手动转交", "imported-candidate": "导入的候选", history: "已存版本", reference: "内置规则"};
+const labOrigins = {manual: "手动规则", codex: "Codex · 工作台对话", mcp: "MCP · Agent", "external-agent": "外部 Agent · 手动转交", "imported-candidate": "导入的候选", history: "已存版本", reference: "内置规则"};
 const labTypes = {component_value:"器件值", pin_connected_to:"引脚连接", passive_between:"无源器件路径", nets_distinct:"网络隔离",
   native_drc:"原理图 DRC", differential_pair:"差分对", length_match:"长度匹配", ddr_byte_lane:"DDR 字节组", impedance:"阻抗约束"};
 const labTitle = rule => rule.type === "passive_between" ?
@@ -62,6 +63,7 @@ async function startDesign() {
     const context = await designRequest(item, "describe");
     if (!labCurrent(item)) return;
     item.context = context;
+    if (context.codex) item.channel = "chat:codex";
     item.base = isSheet() ? null : context.baselines[0]?.target || null;
     item.ref = context.values[0]?.ref || "";
     const last = context.history.find(v => v.target === target);
@@ -130,14 +132,18 @@ function labInputs(item) {
         <p class="muted">请求编号 · ${shortId(item.handoff.request_id)}</p>
         ${labButton("new", "新建设计要求", "clipboard-list", "primary")}`;
     }
-    const providers = Object.entries(item.context.models).map(([k, v]) => labOpt(k, k + " · " + v, item.channel)).join("");
+    const providers = Object.entries(item.context.models).map(([k, v]) => labOpt("chat:" + k, k + " · " + v, item.channel)).join("");
+    const channels = `<select id="labChannel" aria-label="对话方式">
+      ${item.context.codex ? labOpt("chat:codex", "Codex · 工作台直聊", item.channel) : ""}${providers}
+      ${db.mcp ? labOpt("mcp", "MCP · 外部对话", item.channel) : ""}
+      ${labOpt("agent", "手动转交 · 粘贴 JSON", item.channel)}</select>`;
+    if (isDirect(item)) return chatInputs(item, channels);
     const mcp = item.channel === "mcp";
-    return `<div class="lab-line"><label for="labPrompt">设计要求</label>
+    return `<label>对话方式${channels}</label>
+      ${item.context.codex || providers ? "" : '<p class="muted">未找到 Codex CLI。工作台直聊需安装 CLI，用 ChatGPT 登录后刷新。</p>'}
+      <div class="lab-line"><label for="labPrompt">设计要求</label>
         ${demoActive() ? guideButton("fill","填入示例","clipboard-list") : ""}</div>
       <textarea id="labPrompt" rows="4" maxlength="2000" placeholder="例如：R1 应为 4.7 kΩ">${esc(item.prompt)}</textarea>
-      <label>交给 AI 的方式<select id="labChannel">
-        ${db.mcp ? labOpt("mcp", "MCP · 在 AI 对话里提问", item.channel) : ""}
-        ${labOpt("agent", "手动转交 · 粘贴 JSON", item.channel)}${providers}</select></label>
       ${mcp ? guideButton("copy", "复制给 AI 的提问", "copy", "primary") +
         `<p class="muted">${icon("lock-keyhole", 14)}只复制文字，不发送工程。粘贴到已接入 MCP 的对话，再回这里审核。</p>` +
         guideButton("inbox","查看 MCP 请求","link-2") :
@@ -198,7 +204,14 @@ function renderLab() {
       }
     });
   };
-  bind("labPrompt", "prompt", "input"); bind("labChannel", "channel", "change", true);
+  if ($("chatSend")) bindChat(lab);
+  else bind("labPrompt", "prompt", "input");
+  $("labChannel")?.addEventListener("change", e => {
+    clearTimeout(lab.chat?.timer);
+    lab.chat = null;
+    lab.channel = e.target.value;
+    invalidateLab(); renderLab();
+  });
   bind("labRaw", "raw", "input"); bind("labValue", "value", "input");
   bind("labRef", "ref", "change"); bind("labBase", "base", "change", true);
   $("labCase")?.addEventListener("change", e => {
@@ -316,7 +329,8 @@ function labPreview() {
     </div>${nativeSummary()}`;
   const mcp = lab.mode === "agent" && lab.channel === "mcp";
   const next = {reference: demoActive() ? "先预览内置规则，核对 R1 的目标阻值和上拉范围，再确认运行。" : "先预览内置规则，核对目标和对照版本，再确认运行。",
-    agent: mcp ? "在 AI 对话里发送提问。工程分享和规则运行都需要你在工作台确认。" : "写清位号、网络和目标值，预览请求。候选规则需要你审核后才会运行。",
+    agent: isDirect(lab) ? "可以直接问问题或提出检查要求。AI 的回复不是检查结论，生成的规则会在这里等你确认。"
+      : mcp ? "直接在已接入 MCP 的 AI 对话中提问，或复制左侧文字。工程分享和规则运行都需要你确认。" : "写清位号、网络和目标值，预览请求。候选规则需要你审核后才会运行。",
     value: "选择器件，填写期望的电阻或电容值，再预览规则。", file: "选择规则文件或粘贴内容，通过校验后在这里确认。"};
   return `<div class="lab-inputs next-action">
     <h3>${icon(mcp ? "link-2" : "clipboard-list",18)}${mcp && lab.copied ? "已复制，等待 AI 请求" : "下一步"} ${pill("未运行", "")}</h3>
@@ -442,6 +456,7 @@ async function designAction(el, action, key) {
     return;
   }
   if (!item || !labCurrent(item) || item.working) return;
+  if (action.startsWith("chat-")) return chatAction(item, action);
   if (action === "new") {
     item.handoff = null;
     invalidateLab(); renderLab(); mobile("list"); $("labPrompt")?.focus(); return;

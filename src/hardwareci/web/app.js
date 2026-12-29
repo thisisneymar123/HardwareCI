@@ -193,6 +193,8 @@ function header() {
       data-tip="${state.busy ? "查看当前任务进度" : "EDA 重检：重新调用嘉立创 EDA 提取数据。运行设计规则不需要重检。"}">
     ${icon("refresh-ccw", 16)}<span>${state.busy ? "进行中" : "EDA 重检"}</span></button>` : "";
   $("actions").innerHTML = `${db.notices.length ? tool("triangle-alert", "待核对的记录", "notices") : ""}
+    ${canDesign && !state.design && (b || cases || isSheet()) ?
+      `<button class="tool chat-launch" data-action="guide-agent" aria-label="AI 对话" data-tip="在工作台直接提问或生成规则">${icon("message-circle", 17)}<span>AI 对话</span></button>` : ""}
     ${db.token ? tool("circle-help", "使用指南", "guide-help") : ""}
     ${db.mcp && typeof mcpTool === "function" ? mcpTool() : ""}
     ${b || cases || isSheet() ? tool("history", "运行记录与证据", "evidence") : ""}
@@ -1039,10 +1041,51 @@ async function importFiles(items, folder) {
     openDialog(e.message);
   }
 }
-function headerBusy(title, text) {
+let cachedLayout;
+function showLayout(target, node) {
+  node.replaceChildren();
+  node.hidden = !target?.layout;
+  if (node.hidden) return;
+  const key = target.sha + ":" + target.pcb;
+  node.innerHTML = '<canvas width="900" height="310" aria-label="本机走线与器件位置预览"></canvas><small>读取本机板图…</small>';
+  const canvas = node.firstElementChild;
+  if (cachedLayout?.key !== key) {
+    cachedLayout = {key, data: fetch("/api/layout/" + target.id + "/" + target.sha,
+      {headers: {"X-HardwareCI": db.token}}).then(r => r.status === 200 ? r.json() : null).catch(() => null)};
+  }
+  cachedLayout.data.then(data => {
+    if (!canvas.isConnected) return;
+    if (!data) { node.hidden = true; return; }
+    const {LINE: lines, COMPONENT: parts, VIA: vias} = data;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const include = (x, y) => {
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+      y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    };
+    for (const [x, y, u, v] of lines) { include(x, y); include(u, v); }
+    for (const [x, y] of [...parts, ...vias]) include(x, y);
+    const ctx = canvas.getContext("2d"), {width, height} = canvas;
+    const s = Math.min((width - 32) / Math.max(1, x1-x0), (height - 32) / Math.max(1, y1-y0));
+    ctx.setTransform(s, 0, 0, -s, width/2 - s*(x0+x1)/2, height/2 + s*(y0+y1)/2);
+    ctx.lineCap = "round";
+    for (const [x, y, u, v, layer, w] of lines) {
+      ctx.strokeStyle = layer === 1 ? "#ee876b" : layer === 2 ? "#70bef5" : "#67c89c";
+      ctx.lineWidth = Math.max(1.15/s, Math.min(w, 12/s));
+      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(u,v); ctx.stroke();
+    }
+    ctx.fillStyle = "#ffe19a";
+    for (const [x,y] of vias) ctx.fillRect(x-1/s,y-1/s,2/s,2/s);
+    ctx.fillStyle = "#f0f9ee";
+    for (const [x,y] of parts) ctx.fillRect(x-2/s,y-2/s,4/s,4/s);
+    node.lastElementChild.textContent = "本机预览 · 直线、过孔和器件位置 · 非检查结果";
+  });
+}
+function headerBusy(title, text, target) {
   header();
   modal(title, `<p class="job-status busy" role="status">${icon("refresh-ccw")} <span id="phase">${esc(text)}</span></p>
+    <div class="layout-preview" id="liveLayout" hidden></div>
     <p class="muted">${edaBusy ? "只读访问，不切换或关闭你的 EDA 窗口。" : "正在读取隔离副本，未改动原工程。"}</p>`);
+  if (target !== undefined) showLayout(db.targets[target], $("liveLayout"));
 }
 let activeJob = "";
 function runDialog(only, archiveId) {
@@ -1068,10 +1111,12 @@ function runDialog(only, archiveId) {
   });
   modal("运行检查", `${singleSource || local ? `<h3 class="eda-title">${esc((singleSource || local).title)}</h3>` : ""}
     <label class="target">检查对象<select id="target">${options.join("")}</select></label>
-    <div id="scope"></div><div id="snapshotMatch"></div><div class="modal-actions"><button data-action="close">取消</button>
+    <div id="snapshotMatch"></div><div class="layout-preview" id="openLayout" hidden></div>
+    <div id="scope"></div><div class="modal-actions"><button data-action="close">取消</button>
     <button id="start" class="primary" data-action="start">${icon("play", 15)}开始检查</button></div>`);
   const explain = () => {
     const t = db.targets[Number($("target").value)];
+    showLayout(t, $("openLayout"));
     const desc = t.kind === "reference" ? "从 GitHub 获取 xiangfeng681-lang/h618-devboard 固定版本并核验哈希。CC BY-NC-SA 4.0，仅限非商用。"
       : t.kind === "examples" ? "重新提取 10 组、共 20 份原理图快照，运行设计规则和语义差异对照。"
       : t.kind === "index" ? "在本机隔离目录读取文档清单。"
@@ -1096,15 +1141,17 @@ function runDialog(only, archiveId) {
     const known = t.kind === "schematic" ? db.sheets[existing] : db.boards[existing];
     $("snapshotMatch").innerHTML = existing < 0 ? "" : `<div class="reuse">
       <p>工程与文档指纹一致 · 已核验于 ${esc(stamp(known.stamp))}</p>
-      <button class="outline" data-action="${t.kind === "schematic" ? "sheet" : "reuse"}" data-key="${existing}">${icon("clipboard-list")}使用已有快照做设计测试</button></div>`;
+      <button class="primary" data-action="${t.kind === "schematic" ? "sheet" : "reuse"}" data-key="${existing}">${icon("clipboard-list")}使用已有快照做设计测试</button></div>`;
+    $("start").className = existing >= 0 ? "outline" : "primary";
     $("start").innerHTML = icon("play", 15) + (existing >= 0 ? "完整重检" : t.kind === "reference" ? "获取并检查" : t.kind === "index" ? "读取清单" : "开始检查");
   };
   $("target").addEventListener("change", explain);
   explain();
 }
-async function jobRequest(target) {
+async function jobRequest(target, revision) {
   const request = {headers: {"X-HardwareCI": db.token}};
   if (activeJob) request.headers["X-HardwareCI-Job"] = activeJob;
+  if (Number.isInteger(revision)) request.headers["X-HardwareCI-Revision"] = String(revision);
   if (target !== undefined) {
     request.method = "POST";
     request.headers["Content-Type"] = "application/json";
@@ -1115,10 +1162,10 @@ async function jobRequest(target) {
   if (!reply.ok) throw Error("本机检查服务不可用，请刷新页面。");
   return reply.json();
 }
-async function updateJob(target, received) {
+async function updateJob(target, received, revision) {
   clearTimeout(pollTimer);
   try {
-    const job = received || await jobRequest(target);
+    const job = received || await jobRequest(target, revision);
     if (activeJob && !received && target === undefined && activeJob !== job.id) {
       activeJob = "";
       edaBusy = state.busy = false;
@@ -1135,13 +1182,14 @@ async function updateJob(target, received) {
       const seconds = Number.isFinite(job.started) ? Math.max(0, Math.floor(Date.now() / 1000 - job.started)) : 0;
       const phase = job.phase || (job.kind === "index" ? "读取工程目录" : job.kind === "examples" ? "设计回归" : "");
       const text = (job.total > 1 ? `${job.step} / ${job.total} · ` : "") + job.title +
-        (phase ? ` · ${phase}` : "") + ` · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+        (phase ? `\n${phase}` : "") + ` · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
       const busy = Boolean(state.busy);
       state.busy = text;
       if (!busy) header();
-      if (target !== undefined || (!busy && edaBusy)) headerBusy(edaBusy ? "嘉立创 EDA" : "正在检查", text);
+      if (target !== undefined || (!busy && edaBusy)) headerBusy(edaBusy ? "嘉立创 EDA" : "正在检查", text, target);
       if ($("phase")) $("phase").textContent = text;
-      pollTimer = setTimeout(() => updateJob(), edaBusy ? 450 : 700);
+      pollTimer = setTimeout(() => updateJob(undefined, undefined, job.revision),
+        Number.isInteger(job.revision) ? 10 : 450);
     } else if (activeJob === job.id || target !== undefined) {
       const hiddenEda = edaBusy && !$("dialog").open && received === undefined;
       edaBusy = state.busy = false;

@@ -80,11 +80,15 @@ def generate(
         text = metadata.pop("text")
         if metadata["prompt_sha256"] != task["prompt_sha256"]:
             raise AIProviderError("发送内容与确认内容不一致。")
+    return validate_scoped(text, snapshot, task["context"]), metadata
+
+
+def validate_scoped(text: str, snapshot: dict, context: dict) -> dict:
     if len(text.encode()) > 65536:
         raise AIProviderError("候选过大，请拆分设计要求。")
     rules = parse_candidate(text, snapshot)
-    components = {c["refdes"] for c in task["context"]["components"]}
-    nets = set(task["context"]["nets"])
+    components = {c["refdes"] for c in context["components"]}
+    nets = set(context["nets"])
     for rule in rules["rules"]:
         targets = rule.get("anchors", [rule] if "component" in rule else [])
         refs = {target["component"] for target in targets}
@@ -94,4 +98,4 @@ def generate(
             names.add(rule["net"])
         if not (refs or names) or not refs <= components or not names <= nets:
             raise AIProviderError("候选超出已预览的目标，请澄清位号或网络名。")
-    return rules, metadata
+    return rules

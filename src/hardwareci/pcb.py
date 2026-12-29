@@ -349,12 +349,18 @@ def _phase(path: Path) -> str | None:
     try:
         with path.open("rb") as stream:
             item = json.loads(stream.read(256))
+        label = _PHASES.get(item["phase"])
         if item["phase"] == "sheet":
             done, total = item["done"], item["total"]
             if type(done) is int and type(total) is int and 0 <= done <= total and 0 < total <= 10000:
-                return f"读取原理图 · 已核对 {done} / {total} 页"
-            return None
-        return _PHASES.get(item["phase"])
+                label = f"读取原理图 · 已核对 {done} / {total} 页"
+        observed = item.get("observed")
+        if label and isinstance(observed, dict):
+            gate, rats = observed.get("gate"), observed.get("ratlines")
+            if type(gate) is bool and type(rats) is int and 0 <= rats <= 10**8 and not (gate and rats):
+                status = "暂未见违规" if gate else "发现违规"
+                return f"PCB 初读：{status}，{rats} 条飞线（待核验）\n{label}"
+        return label
     except (OSError, ValueError, TypeError, KeyError):
         return None  # includes reads overlapping a progress update
 
@@ -407,6 +413,7 @@ def audit(
         stage = Path(tmp) / "stage.json"
         operation = script("pcb_read.js", {
             "pcb": pcb, "h618Pcb": h618.PCB, "view": view,
+            "boardFirst": bool(view and progress),
             "resultPath": result_file.as_posix(), "resultLimit": RESULT_LIMIT,
             "progressPath": stage.as_posix() if progress else None,
         })

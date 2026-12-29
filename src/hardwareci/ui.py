@@ -84,7 +84,7 @@ def render(data: dict, token: str = "", targets: list | None = None) -> bytes:
             "{{CODE}}",
             "\n".join(
                 asset(f)
-                for f in ("board.js", "eda.js", "design.js", "mcp.js", "guide.js", "app.js")
+                for f in ("board.js", "eda.js", "design.js", "chat.js", "mcp.js", "guide.js", "app.js")
             ),
         )
         .replace("{{DATA}}", content)
@@ -214,6 +214,7 @@ class Workshop:
         self.token = secrets.token_hex(32)
         self.targets = _targets(projects, root, runs)
         self.lock = threading.Lock()
+        self.job_changed = threading.Condition(self.lock)
         self.job = {"state": "idle"}
         self.eda = eda_import.ProjectBrowser(executable)
         self.download: tuple[str, eda_import.Snapshot] | None = None
@@ -245,6 +246,7 @@ class Workshop:
                 "sha": t.sha,
                 "pcb": t.uuid,
                 "skipped": t.skipped,
+                "layout": bool(t.kind == "pcb" and t.project and t.project.suffix.lower() == ".eprj3"),
                 **({"source": t.source.summary()} if t.source else {}),
             }
             for i, t in enumerate(self.targets)
@@ -328,16 +330,28 @@ class Workshop:
             uid = datetime.now().strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(3)
             self.job = {
                 "state": "running",
+                "revision": 0,
                 "id": uid,
                 "title": title,
                 "kind": kind,
                 "started": time.time(),
             }
+            self.job_changed.notify_all()
             return uid
 
     def _finish(self, **result):
-        with self.lock:
-            self.job = {**self.job, **result}
+        with self.job_changed:
+            self.job = {**self.job, **result, "revision": self.job.get("revision", 0) + 1}
+            self.job_changed.notify_all()
+
+    def job_status(self, uid, revision):
+        # Return as soon as the selection is usable, even for sub-second local imports.
+        with self.job_changed:
+            job = self.job
+            if (job["state"] == "running" and uid == job.get("id")
+                    and str(job.get("revision")) == revision):
+                self.job_changed.wait_for(lambda: self.job is not job, timeout=0.8)
+            return self.job
 
     def _directory(self, name: str, uid: str) -> Path:
         folder = self.runs / name / uid
@@ -716,7 +730,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("X-HardwareCI") != self.server.app.token:
             return self._send(403)
         if self.path == "/api/job":
-            job = self.server.app.job
+            job = self.server.app.job_status(
+                self.headers.get("X-HardwareCI-Job"), self.headers.get("X-HardwareCI-Revision")
+            )
             # A new tab polling for audits does not need another tab's private project list.
             if (
                 job.get("kind") in {"eda", "repair"}
@@ -724,6 +740,17 @@ class Handler(BaseHTTPRequestHandler):
             ):
                 job = {"state": "idle", "busy": job["state"] == "running"}
             return self._send(200, json.dumps(job).encode())
+        match = re.fullmatch(r"/api/layout/([0-9]{1,8})/([a-f0-9]{64})", self.path)
+        if match:
+            try:
+                target = self.server.app.targets[int(match[1])]
+                if target.kind == "pcb" and target.sha == match[2] and target.project:
+                    sketch = inputs.layout_preview(target.project, target.uuid, target.sha)
+                    if sketch:
+                        return self._send(200, json.dumps(sketch, separators=(",", ":")).encode())
+            except INPUT_ERRORS:
+                pass  # Unsupported display geometry never blocks the complete native audit.
+            return self._send(204)
         download = self.server.app.download
         if download and self.path == f"/api/eda/archive/{download[0]}":
             snap = download[1]

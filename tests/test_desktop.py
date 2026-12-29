@@ -94,7 +94,7 @@ def test_registration_never_silently_replaces_other_clients(tmp_path, monkeypatc
         writes.append(args)
         return ""
 
-    monkeypatch.setattr(desktop.shutil, "which", lambda _: "codex.exe")
+    monkeypatch.setattr(desktop.codex_cli, "executable", lambda: "codex.exe")
     monkeypatch.setattr(desktop, "_codex", invoke)
     monkeypatch.setattr("builtins.input", lambda _: "n")
     desktop.register(config)

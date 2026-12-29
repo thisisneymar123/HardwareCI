@@ -8,6 +8,7 @@ import re
 import secrets
 import tempfile
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -241,23 +242,28 @@ class ProjectBrowser:
         request = validate_request(request)
         try:
             adapter = EasyEDAAdapter(self.executable, timeout=120000)
-            probe = adapter.probe()
-            if probe["status"] != "VERIFIED":
-                raise HardwareCIError(
-                    "EDA 连接未通过验证，请检查桌面客户端和 CLI 版本。"
-                )
-            mode = adapter._json(["mode", "query"])["value"]["mode"]
-            if mode not in {"HALF_OFFLINE", "ONLINE"}:
-                raise HardwareCIError("当前 EDA 不是联网模式，请使用本机工程。")
-            return self._request(adapter, request, directory, mode, probe["version"])
+            # These independent process-level reads do not touch the editor.
+            # The selected window and account are still checked before and after invoke.
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                mode_read = pool.submit(adapter._json, ["mode", "query"])
+                sessions = pool.submit(_users, adapter)
+                probe = adapter.probe()
+                if probe["status"] != "VERIFIED":
+                    raise HardwareCIError(
+                        "EDA 连接未通过验证，请检查桌面客户端和 CLI 版本。"
+                    )
+                mode = mode_read.result()["value"]["mode"]
+                if mode not in {"HALF_OFFLINE", "ONLINE"}:
+                    raise HardwareCIError("当前 EDA 不是联网模式，请使用本机工程。")
+                windows = sessions.result()
+            return self._request(adapter, request, directory, mode, probe["version"], windows)
         except CliError:
             # CLI errors may contain arguments, local paths or the upstream response.
             raise HardwareCIError(
                 "未能读取嘉立创 EDA。请打开并登录专业版桌面客户端，确认 CLI 可连接后刷新。"
             ) from None
 
-    def _request(self, adapter, request, directory, mode, version):
-        windows = _users(adapter)
+    def _request(self, adapter, request, directory, mode, version, windows):
         if not windows:
             raise HardwareCIError(
                 "未找到 EDA 窗口，请在本机打开并登录嘉立创 EDA 专业版。"
