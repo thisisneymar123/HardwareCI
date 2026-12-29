@@ -2,22 +2,21 @@
   <img src="docs/images/mark.svg" width="58" height="58" alt="">
 </p>
 <h1 align="center">HardwareCI</h1>
-<p align="center"><strong>为嘉立创 EDA 工程编写能重复运行的设计测试</strong></p>
+<p align="center"><strong>嘉立创 EDA 设计测试与版本对比</strong></p>
 <p align="center">
   <a href="https://github.com/thisisneymar123/HardwareCI/actions/workflows/core-ci.yml"><img src="https://github.com/thisisneymar123/HardwareCI/actions/workflows/core-ci.yml/badge.svg" alt="Core CI"></a>
   <a href="https://github.com/thisisneymar123/HardwareCI/releases/tag/v0.3.0"><img src="https://img.shields.io/badge/Windows_x64-v0.3.0-04785a" alt="Windows x64 v0.3.0"></a>
-  <a href="docs/mcp.md"><img src="https://img.shields.io/badge/MCP-stdio-315886" alt="MCP stdio"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-53645f" alt="MIT"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/thisisneymar123/HardwareCI/releases/download/v0.3.0/HardwareCI-v0.3.0-windows-x64.zip"><strong>下载 Windows 免安装包</strong></a> ·
-  <a href="docs/install.md">部署与排错</a> ·
-  <a href="docs/workbench.md">工作台图解</a> ·
-  <a href="docs/mcp.md">连接 AI</a> ·
-  <a href="docs/native-pcb.md">高速板实测</a>
+  <a href="https://github.com/thisisneymar123/HardwareCI/releases/download/v0.3.0/HardwareCI-v0.3.0-windows-x64.zip"><strong>下载 Windows 免安装包</strong></a><br>
+  <a href="docs/install.md">安装</a> ·
+  <a href="docs/workbench.md">界面图解</a> ·
+  <a href="docs/mcp.md">接入 MCP</a> ·
+  <a href="docs/native-pcb.md">高速板</a>
 </p>
 
-**电路连对了，电阻填错了，能查出来吗？** 案例 02 把 R1 从 4.7 kΩ 改成了 47 kΩ。原理图 DRC 仍然通过，HardwareCI 却能指出两条不满足的要求：阻值不对，SDA 的上拉也超出了设计范围。
+**电路连对了，电阻填错了，能查出来吗？**<br>
+案例 02 把 R1 从 4.7 kΩ 改成了 47 kΩ。原理图 DRC 仍然通过，HardwareCI 却能指出两条不满足的要求：阻值不对，SDA 的上拉也超出了设计范围。
 
 [![案例 02 的实际结果：工作台在原理图上标出 R1，右侧列出两条失败的设计规则](docs/images/result-r1.png)](docs/workbench.md#第一次打开)
 
