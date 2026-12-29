@@ -1,4 +1,5 @@
 .venv/
+.venv-hardwareci/
 build/
 dist/
 .ruff_cache/

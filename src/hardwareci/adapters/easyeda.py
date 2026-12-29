@@ -9,7 +9,7 @@ import re
 import shutil
 import subprocess
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -17,14 +17,39 @@ from ..errors import CliError
 from ..ir.normalize import copy_design, covered, project_sha256, snapshot_from_payload
 
 
+def _windows_installs() -> Iterator[Path]:
+    import winreg
+
+    for app in ("lceda-pro", "easyeda-pro"):
+        name = app + ".exe"
+        key = rf"Software\Microsoft\Windows\CurrentVersion\App Paths\{name}"
+        for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+            try:
+                with winreg.OpenKey(hive, key) as entry:
+                    value, kind = winreg.QueryValueEx(entry, None)
+                if kind in (winreg.REG_SZ, winreg.REG_EXPAND_SZ):
+                    path = Path(os.path.expandvars(value.strip('"')))
+                    if path.is_absolute() and path.name.lower() == name:
+                        yield path
+            except OSError:
+                continue
+        for var in ("ProgramFiles", "LOCALAPPDATA"):
+            base = os.environ.get(var)
+            if base and Path(base).is_absolute():
+                yield Path(base) / ("Programs" if var == "LOCALAPPDATA" else "") / app / name
+
+
 def _find_executable(explicit: str | None = None) -> str | None:
-    candidates = [explicit, os.environ.get("HARDWARECI_EDA_CLI"), "lceda-pro", "easyeda-pro"]
+    configured = explicit or os.environ.get("HARDWARECI_EDA_CLI")
+    candidates = [configured] if configured else ["lceda-pro", "easyeda-pro"]
     for candidate in candidates:
         if not candidate:
             continue
         found = shutil.which(candidate) or (candidate if Path(candidate).is_file() else None)
-        if found:
+        if found and (os.name != "nt" or Path(found).suffix.lower() == ".exe"):
             return str(Path(found).resolve()) if Path(found).exists() else found
+    if os.name == "nt" and not configured:
+        return next((str(p.resolve()) for p in _windows_installs() if p.is_file()), None)
     return None
 
 

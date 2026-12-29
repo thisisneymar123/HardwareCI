@@ -6,8 +6,8 @@ const mcpStates = {
 };
 const mcpId = item => item.request_id + ":" + item.state;
 const mcpOpen = () => $("dialog").open && $("mcpReview");
-const mcpEditing = item => item && (item.working || item.request || item.draft ||
-  (!item.result && (item.prompt || item.value || item.raw)));
+const mcpEditing = (item, incoming = false) => item && (item.working || item.request || item.draft ||
+  (!item.result && ((item.prompt && !(incoming && item.copied)) || item.value || item.raw)));
 
 function mcpTool() {
   const n = inbox.items.length, hint = "MCP 设计审核" + (n ? " · " + n + " 项" : "");
@@ -29,7 +29,12 @@ function mcpList() {
     ${icon("clipboard-list")}<span><b>${esc(item.requirement)}</b><small class="mono">${shortId(item.request_id)}</small></span>
     ${pill(mcpStates[item.state], item.state === "ready" ? "green" : "amber")}${icon("chevron-right")}</button>`).join("");
   modal("MCP 设计审核", `<div id="mcpList"><h3>本机接口 ${pill("已启用", "green")}</h3>
-    ${buttons || '<p class="muted">暂无待处理的请求</p>'}
+    ${buttons || `<p>暂无待处理的请求</p><p class="muted">接口已开启，不代表 AI 已连接。请先在接入 HardwareCI 的对话中提出要求。</p>
+      ${state.design && lab?.context ? guideButton("agent", "准备 AI 提问", "link-2") : guideButton("help", "打开使用指南", "circle-help")}
+      <details class="guide-page"><summary>第一次接入？</summary>
+        <p>Windows：双击解压目录中的 Connect-Codex.cmd，核对路径，输入 Y。新开一个 Codex 对话，请它调用 hardwareci_status。</p>
+        <p>其他 MCP 客户端：在解压目录运行 HardwareCI.cmd --config，按输出填写命令和参数。工作台的网页地址不是 MCP 地址。</p>
+      </details>`}
     <p class="mcp-note">${icon("lock-keyhole", 15)} 不开放工程写入或修复权限</p></div>`);
 }
 
@@ -94,7 +99,7 @@ function mcpBindPreview(panel, row) {
 
 function mcpCandidate(row) {
   const rules = row.candidate.rules.map((rule, i) => `<li><b>${order(i)}</b><div>
-    <strong>${esc(labTypes[rule.type])}</strong> <span class="mono">${esc(rule.id)}</span>
+    <strong>${esc(labTitle(rule))}</strong> <span class="mono">${esc(rule.id)}</span>
     <p>${esc(labRuleText(rule))}</p></div></li>`).join("");
   return `<h3>候选规则 · ${row.candidate.rules.length} 条${pill("严格模式", "green")}</h3>
     <ol class="mcp-rules">${rules}</ol>
@@ -129,7 +134,7 @@ function showMcp(row) {
 
 async function mcpReport(row) {
   const key = row.target.key;
-  if (mcpEditing(designs.get(key))) {
+  if (mcpEditing(designs.get(key), true)) {
     // Keep in-progress manual proposals and input in the current tab.
     window.open("/#mcp=" + row.request_id, "_blank", "noopener");
     return;
@@ -152,7 +157,7 @@ async function mcpReport(row) {
     if (!labCurrent(item)) return;
     item.result = result; item.tab = "results"; item.base = result.record.approval.baseline;
   }
-  item.handoff = row;
+  item.mode = "agent"; item.channel = "mcp"; item.handoff = row;
   renderLab();
   mobile("detail");
 }
@@ -182,7 +187,7 @@ async function mcpAction(el, action, key) {
     const next = await mcpApi(action, fields);
     if (panel !== mcpOpen()) return;
     if (next.state === "rejected") $("dialog").close();
-    else if (next.state === "completed" && !mcpEditing(designs.get(next.target.key))) await mcpReport(next);
+    else if (next.state === "completed" && !mcpEditing(designs.get(next.target.key), true)) await mcpReport(next);
     else showMcp(next);
   } catch (err) {
     if (panel && panel === mcpOpen()) $("mcpError").textContent = err.message;
@@ -220,7 +225,7 @@ async function pollMcp() {
       id = row.request_id;
     } else if (!$("dialog").open) {
       id = inbox.link;
-      if (!id && !(state.design && mcpEditing(lab)) && !document.activeElement.matches("input,textarea,select")) {
+      if (!id && !(state.design && mcpEditing(lab, true)) && !document.activeElement.matches("input,textarea,select")) {
         id = inbox.items.find(item => item.state !== "ready" && !inbox.seen.has(mcpId(item)))?.request_id;
       }
     }

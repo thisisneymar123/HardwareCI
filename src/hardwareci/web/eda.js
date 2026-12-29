@@ -31,6 +31,7 @@ async function edaRequest(action, entry, link) {
 
 function edaError(reason) {
   modal("无法导入 EDA 工程", `<p class="red">${esc(reason)}</p>
+    <p class="eda-hint muted">${edaHint()}</p>
     <div class="modal-actions"><button data-action="open">返回</button>
     <button class="primary" data-action="eda">${icon("refresh-ccw", 15)}重新连接</button></div>`);
 }

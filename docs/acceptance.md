@@ -1,6 +1,8 @@
 # 验收表
 
-本表对应 `HardwareCI_AGENT_GUIDE.md` 的 A01–A12，当前包版本以仓库 `0.2.0` 为准。原生检查必须连接本机嘉立创 EDA Pro CLI。复算已存的原生快照只证明规则、差异和报告可复现，不算一次新的 EDA 运行。M1–M4.5 复审见 [`milestones-audit.md`](milestones-audit.md)。
+本表对应 `HardwareCI_AGENT_GUIDE.md` 的 A01–A12，当前包版本为 `0.3.0`。原生检查必须连接本机嘉立创 EDA Pro CLI。复算已存的原生快照只证明规则、差异和报告可复现，不算一次新的 EDA 运行。M1–M4.5 复审见 [`milestones-audit.md`](milestones-audit.md)。
+
+**0.3.0 工作台与交付**：[引导式浏览器回归](../tests/test_workbench_browser.py)覆盖 10 组内置候选、确认前不执行、案例 02 的两版结果和窄屏布局。[Windows 免安装包验证](../tests/test_windows_bundle.py)覆盖独立解压、端口冲突、MCP 连接和原理图快照测试。见[复现方法](install.md#构建与验证免安装包)。
 
 | ID | 目标 | 状态 | 证据 |
 |---|---|---|---|

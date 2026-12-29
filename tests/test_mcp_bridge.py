@@ -3,14 +3,16 @@
 import json
 import secrets
 import threading
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from http.client import HTTPConnection
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from hardwareci import ui
 from hardwareci.agent import bridge, inbox
+from hardwareci.agent.mcp_server import Session
 from hardwareci.errors import HardwareCIError
 from hardwareci.repair.planner import digest
 
@@ -316,3 +318,34 @@ def test_stale_descriptor_never_sends_prompt(queue):
                 OWNER, {"action": "prepare", "requirement": "R1", "public_case": "02"}
             )
         assert not ep.send(OWNER, {"action": "status"})["requests"]
+
+
+def test_status_recovers_after_workbench_restart(queue):
+    args = SimpleNamespace(runs=queue.app.runs, port=None, start_ui=False)
+    with ExitStack() as stack:
+        session = Session(args, stack)
+        with listening(queue.app) as old:
+            assert session.call("status")["workbench_url"] == old.url
+        with listening(queue.app) as current:
+            assert session.call("status")["workbench_url"] == current.url
+            assert session.endpoint == current
+        assert session.call("status")["state"] == "offline"
+
+
+@pytest.mark.parametrize("action", ["prepare", "propose", "result", "cancel", "status"])
+def test_only_empty_status_can_retry_lost_transport(queue, monkeypatch, action):
+    args = SimpleNamespace(runs=queue.app.runs, port=None, start_ui=False)
+    attempts = []
+
+    def fail(endpoint, owner, fields):
+        attempts.append(fields)
+        raise ConnectionError("lost reply")
+
+    monkeypatch.setattr(bridge, "discover", lambda *_: bridge.Endpoint(1, "test", "test"))
+    monkeypatch.setattr(bridge.Endpoint, "send", fail)
+    with ExitStack() as stack:
+        session = Session(args, stack)
+        with pytest.raises(ValueError, match="工作台未响应"):
+            session.call(action)
+        assert len(attempts) == (2 if action == "status" else 1)
+        assert session.endpoint is None

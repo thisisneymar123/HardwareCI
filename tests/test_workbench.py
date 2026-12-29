@@ -299,6 +299,23 @@ def test_catalog_only_uses_verified_sessions_and_keeps_scripts_inert(tmp_path):
     assert b'"token":""' in html and b"{{DATA}}" not in html
 
 
+def test_cases_fetch_only_requested_png_without_altering_the_export(tmp_path):
+    app = ui.Workshop(tmp_path / "runs", [], [], root=ROOT)
+    revision, data = app.snapshot
+    suite_index = app.detail(revision, "suite")
+    preview = json.loads(suite_index)["cases"][1]["bad"]
+    assert "image" not in preview and preview["r1Focus"] is True
+    assert preview["imageKey"] == "c1-bad"
+    png = json.loads(app.detail(revision, preview["imageKey"]))["image"]
+    assert png == data["suite"]["cases"][1]["bad"]["image"]
+    assert len(suite_index) + len(png) < len(json.dumps(data["suite"])) // 8
+    assert png.encode() in ui.render(data)
+    for invalid in ("c10-good", "c1-any", "c-1-good", "c1-bad/../"):
+        assert app.detail(revision, invalid) is None
+    app._publish({"boards": [], "suite": None, "notices": []})
+    assert app.detail(revision, "c1-bad") is None
+
+
 def test_loopback_rejects_paths_cross_origin_and_busy_jobs(tmp_path):
     app = ui.Workshop(tmp_path / "runs", [], [USB], root=tmp_path)
     revision = app.snapshot[0]
@@ -341,6 +358,9 @@ def test_loopback_rejects_paths_cross_origin_and_busy_jobs(tmp_path):
             data_path = "/api/data/" + app.snapshot[0] + "/suite"
             assert json.loads(request(data_path)[1]) == {"cases": []}
             assert request(data_path, **{"X-HardwareCI": "bad"})[0] == 403
+            image_path = "/api/data/" + app.snapshot[0] + "/c1-bad"
+            assert request(image_path, **{"X-HardwareCI": "bad"})[0] == 403
+            assert request(image_path)[0] == 404
             assert request("/api/data/" + revision + "/suite")[0] == 404
             route = "/api/job"
             for payload in (

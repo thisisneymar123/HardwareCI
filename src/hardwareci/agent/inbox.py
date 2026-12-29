@@ -58,6 +58,10 @@ def _published(lab, name):
     return digest(pair) == PUBLIC_PAIRS.get(name)
 
 
+def public_cases(lab):
+    return {key: name for key, name in PUBLIC_CASES.items() if _published(lab, name)}
+
+
 def _reading(row):
     # Never pass through the raw report: it contains other parts, nets and evidence.
     info = {"status": row["status"]}
@@ -191,11 +195,7 @@ class ReviewInbox:
                 _fields(body)
                 return {
                     "state": "connected",
-                    "public_cases": {
-                        key: name
-                        for key, name in PUBLIC_CASES.items()
-                        if _published(self.app.lab, name)
-                    },
+                    "public_cases": public_cases(self.app.lab),
                     "requests": [
                         {"request_id": r.id, "state": r.state}
                         for r in self.items.values()

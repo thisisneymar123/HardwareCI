@@ -7,9 +7,11 @@ const labOpt = (value, text, selected) => `<option value="${esc(value)}" ${value
 const labButton = (action, name, symbol, cls = "outline", key = "") =>
   `<button type="button" class="${cls}" data-action="lab-${action}" data-key="${esc(key)}">${icon(symbol, 16)}${esc(name)}</button>`;
 const shortId = hash => esc(hash?.slice(0, 10));
-const labOrigins = {manual: "手动规则", mcp: "MCP · Agent", "external-agent": "外部 Agent · 手动转交", "imported-candidate": "导入的候选", history: "已存版本", reference: "用例规则"};
+const labOrigins = {manual: "手动规则", mcp: "MCP · Agent", "external-agent": "外部 Agent · 手动转交", "imported-candidate": "导入的候选", history: "已存版本", reference: "内置规则"};
 const labTypes = {component_value:"器件值", pin_connected_to:"引脚连接", passive_between:"无源器件路径", nets_distinct:"网络隔离",
   native_drc:"原理图 DRC", differential_pair:"差分对", length_match:"长度匹配", ddr_byte_lane:"DDR 字节组", impedance:"阻抗约束"};
+const labTitle = rule => rule.type === "passive_between" ?
+  (rule.component_kind === "resistor" ? "跨网电阻" : "跨网电容") : labTypes[rule.type] || rule.type;
 
 async function designRequest(item, action, fields = {}) {
   const response = await fetch("/api/design", {method: "POST",
@@ -51,7 +53,9 @@ async function startDesign() {
     $("designEditor").inert = $("designResults").inert = Boolean(lab.working);
     return renderLab();
   }
-  const item = lab = {target, mode: "agent", channel: "agent", prompt: "", raw: "", ref: "", value: "", tab: "review"};
+  const item = lab = {target, mode: isCase() ? "reference" : "agent", channel: db.mcp ? "mcp" : "agent",
+    prompt: "", raw: "", ref: "", value: "", tab: "review"};
+  $("journey").hidden = true;
   $("designEditor").innerHTML = `<h2 class="lab-head">${icon("clipboard-list")}读取设计快照</h2>`;
   $("designResults").replaceChildren();
   try {
@@ -69,7 +73,10 @@ async function startDesign() {
       } catch { /* An older extraction can still supply a rule version for fresh review. */ }
     }
     if (!labCurrent(item)) return;
-    if (designs.size >= 8) designs.delete(designs.keys().next().value);
+    if (designs.size >= 8) {
+      const free = [...designs.values()].find(entry => !mcpEditing(entry));
+      if (free) designs.delete(free.target);
+    }
     designs.set(target, item);
     renderLab();
   } catch (err) {
@@ -90,10 +97,10 @@ function nativeSummary() {
   if (isCase()) {
     const c = regression()[state.variant];
     const drc = c.report.results.find(r => r.type === "native_drc");
-    return group("原理图快照", `<dl>${field("版本", esc(variants[state.variant]))}
+    return group("原理图快照", `<dl>${field("当前版本", esc(variants[state.variant]))}
       ${field("原生 DRC", pill(states[drc?.status] || "未知", tones[drc?.status] || "amber"))}
-      ${field("器件 / 网络", number(c.components) + " / " + number(c.nets))}
-      ${field("工程指纹", shortId(c.report.snapshot_sha256), "mono")}</dl>`);
+      ${field("器件 / 网络", number(c.components) + " / " + number(c.nets))}</dl>`,
+      guideTip("什么是原生 DRC？", "嘉立创 EDA 对原理图的电气规则检查。通过不代表器件值符合设计要求，也不表示 PCB 合格。"));
   }
   const r = report(), pins = r.pin_check, d = r.pcb_drc, severities = r.schematic.by_severity;
   return group("原生检查", `<dl>${field("PCB DRC", pill(d.violations + " 处违规", d.violations ? "red" : "green"))}
@@ -101,10 +108,21 @@ function nativeSummary() {
     ${field("原理图 DRC", severities ? `${number((severities.error || 0) + (severities.fatalError || 0))} 错误 · ${number(severities.warn || 0)} 警告` : pill("未知", "amber"))}
     ${field("引脚一致性", pill(states[pins.status] || "未知", tones[pins.status] || "amber"))}
     ${pins.connected ? field("已连接引脚匹配", number(pins.matched_connected) + " / " + number(pins.connected)) : ""}</dl>
-    <button class="link" data-action="tab" data-key="issues">查看 PCB 证据 ${icon("arrow-up-right", 14)}</button>`);
+    <button class="link" data-action="tab" data-key="issues">查看 PCB 证据 ${icon("arrow-up-right", 14)}</button>`,
+    guideTip("原生检查怎么看？", "PCB DRC 记录布局布线是否违反设计规则，飞线是尚未接通的连接。引脚一致性还要对照原理图网表。未知或待核对都不表示通过。"));
 }
 
 function labInputs(item) {
+  if (item.mode === "reference") {
+    const rows = regression()[state.variant].report.results;
+    const list = rows.map(r => `<li><b>${esc(labTitle({...r.expected, type:r.type}))}</b>
+      <span>${esc(labRuleText({...r.expected, type:r.type}))}</span></li>`);
+    const extra = list.length <= 3 ? "" : `<details><summary>另有 ${list.length - 3} 条规则</summary>
+      <ol class="rule-menu" start="4">${list.slice(3).join("")}</ol></details>`;
+    return `<ol class="rule-menu">${list.slice(0, 3).join("")}</ol>${extra}
+      ${labButton("reference", "预览 " + rows.length + " 条规则", "eye", item.draft ? "outline" : "primary")}
+      <p class="muted">${icon("lock-keyhole",14)}仅使用本机快照，无需连接 EDA 或 AI。</p>`;
+  }
   if (item.mode === "agent") {
     if (item.handoff && item.handoff.run === item.result?.record.id) {
       return `<h3>${icon("link-2")} MCP · Agent ${pill("已确认", "green")}</h3>
@@ -113,10 +131,18 @@ function labInputs(item) {
         ${labButton("new", "新建设计要求", "clipboard-list", "primary")}`;
     }
     const providers = Object.entries(item.context.models).map(([k, v]) => labOpt(k, k + " · " + v, item.channel)).join("");
-    return `<label>设计要求<textarea id="labPrompt" rows="4" maxlength="2000" placeholder="例如：R1 应为 4.7 kΩ">${esc(item.prompt)}</textarea></label>
-      <label>生成方式<select id="labChannel">${labOpt("agent", "手动转交 Agent", item.channel)}${providers}</select></label>
-      ${labButton("prepare", "预览请求", "eye", "primary")}
-      <p class="muted">${icon("lock-keyhole", 14)}${item.channel === "agent" ? "手动转交，工作台不调用模型 API。" : "确认发送前，内容仅保留在本机。"}</p>`;
+    const mcp = item.channel === "mcp";
+    return `<div class="lab-line"><label for="labPrompt">设计要求</label>
+        ${demoActive() ? guideButton("fill","填入示例","clipboard-list") : ""}</div>
+      <textarea id="labPrompt" rows="4" maxlength="2000" placeholder="例如：R1 应为 4.7 kΩ">${esc(item.prompt)}</textarea>
+      <label>交给 AI 的方式<select id="labChannel">
+        ${db.mcp ? labOpt("mcp", "MCP · 在 AI 对话里提问", item.channel) : ""}
+        ${labOpt("agent", "手动转交 · 粘贴 JSON", item.channel)}${providers}</select></label>
+      ${mcp ? guideButton("copy", "复制给 AI 的提问", "copy", "primary") +
+        `<p class="muted">${icon("lock-keyhole", 14)}只复制文字，不发送工程。粘贴到已接入 MCP 的对话，再回这里审核。</p>` +
+        guideButton("inbox","查看 MCP 请求","link-2") :
+        labButton("prepare", "预览请求", "eye", "primary") +
+        `<p class="muted">${icon("lock-keyhole", 14)}${item.channel === "agent" ? "需要手动把请求发给 AI，再粘贴它返回的 JSON。" : "确认发送前，内容仅保留在本机。"}</p>`}`;
   }
   if (item.mode === "value") {
     const values = item.context.values;
@@ -124,7 +150,8 @@ function labInputs(item) {
     return `<label>器件 · 当前值<select id="labRef">${values.map(v =>
       labOpt(v.ref, v.ref + " · " + (v.raw || "值未知"), item.ref)).join("")}</select></label>
       <label>要求值<input id="labValue" autocomplete="off" maxlength="64" placeholder="${values.find(v => v.ref === item.ref)?.kind === "capacitor" ? "例如 100nF" : "例如 4.7kΩ"}" value="${esc(item.value)}"></label>
-      ${labButton("value", "生成候选", "clipboard-list", "primary")}`;
+      ${labButton("value", "预览器件值规则", "eye", "primary")}
+      <p class="muted">要求值是设计目标，不会写入器件。</p>`;
   }
   return `<div class="lab-line"><label for="labRaw">YAML / JSON</label>${labButton("file", "导入文件", "upload", "link")}</div>
     <textarea id="labRaw" rows="9" class="mono" spellcheck="false" placeholder="schema_version: 1&#10;rules:" maxlength="65536">${esc(item.raw)}</textarea>
@@ -134,23 +161,30 @@ function labInputs(item) {
 function renderLab() {
   const d = lab.context;
   if (!d) return;
-  const modes = [["agent", "自然语言"], ["value", "器件值"], ["file", "规则文件"]];
+  const modes = [...(isCase() ? [["reference", "内置", "本案例已准备好的设计规则"]] : []),
+    ["agent", "AI 对话", "请 AI 把一句话转成候选规则"], ["value", "器件值", "直接核对电阻或电容，不需要 AI"], ["file", "文件", "导入 YAML 或 JSON 规则"]];
   const baseline = d.baselines.map(b => labOpt(b.target,
-    (b.name.includes("T") ? stamp(b.name) : b.name) + " · " + b.sha.slice(0, 8) + (b.title ? " · " + b.title : ""), lab.base)).join("");
-  const cases = isCase() ? `<label>回归用例<select id="labCase">${db.suite.cases.map((c, i) => labOpt(i, c.title, state.test)).join("")}</select></label>` : "";
+    isCase() ? b.name : (b.name.includes("T") ? stamp(b.name) : b.name) + " · " + b.sha.slice(0, 8) + (b.title ? " · " + b.title : ""), lab.base)).join("");
+  const cases = isCase() ? `<label>${publishedCase() ? "公开案例" : "回归案例"}<select id="labCase">${db.suite.cases.map((c, i) => {
+    const id = Object.keys(db.publicCases || {}).find(k => db.publicCases[k] === c.name);
+    return labOpt(i, (id ? id + " · " : "") + c.title, state.test);
+  }).join("")}</select></label>` : "";
   const history = d.history.map(v => `<div class="version-row">
     <button class="version-name" data-action="lab-history" data-key="${esc(v.id)}" data-tip="作为候选重新审核">${icon("history")}
       <span>${esc(stamp(v.stamp))} · ${number(v.count)} 条<small>${shortId(v.sha)} · ${isCase() ? esc(variants[v.target.split(":").at(-1)]) : shortId(v.project)}</small></span></button>
     ${v.target === lab.target ? labButton("record", "记录", "eye", "link", v.id) : ""}</div>`).join("");
-  $("designEditor").innerHTML = `<h2 class="lab-head">${icon("clipboard-list",18)}设计要求<span class="grow"></span><small>${shortId(d.sha)}</small></h2>
+  $("designEditor").innerHTML = `<h2 class="lab-head">${icon("clipboard-list",18)}选择规则<span class="grow"></span>
+      ${isCase() ? pill("检查 · " + variants[state.variant], "blue") : `<small data-tip="工程指纹">${shortId(d.sha)}</small>`}</h2>
     <div class="lab-inputs">${cases}
-      <div class="segment mode-select">${modes.map(([id, label]) => `<button data-action="lab-mode" data-key="${id}" class="${opt(lab.mode === id)}">${label}</button>`).join("")}</div>
+      <div class="segment mode-select" role="group" aria-label="规则来源">${modes.map(([id, label, help]) => `<button data-action="lab-mode" data-key="${id}" data-tip="${help}"
+        aria-pressed="${lab.mode === id}" class="${opt(lab.mode === id)}">${label}</button>`).join("")}</div>
       ${labInputs(lab)}
-      ${isCase() ? labButton("reference", "载入用例规则", "file-text", "outline") : ""}
     </div>
-    <div class="lab-inputs lab-base"><label>比较基线<select id="labBase" ${baseline ? "" : "disabled"}>
-      ${labOpt("", baseline ? "不比较" : "暂无同板历史版本", lab.base || "")}${baseline}</select></label>
-      ${baseline ? labButton("compare", "比较版本", "git-compare", "link") : ""}
+    <div class="lab-inputs lab-base"><div class="lab-line"><label for="labBase">对照版本</label>
+      ${guideTip("对照版本是什么？", "用同一套规则再检查另一个版本，比较哪些要求由通过变成了失败。选择不比较时，只检查当前版本。")}</div>
+      <select id="labBase" ${baseline ? "" : "disabled"}>
+      ${labOpt("", baseline ? "不比较" : "暂无同板历史版本", lab.base || "")}${baseline}</select>
+      ${baseline && lab.base ? labButton("compare", "比较版本", "git-compare", "link") : ""}
     </div>
     ${history ? `<div class="lab-history"><h3>规则版本${count(d.history.length)}</h3>${history}</div>` : ""}`;
   const bind = (id, key, event, refresh = false) => {
@@ -166,7 +200,7 @@ function renderLab() {
   };
   bind("labPrompt", "prompt", "input"); bind("labChannel", "channel", "change", true);
   bind("labRaw", "raw", "input"); bind("labValue", "value", "input");
-  bind("labRef", "ref", "change"); bind("labBase", "base", "change", Boolean(lab.handoff));
+  bind("labRef", "ref", "change"); bind("labBase", "base", "change", true);
   $("labCase")?.addEventListener("change", e => {
     choose(Number(e.target.value), false, false);
     startDesign();
@@ -176,6 +210,7 @@ function renderLab() {
 
 function invalidateLab() {
   lab.request = lab.draft = lab.result = lab.diff = lab.error = null;
+  lab.copied = false;
   lab.tab = "review";
   renderLabRight();
 }
@@ -214,7 +249,7 @@ function labRuleText(rule) {
   switch (rule.type) {
     case "component_value": return rule.component + " · " + range;
     case "pin_connected_to": return rule.component + "." + rule.pin + " → " + rule.net;
-    case "passive_between": return nets + " · 至少 " + (rule.min_count || 1) + " 个" + (rule.component_kind === "resistor" ? "电阻" : "电容") + " · " + range;
+    case "passive_between": return nets + " · 至少 " + (rule.min_count || 1) + " 个" + (range ? " · " + range : "");
     case "native_drc": return rule.allow_warnings ? "允许警告，不允许错误" : "不允许错误或警告";
     case "nets_distinct": return anchors + " · 网络互不相连";
     case "differential_pair": return nets + " · " + anchors;
@@ -228,19 +263,21 @@ function labRuleText(rule) {
 }
 
 function ruleRows(rows, candidate = false) {
-  return rows.map((r, i) => {
+  const entries = rows.map((r, i) => ({r, i}));
+  if (!candidate) entries.sort((a,b) => Number(a.r.status === "PASS") - Number(b.r.status === "PASS"));
+  return entries.map(({r, i}) => {
     const rule = candidate ? r : {...r.expected, type: r.type};
     const actual = r.observed?.value_raw != null ? "实测 " + r.observed.value_raw + " · " : "";
     const locate = !isCase() && (rule.component || rule.nets || rule.anchors || rule.net)
       ? labButton("locate", "定位", "locate-fixed", "link", i) : "";
     const previous = lab.result?.baseline?.results.find(b => b.rule_id === r.rule_id);
-    const status = candidate ? pill(labTypes[r.type] || r.type, "") : pill(states[r.status] || r.status, tones[r.status] || "");
-    return `<section class="lab-rule">
-      <div class="lab-line"><strong>${esc(candidate ? r.id : r.rule_id)}</strong>${status}</div>
-      <p>${esc(labRuleText(rule))}</p>
+    const status = candidate ? pill("待确认", "") : pill(states[r.status] || r.status, tones[r.status] || "");
+    return `<section class="lab-rule ${!candidate && r.status === "FAIL" ? "rule-fail" : ""}">
+      <div class="lab-line"><strong>${esc(labTitle(rule))}</strong>${status}</div>
+      <p class="rule-expect">${esc(labRuleText(rule))}</p>
       ${!candidate ? `<p class="${r.status === "FAIL" ? "red" : "muted"}">${esc(actual + r.explanation)}</p>` : ""}
-      ${previous ? `<p class="muted">基线 ${esc(states[previous.status])} → 当前 ${esc(states[r.status])}</p>` : ""}
-      <div class="lab-line"><details><summary>${candidate ? "完整规则" : "判定证据"}</summary>${literal(r)}</details>${locate}</div>
+      ${previous && previous.status !== r.status ? `<p class="muted">对照 ${esc(states[previous.status])} → 当前 ${esc(states[r.status])}</p>` : ""}
+      <div class="lab-line"><details><summary>${candidate ? "完整规则" : "判定证据"} <span class="rule-id">${esc(candidate ? r.id : r.rule_id)}</span></summary>${literal(r)}</details>${locate}</div>
     </section>`;
   }).join("");
 }
@@ -263,13 +300,13 @@ function labPreview() {
   }
   if (draft) {
     const info = draft.review;
-    return `<div class="lab-inputs"><h3>${number(draft.candidate.rules.length)} 条规则候选 ${pill("待确认","amber")}</h3>
+    return `<div class="lab-inputs lab-checklist"><h3>审核 ${number(draft.candidate.rules.length)} 条规则 ${pill("待确认","amber")}</h3>
       <p>${esc(labOrigins[info.origin.provider] || info.origin.provider)} ${esc(info.origin.model || "")} · 严格模式</p>
-      <p class="muted">当前 ${shortId(info.project_sha256)}${info.baseline ? " · 基线 " + shortId(info.baseline_project_sha256) : ""}</p>
+      <p class="muted">检查 ${isCase() ? variants[state.variant] : esc(isSheet() ? state.sheet.title : boardLabel(board()))} · ${shortId(info.project_sha256)}
+        ${info.baseline ? " / 对照 " + esc(lab.context.baselines.find(b => b.target === info.baseline)?.name || "") + " · " + shortId(info.baseline_project_sha256) : " / 不比较"}</p>
       <details><summary>完整 YAML 与审批指纹</summary><pre>${esc(draft.yaml)}</pre>${literal({...info, review_sha256:draft.review_sha256})}</details>
       </div>${ruleRows(draft.candidate.rules, true)}
-      <div class="lab-inputs"><p>规则 SHA-256</p><code>${esc(info.rules_sha256)}</code>
-        ${labButton("approve", "确认规则并运行", "play", "primary")}
+      <div class="lab-inputs lab-checklist"><details><summary>规则 SHA-256 · ${shortId(info.rules_sha256)}</summary><code>${esc(info.rules_sha256)}</code></details>
         ${labButton("edit", "编辑为手动规则", "file-text", "link")}
       </div>`;
   }
@@ -277,11 +314,19 @@ function labPreview() {
     <pre>${esc(lab.result.yaml)}</pre><code>${esc(lab.result.report.rules_sha256)}</code>
     ${labButton("history","重新审核","history","outline",lab.result.record.id)}
     </div>${nativeSummary()}`;
-  return `${nativeSummary()}<div class="lab-inputs"><h3>设计规则${pill("未运行", "")}</h3>
-    <dl>${field("快照图页", number(lab.context.pages))}${field("器件", number(lab.context.components))}
-      ${field("网络", number(lab.context.nets))}${field("嘉立创 EDA", esc(lab.context.client))}</dl>
-    ${lab.base ? labButton("compare", "查看与基线的差异", "git-compare") : ""}
-    ${isCase() ? `<button data-action="tab" data-key="cases" class="link">内置用例报告 ${icon("arrow-up-right", 14)}</button>` : ""}</div>`;
+  const mcp = lab.mode === "agent" && lab.channel === "mcp";
+  const next = {reference: demoActive() ? "先预览内置规则，核对 R1 的目标阻值和上拉范围，再确认运行。" : "先预览内置规则，核对目标和对照版本，再确认运行。",
+    agent: mcp ? "在 AI 对话里发送提问。工程分享和规则运行都需要你在工作台确认。" : "写清位号、网络和目标值，预览请求。候选规则需要你审核后才会运行。",
+    value: "选择器件，填写期望的电阻或电容值，再预览规则。", file: "选择规则文件或粘贴内容，通过校验后在这里确认。"};
+  return `<div class="lab-inputs next-action">
+    <h3>${icon(mcp ? "link-2" : "clipboard-list",18)}${mcp && lab.copied ? "已复制，等待 AI 请求" : "下一步"} ${pill("未运行", "")}</h3>
+    <p>${next[lab.mode]}</p>
+    ${mcp ? guideButton("inbox", "查看 MCP 请求", "link-2", "outline") : ""}
+    ${!isCase() && lab.mode === "agent" && lab.context.values.length ? labButton("mode", "不用 AI，直接核对器件值", "ruler", "link", "value") : ""}
+    </div>${nativeSummary()}<div class="lab-inputs lab-meta"><h3>检查依据</h3>
+    <dl>${field("原理图页", number(lab.context.pages))}${field("嘉立创 EDA", esc(lab.context.client))}
+      ${field("快照指纹", shortId(lab.context.sha), "mono")}</dl>
+    ${isCase() ? `<button data-action="tab" data-key="cases" class="link">查看归档报告 ${icon("arrow-up-right", 14)}</button>` : ""}</div>`;
 }
 
 function labReport() {
@@ -291,12 +336,14 @@ function labReport() {
   const counts = (name, report) => `<div class="lab-counts"><span>${name}</span>${
     Object.entries(report.summary.counts).filter(([,n]) => n).map(([s,n]) =>
       pill(states[s] + " " + n, tones[s] || "")).join("")}</div>`;
-  return `<div class="lab-inputs"><h3>设计测试 ${pill(text, ["green","red","amber"][code])}</h3>
-    <div class="lab-summary">${r.baseline ? counts("基线", r.baseline) : ""}${counts("当前", r.report)}</div>
+  const compare = isCase() && r.baseline ? variants[lab.base?.split(":").at(-1)] : null;
+  return `<div class="lab-inputs report-summary"><h3>设计测试 ${pill(text, ["green","red","amber"][code])}</h3>
+    <div class="lab-summary">${r.baseline ? counts(compare || "对照", r.baseline) : ""}${counts(isCase() ? variants[state.variant] : "当前", r.report)}</div>
+    ${code === 2 ? '<p class="amber">证据不足不能视为通过，请核对各条判定证据。</p>' : ""}
     <p class="muted">${esc(stamp(r.record.stamp))} · ${esc(labOrigins[info.provider] || info.provider)} ${esc(info.model || "")}</p>
     <div class="lab-line">${labButton("yaml", "rules.yaml", "download", "link")}${labButton("report", "报告 JSON", "download", "link")}</div>
     <details><summary>规则版本与批准记录</summary><pre>${esc(r.yaml)}</pre>${literal(r.record)}</details>
-    ${r.plan.operations.length ? labButton("panel", r.repair ? "查看副本复验" : "查看修复计划", "shield-check", "outline", "repair") : ""}
+    ${r.plan.operations.length ? labButton("panel", r.repair ? "查看副本复验" : "预览修复计划", "shield-check", "outline", "repair") : ""}
     </div>${ruleRows(r.report.results)}${nativeSummary()}`;
 }
 
@@ -342,13 +389,19 @@ function labPlan() {
 }
 
 function renderLabRight() {
-  const tabs = [["review", lab.request ? "请求" : "审核"], ["results","结果"], ["diff","差异"], ["repair","修复"]];
+  journey();
+  const tabs = [["review", lab.request ? "请求" : "审核", "查看候选规则和审批信息"], ["results","结果","确认运行后查看每条要求是否满足"],
+    ["diff","差异","对比两个版本的器件与连接变化"], ["repair","修复预览","先查看计划，不会写入工程"]];
   const html = lab.tab === "results" ? labReport() : lab.tab === "diff" ? labComparison() : lab.tab === "repair" ? labPlan() : labPreview();
-  $("designResults").innerHTML = `<div class="lab-tabs">${tabs.map(([key, label]) => {
+  $("designResults").innerHTML = `<div class="lab-tabs">${tabs.map(([key, label, help]) => {
     const ready = key === "review" || (key === "diff" ? lab.base : lab.result);
-    return `<button data-action="lab-panel" data-key="${key}" class="${opt(lab.tab === key)}" ${ready ? "" : "disabled"}>${label}</button>`;
+    return `<button data-action="lab-panel" data-key="${key}" data-tip="${ready ? help : key === "diff" ? "需要先选择对照版本" : "确认并运行规则后可用"}"
+      class="${opt(lab.tab === key)}" aria-pressed="${lab.tab === key}" ${ready ? "" : "disabled"}>${label}</button>`;
   }).join("")}</div>
-  <div class="scroll" id="labDocument">${lab.error ? `<p class="lab-error" role="alert">${esc(lab.error)}</p>` : ""}${html}</div>`;
+  <div class="scroll" id="labDocument">${lab.error ? `<p class="lab-error" role="alert">${esc(lab.error)}</p>` : ""}${html}</div>
+  ${lab.tab === "review" && lab.draft ? `<div class="approval-foot">
+    <small>${icon("lock-keyhole", 13)}保存规则和测试记录，不改工程</small>
+    ${labButton("approve", "确认规则并运行", "play", "primary")}</div>` : ""}`;
   $("labReply")?.addEventListener("input", e => {lab.reply = e.target.value;});
   bindConsent("labConsent", "generate");
 }
@@ -410,7 +463,7 @@ async function designAction(el, action, key) {
     const row = item.draft ? item.draft.candidate.rules[Number(key)] : item.result.report.results[Number(key)].expected;
     return labLocate(row);
   }
-  if (action === "discard") { invalidateLab(); mobile("list"); return; }
+  if (action === "discard") { invalidateLab(); renderLab(); mobile("list"); return; }
   if (action === "edit") {
     item.raw = item.draft.yaml; item.mode = "file";
     invalidateLab(); renderLab(); mobile("list"); return;

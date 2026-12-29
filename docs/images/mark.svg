@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34" width="68" height="68" fill="none">
+  <title>HardwareCI</title>
+  <rect width="34" height="34" rx="8" fill="#04795d"/>
+  <g stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 9v16m16-16v16M9 20h5l6-6h5"/>
+    <circle cx="9" cy="9" r="2.2" fill="#04795d"/>
+    <circle cx="25" cy="25" r="2.2" fill="#04795d"/>
+  </g>
+</svg>

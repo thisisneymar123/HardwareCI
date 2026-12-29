@@ -43,35 +43,43 @@ class Session:
             return self.endpoint
 
     def call(self, action, **fields):
-        try:
-            endpoint = self._connect(action == "prepare")
-            if not endpoint:
-                return {
-                    "state": "offline",
-                    "can_start_on_prepare": self.args.start_ui,
-                    "message": (
-                        "首次调用 hardwareci_prepare 时将自动启动临时工作台。"
-                        if self.args.start_ui
-                        else "工作台尚未启动。请打开 HardwareCI 工作台，或配置 --start-ui。"
-                    ),
-                }
-            return endpoint.send(self.owner, {"action": action, **fields})
-        except HardwareCIError as exc:
-            raise ValueError(str(exc)) from None
-        except (
-            http.client.HTTPException,
-            OSError,
-            KeyError,
-            TypeError,
-            ValueError,
-            RecursionError,
-        ):
-            # Never repeat a non-idempotent operation after losing its response.
-            with self.lock:
-                self.endpoint = None
-            raise ValueError(
-                "工作台未响应或数据无效。请查询状态，勿重复提交。"
-            ) from None
+        # A stopped and reopened workbench changes its bridge identity, even
+        # on the same port. Only the empty status probe is safe to replay.
+        retry_status = action == "status" and not fields
+        while True:
+            endpoint = None
+            try:
+                endpoint = self._connect(action == "prepare")
+                if not endpoint:
+                    return {
+                        "state": "offline",
+                        "can_start_on_prepare": self.args.start_ui,
+                        "message": (
+                            "首次调用 hardwareci_prepare 时将自动启动临时工作台。"
+                            if self.args.start_ui
+                            else "工作台尚未启动。请打开 HardwareCI 工作台，或配置 --start-ui。"
+                        ),
+                    }
+                return endpoint.send(self.owner, {"action": action, **fields})
+            except HardwareCIError as exc:
+                raise ValueError(str(exc)) from None
+            except (
+                http.client.HTTPException,
+                OSError,
+                KeyError,
+                TypeError,
+                ValueError,
+                RecursionError,
+            ) as exc:
+                with self.lock:
+                    if self.endpoint is endpoint:
+                        self.endpoint = None
+                if retry_status and endpoint and isinstance(exc, (http.client.HTTPException, OSError)):
+                    retry_status = False
+                    continue
+                raise ValueError(
+                    "工作台未响应或数据无效。请查询状态，勿重复提交。"
+                ) from None
 
 
 def build_server(session):

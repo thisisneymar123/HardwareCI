@@ -4,6 +4,10 @@
 
 ## 接入 Codex
 
+**Windows 快速接入**：先将 [免安装 ZIP](install.md#windows-免安装) 完整解压到固定位置。双击 `HardwareCI.cmd` 启动工作台，再双击 `Connect-Codex.cmd`。确认路径无误才输入 `Y`。需要能找到 `codex.exe`，不会替换其他同名配置。新开一个 Codex 会话，请它「调用 hardwareci_status 检查连接」。显示 `connected` 且地址与当前工作台相同，才说明两者已连通。其他 MCP 客户端可在解压目录运行 `.\HardwareCI.cmd --config` 获取适配本机路径的标准输入输出配置。
+
+**已经接入就不必重复注册。** 下面是从源码手动配置的另一种方式；不要把它的 `runs` 路径和免安装版混用。
+
 从可信的 HardwareCI 仓库根目录执行以下 PowerShell 命令，需要 Python 3.11+、Codex CLI。第一次注册前，若已有名为 `hardwareci` 的配置，先用 `codex mcp get hardwareci` 核对，不要覆盖别人的配置。
 
 ```powershell
@@ -25,6 +29,8 @@ codex mcp get hardwareci
 
 两端的 `--runs` 必须是同一个可信本机目录。独立工作台默认在 [127.0.0.1:8765](http://127.0.0.1:8765/)，临时工作台使用空闲端口、随 stdio 进程结束。只开一个工作台即可。打开多个时请给 MCP 启动参数加 `--port 8765` 指明目标。`--start-ui` 可省略，省略后 MCP 不会自行启动工作台。
 
+工作台重启后，0.3.0 的 MCP 服务会在首次 `hardwareci_status` 遇到旧连接失效时重新查找一次。它不会重发设计要求或审批。未确认的旧请求不会随重启恢复，请先核对状态和已有记录。升级前已打开的 AI 会话可能还在用旧版服务，需新开会话。
+
 **其他客户端**：这是标准 stdio 服务，不是 HTTP MCP 地址。以独立虚拟环境中 Python 的绝对路径为 `command`，逐项传以下 `args`（示例目录需替换）。无需传模型密钥或浏览器凭据。
 
 ```json
@@ -35,6 +41,8 @@ codex mcp get hardwareci
 ```
 
 ## 试一块板
+
+可以直接在会话提问，也可以在工作台选「AI 对话 → MCP · 在 AI 对话里提问 → 复制给 AI 的提问」。后者只是准备好提问文本，要由你粘贴到已接入的会话里。工作台右上角的「MCP」是请求收件箱，不是聊天窗口。
 
 **公开案例**，在对话中说：
 

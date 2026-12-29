@@ -18,9 +18,10 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import eda_import, examples, h618, inputs, pcb, pcb_references
-from .adapters.easyeda import EasyEDAAdapter
+from . import __version__, eda_import, examples, h618, inputs, pcb, pcb_references
+from .adapters.easyeda import EasyEDAAdapter, _find_executable
 from .agent import bridge
+from .agent.inbox import public_cases
 from .design import DesignLab
 from .errors import CliError, HardwareCIError
 from .repair.planner import digest
@@ -28,6 +29,12 @@ from .reporting import write_json
 from .review import TITLES, board_title, catalog
 
 WEB = Path(__file__).with_name("web")
+# Only place the R1 callout on the two reviewed renderings, never on a
+# same-named re-export whose symbols or page geometry may have moved.
+R1_IMAGES = {
+    "good": "54097460326dac95d71f147b8f08128700fdd1008c7138f80768eb9b90ae1127",
+    "bad": "2219ecd96be03fd65a5ec4e0d0367c71064d60c96781f572ef260275aaa787c6",
+}
 INPUT_ERRORS = (
     HardwareCIError,
     OSError,
@@ -68,14 +75,36 @@ def render(data: dict, token: str = "", targets: list | None = None) -> bytes:
         asset("index.html")
         .replace("{{NONCE}}", secrets.token_hex(16))
         .replace("{{CONNECT}}", "'self'" if token else "'none'")
-        .replace("{{CSS}}", "\n".join(asset(f) for f in ("app.css", "design.css", "mcp.css")))
+        .replace(
+            "{{CSS}}",
+            "\n".join(asset(f) for f in ("app.css", "design.css", "mcp.css", "guide.css")),
+        )
         .replace("{{ICONS}}", asset("icons.svg"))
         .replace(
-            "{{CODE}}", "\n".join(asset(f) for f in ("board.js", "eda.js", "design.js", "mcp.js", "app.js"))
+            "{{CODE}}",
+            "\n".join(
+                asset(f)
+                for f in ("board.js", "eda.js", "design.js", "mcp.js", "guide.js", "app.js")
+            ),
         )
         .replace("{{DATA}}", content)
     )
     return html.encode("utf-8")
+
+
+def _suite_index(suite):
+    """Skip all 20 base64 PNGs on startup. Offline HTML still embeds every image."""
+    cases = []
+    for i, original in enumerate(suite["cases"]):
+        case = original.copy()
+        for variant, expected in R1_IMAGES.items():
+            item = case[variant] = original[variant].copy()
+            image = item.pop("image")
+            item["imageKey"] = f"c{i}-{variant}"
+            if case["name"] == "02-resistor-regression":
+                item["r1Focus"] = hashlib.sha256(image.encode("ascii")).hexdigest() == expected
+        cases.append(case)
+    return {**suite, "cases": cases}
 
 
 @dataclass(frozen=True)
@@ -202,6 +231,7 @@ class Workshop:
         # the board now occupying a different revision's numeric index.
         version = secrets.token_hex(12)
         lab = DesignLab(version, data.pop("_sources", {}), data, self.runs, self.root)
+        data["publicCases"] = public_cases(lab)
         with self.lock:
             self.lab = lab
             self.snapshot = (version, data)
@@ -250,6 +280,9 @@ class Workshop:
         return render(
             {
                 "version": version,
+                "appVersion": __version__,
+                "edaAvailable": bool(_find_executable(self.executable)),
+                "publicCases": data["publicCases"],
                 "mcp": mcp,
                 "recent": self.recent,
                 "boards": boards,
@@ -269,7 +302,13 @@ class Workshop:
         if version != current:
             return None
         if key == "suite":
-            entry = data["suite"]
+            entry = _suite_index(data["suite"]) if data["suite"] else None
+        elif match := re.fullmatch(r"c([0-9]{1,3})-(good|bad)", key):
+            cases = (data["suite"] or {}).get("cases", [])
+            i = int(match[1])
+            if i >= len(cases):
+                return None
+            entry = {"image": cases[i][match[2]]["image"]}
         elif re.fullmatch(r"s[0-9]{1,8}", key) and int(key[1:]) < len(data.get("sheets", [])):
             entry = data["sheets"][int(key[1:])]
         elif key.isdecimal() and len(key) <= 8 and int(key) < len(data["boards"]):
@@ -617,6 +656,9 @@ class Workshop:
 
 
 class ReviewServer(ThreadingHTTPServer):
+    # On Windows, SO_REUSEADDR would allow sharing a live port with another process.
+    allow_reuse_address = sys.platform != "win32"
+
     def __init__(self, app: Workshop, port: int):
         super().__init__(("127.0.0.1", port), Handler)
         self.app = app
@@ -705,7 +747,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 shutil.copyfileobj(archive, self.wfile)
             return
-        match = re.fullmatch(r"/api/data/([a-f0-9]{24})/(suite|s?[0-9]{1,8})", self.path)
+        match = re.fullmatch(
+            r"/api/data/([a-f0-9]{24})/(suite|s?[0-9]{1,8}|c[0-9]{1,3}-(?:good|bad))",
+            self.path,
+        )
         if match:
             body = self.server.app.detail(*match.groups())
             if body:

@@ -31,7 +31,7 @@ const states = {PASS: "通过", FAIL: "失败", ERROR: "错误", UNKNOWN: "未�
 const classes = {1: "顶层", 2: "底层", 12: "多层"};
 const state = {
   tab: "issues", board: 0, issue: 0, network: 0, signal: 0, receiver: "", test: 0, variant: "bad",
-  filter: "", search: "", rows: [], pane: "list", busy: false, schZoom: 1, compare: null,
+  filter: "", search: "", rows: [], pane: "list", busy: false, schZoom: 1, focusCase: true, compare: null,
   pairs: 0, groups: 0, channel: "", design: false,
 };
 const board = () => db.boards[state.board];
@@ -166,11 +166,12 @@ function loadBoard(index) {
 }
 
 function header() {
+  if (!state.design) $("journey").hidden = true;
   const b = board(), cases = isCase();
   const name = isSheet() ? state.sheet.title : b?.eda?.pcbs === 1 ? b.eda.title : boardLabel(b);
   $("project").dataset.tip = cases ? "切换工程" : name || "切换工程";
   $("project").innerHTML = `${icon(cases ? "flask-conical" : b?.eda ? "cloud-download" : "circuit-board", 19)}
-    <span>${esc(cases ? "设计回归" : name || "选择工程")}</span>${icon("chevron-down", 15)}`;
+    <span>${esc(cases ? "示例工程" : name || "选择工程")}</span>${icon("chevron-down", 15)}`;
   const tabs = [];
   if (canDesign && (b || cases || isSheet())) tabs.push(["design", "clipboard-list", "设计测试"]);
   if (b && !isSheet()) {
@@ -178,16 +179,21 @@ function header() {
     if (!cases && state.channel) tabs.push([state.channel, "route", "高速网络"]);
     if (!cases && b.fix) tabs.push(["fix", "git-compare-arrows", "修复对比"]);
   }
-  if (db.suite) tabs.push(["cases", "flask-conical", "回归用例"]);
+  if (db.suite) tabs.push(["cases", "flask-conical", "案例库"]);
+  const hints = {design:"用规则验证设计要求，不需要重跑 EDA", issues:"查看 PCB 原生违规、飞线和网络连接",
+    fix:"对照原件和已修复副本的检查记录", cases:"查看已归档的正常版和故障版报告"};
   $("nav").innerHTML = tabs.map(([tab, sym, text]) => {
     const live = state.design ? tab === "design" : state.tab === tab || (tab === "issues" && isPCB());
-    return `<button data-action="tab" data-key="${tab}" class="${opt(live)}" aria-current="${live ? "page" : "false"}">${icon(sym)}${text}</button>`;
+    return `<button data-action="tab" data-key="${tab}" data-tip="${hints[tab] || "检查布线路径和长度差，不代表已做信号仿真"}"
+      class="${opt(live)}" aria-current="${live ? "page" : "false"}">${icon(sym)}${text}</button>`;
   }).join("");
   const run = db.token ? `<button class="open-project" aria-label="打开工程" data-tip="打开工程 · 嘉立创 EDA 或本机" data-action="open">
     ${icon("folder-open", 17)}<span>打开工程</span></button>
-    <button class="primary ${opt(state.busy, "busy")}" data-action="run" aria-label="${state.busy ? "检查进度" : "运行检查"}">
-    ${icon(state.busy || state.design ? "refresh-ccw" : "play", 16)}<span>${state.busy ? "进行中" : state.design ? "原生重检" : "运行检查"}</span></button>` : "";
+    <button class="primary recheck ${opt(state.busy, "busy")}" data-action="run" aria-label="${state.busy ? "检查进度" : "运行检查"}"
+      data-tip="${state.busy ? "查看当前任务进度" : "EDA 重检：重新调用嘉立创 EDA 提取数据。运行设计规则不需要重检。"}">
+    ${icon("refresh-ccw", 16)}<span>${state.busy ? "进行中" : "EDA 重检"}</span></button>` : "";
   $("actions").innerHTML = `${db.notices.length ? tool("triangle-alert", "待核对的记录", "notices") : ""}
+    ${db.token ? tool("circle-help", "使用指南", "guide-help") : ""}
     ${db.mcp && typeof mcpTool === "function" ? mcpTool() : ""}
     ${b || cases || isSheet() ? tool("history", "运行记录与证据", "evidence") : ""}
     ${b || cases || isSheet() ? tool("download", "导出结果", "export") : ""}${run}`;
@@ -203,9 +209,11 @@ function footer() {
     : [[r.copper_layers.length, "层"], [r.inventory.components, "器件"], [r.inventory.nets, "网络"],
        [r.inventory.lines, "线段"], [r.inventory.vias, "过孔"]];
   $("status").innerHTML = `<button data-action="evidence">${icon("shield-check", 15)}
-    嘉立创 EDA ${esc(source.evidence.cli.version.split(".").slice(0, 3).join("."))}<span class="muted">· 隔离副本</span></button>
+    嘉立创 EDA ${esc(source.evidence.cli.version.split(".").slice(0, 3).join("."))}<span class="muted">· ${item && isCase() ? "归档证据" : "隔离副本"}</span></button>
     <span class="stats">${counts.map(([n, l]) => `<span>${number(n)} ${l}</span>`).join("")}</span>
-    <span class="grow"></span><button data-action="evidence" class="record">${icon("clock-3", 14)}记录于 ${stamp(isSheet() ? item.stamp : item ? db.suite.stamp : board().stamp)}</button>`;
+    <span class="grow"></span><button data-action="evidence" class="record">${icon("clock-3", 14)}${
+      isCase() && db.suite.path?.endsWith("online-six-20261221") ? "案例归档 · 2026-12-21" :
+      "记录于 " + stamp(isSheet() ? item.stamp : item ? db.suite.stamp : board().stamp)}</button>`;
 }
 
 function switchTab(tab, focus = true) {
@@ -246,7 +254,7 @@ function selected() {
   return ({issues: state.issue, fix: state.issue, nets: state.network, ddr: state.signal, cases: state.test})[state.tab];
 }
 function choose(key, focus = true, detail = true) {
-  if (isCase()) { state.test = key; state.schZoom = 1; }
+  if (isCase()) { state.test = key; state.schZoom = 1; state.focusCase = true; }
   else if (state.tab === "nets") { state.network = key; state.compare = null; }
   else if (state.tab === "ddr") { state.signal = key; state.receiver = ""; }
   else if (isGroup()) state[state.tab] = key;
@@ -289,7 +297,7 @@ function selectCurrent(focus) {
 function mobile(pane) {
   state.pane = pane;
   $("desk").dataset.pane = pane;
-  $("mobileSwitch").innerHTML = [["list", state.design ? "设计要求" : names[state.tab]], ["detail", state.design ? "测试与差异" : isCase() ? "规则详情" : "详情"]]
+  $("mobileSwitch").innerHTML = [["list", state.design ? "选择规则" : names[state.tab]], ["detail", state.design ? "审核与结果" : isCase() ? "规则详情" : "详情"]]
     .map(([key, text]) => `<button class="${opt(key === pane)}" data-action="mobile" data-key="${key}">${text}</button>`).join("");
 }
 function listHead() {
@@ -686,25 +694,60 @@ function changeText(obj) {
     return obj.map(([part, pin]) => String(part).split("@")[0] + "." + pin).join(", ");
   return obj.raw || obj.refdes || JSON.stringify(obj);
 }
+async function loadCaseImage(item) {
+  if (item.image) return item.image;
+  if (!db.token || !item.imageKey) throw Error("missing image");
+  item.pending ??= fetch(`/api/data/${db.version}/${item.imageKey}`, {headers: {"X-HardwareCI": db.token}})
+    .then(async response => {
+      if (!response.ok) throw Error("record changed");
+      const data = await response.json();
+      if (!data.image?.startsWith("iVBOR")) throw Error("invalid image");
+      item.image = data.image;
+      return item.image;
+    }).finally(() => { delete item.pending; });
+  return item.pending;
+}
 function renderCase() {
   const c = regression(), variant = state.variant, item = c[variant];
-  const actions = Object.entries(variants).map(([key, text]) => `<button data-action="variant" data-key="${key}" class="${opt(key === variant)}">${text}</button>`).join("");
+  const demo = demoActive() && item.r1Focus;
+  const actions = Object.entries(variants).map(([key, text]) => `<button data-action="variant" data-key="${key}" aria-pressed="${key === variant}"
+    class="${opt(key === variant)}" data-tip="切换被检查的版本：${text}">${text}</button>`).join("");
   const labels = {COMPONENT_VALUE_CHANGED: "数值", COMPONENT_REMOVED: "移除", COMPONENT_ADDED: "新增",
     NET_ENDPOINTS_CHANGED: "端点", NET_PROPERTY_CHANGED: "网络属性", PIN_CONNECTION_CHANGED: "引脚"};
   const changes = c.diff.events.map(e => `<div class="change">
     <span>${esc(labels[e.type] || e.type)}</span><b>${esc(e.object.replace(/@[\w-]+/, ""))}</b>
     <span>${esc(changeText(e.before))}</span>${icon("arrow-right", 14)}<span>${esc(changeText(e.after))}</span></div>`).join("");
+  const summary = demoActive() && c.diff.events.find(e => e.type === "COMPONENT_VALUE_CHANGED" && e.refdes === "R1");
+  const display = v => v.unit === "ohm" && Number.isFinite(v.si) ? number(v.si / 1000) + " kΩ" : esc(changeText(v));
+  const marker = demo && summary && state.focusCase ? `<div class="ref-marker ${variant}" aria-hidden="true">
+    <span>R1 · ${display(variant === "bad" ? summary.after : summary.before)}</span></div>` : "";
+  const diff = summary ? `<div class="value-diff">
+    <h3>${icon("git-compare",18)}R1 阻值变化</h3>
+    <div><small>正常版</small><b>${display(summary.before)}</b></div>
+    ${icon("arrow-right",18)}<div><small>故障版</small><b class="red">${display(summary.after)}</b></div>
+    ${summary.before.si > 0 && Number.isFinite(summary.after.si) ? pill("× " + number(summary.after.si / summary.before.si), "red") : ""}
+    </div>` : `<h3>设计差异 <small>正常版 → 故障版</small></h3>${changes}`;
   $("schematic").innerHTML = `<div class="case-heading"><div><h2>${esc(c.title)}</h2><p>${esc(c.detail)}</p></div></div>
     <div class="case-tools"><div class="segment">${actions}</div>
-    <span class="grow"></span>${tool("minus","缩小原理图","sch-out")}${tool("plus","放大原理图","sch-in")}${tool("scan","适合窗口","sch-fit")}
+    <span class="grow"></span>${demo ? tool("focus","聚焦电路","sch-content",state.focusCase) : ""}
+    ${tool("minus","缩小原理图","sch-out")}${tool("plus","放大原理图","sch-in")}${tool("scan","查看整张原理图","sch-fit")}
       ${tool($("app").classList.contains("expanded") ? "minimize" : "maximize","切换大图","expand")}</div>
-    <div id="sheet" class="scroll"><img id="sheetImage" alt="${esc(c.title + ' ' + variants[variant])} 原生原理图" src="data:image/png;base64,${item.image}"></div>
-    <div class="changes scroll"><h3>设计差异 <small>正常版 → 故障版</small></h3>${changes}</div>`;
-  resizeSheet();
+    <div id="sheet" class="scroll${demo && state.focusCase ? " circuit-focus" : ""}">
+      ${item.image ? `<img id="sheetImage" alt="${esc(c.title + ' ' + variants[variant])} 原生原理图"
+        src="data:image/png;base64,${item.image}">${marker}` : '<div class="pending-sheet" role="status">正在读取原理图…</div>'}</div>
+    <div class="changes scroll">${diff}</div>`;
+  if (item.image) return resizeSheet();
+  const slot = $("sheet");
+  loadCaseImage(item).then(() => {
+    if (slot.isConnected && isCase() && regression()[state.variant] === item) renderCase();
+  }).catch(() => {
+    if (slot.isConnected) slot.innerHTML = `<div class="pending-sheet" role="alert">原理图读取失败
+      <button data-action="reload" class="outline">刷新工作台</button></div>`;
+  });
 }
 function resizeSheet() {
   const sheet = $("sheet"), img = $("sheetImage");
-  if (!sheet || !img) return;
+  if (!sheet || !img || sheet.classList.contains("circuit-focus")) return;
   const {clientWidth: w, clientHeight: h, scrollWidth: sw, scrollHeight: sh} = sheet;
   const x = (sheet.scrollLeft + w / 2) / sw, y = (sheet.scrollTop + h / 2) / sh;
   img.style.width = img.style.height = state.schZoom * 100 + "%";
@@ -758,10 +801,10 @@ function modal(title, contents, size = "") {
     <div class="scroll modal-body">${contents}</div>`;
   if (!el.open) el.showModal();
 }
-function projectPicker() {
+function projectPicker(design = false) {
   const items = db.boards.map((b, i) => {
     const r = b.report, fix = b.fix;
-    return `<button class="project-row ${opt(!isCase() && !isSheet() && state.board === i)}" data-action="switch" data-key="${i}">
+    return `<button class="project-row ${opt(!isCase() && !isSheet() && state.board === i)}" data-action="switch" data-design="${design}" data-key="${i}">
       ${icon(b.eda ? "cloud-download" : "circuit-board", 21)}<span><b>${esc(boardLabel(b))}</b>
       ${b.eda ? `<small>${esc(b.eda.title)} · ${esc(stamp(b.eda.stamp))}</small>` : ""}
       <small>${r.copper_layers.length} 层 · ${r.inventory.components} 器件 · ${esc(r.project_sha256.slice(0, 8))}</small></span>
@@ -772,10 +815,10 @@ function projectPicker() {
     ${icon("file-text", 20)}<span><b>${esc(s.title)}</b><small>仅原理图 · ${number(s.components)} 器件 · ${shortId(s.sha)}</small></span>${icon("chevron-right", 15)}</button>`).join("");
   const search = db.boards.length + db.sheets.length > 4 ? `<div class="find board-search"><label>${icon("search", 16)}
     <input type="search" id="boardSearch" aria-label="搜索工程" placeholder="搜索工程、PCB 或哈希" autocomplete="off"></label></div>` : "";
-  modal("选择工程", search + items + sheets + (db.suite ? `<button class="project-row ${opt(isCase())}" data-action="tab" data-key="cases">
-    ${icon("flask-conical", 20)}<span><b>设计回归</b><small>4 组基线 · 6 组扩展场景</small></span>${icon("chevron-right", 15)}</button>` : "")
-    + `<p id="emptySearch" hidden class="muted">没有匹配的工程</p>`
-    + (db.token ? `<button class="outline" data-action="open">${icon("folder-open")}打开其他工程</button>` : ""));
+  const open = db.token ? `<button class="outline chooser-open" data-action="open">${icon("folder-open")}打开其他工程</button>` : "";
+  modal("选择工程", open + search + items + sheets + (db.suite ? `<button class="project-row ${opt(isCase())}" data-action="tab" data-key="cases">
+    ${icon("flask-conical", 20)}<span><b>案例库</b><small>原理图与设计规则 · 正常版 / 故障版</small></span>${icon("chevron-right", 15)}</button>` : "")
+    + `<p id="emptySearch" hidden class="muted">没有匹配的工程</p>`);
   $("boardSearch")?.addEventListener("input", e => {
     const rows = [...$("dialog").querySelectorAll(".project-row")], q = e.target.value.trim().toLowerCase();
     for (const [i, row] of rows.entries()) {
@@ -913,11 +956,13 @@ function boardPng() {
   }
   return canvas.toDataURL("image/png");
 }
-function exportFile(key) {
+async function exportFile(key) {
   const a = document.createElement("a"), b = board(), c = isCase() ? regression() : null;
   const stem = c ? c.name + "-" + state.variant : "pcb-" + b.report.project_sha256.slice(0, 8) + "-" + b.report.pcb.uuid;
   if (key === "png") {
-    a.href = c ? $("sheetImage").src : boardPng();
+    try {
+      a.href = c ? "data:image/png;base64," + await loadCaseImage(c[state.variant]) : boardPng();
+    } catch { return message("无法导出原图，请刷新后重试。", true); }
     a.download = stem + ".png";
   } else if (key === "violations" || key === "signals") {
     a.href = URL.createObjectURL(new Blob([tableExport(key)], {type: "text/csv;charset=utf-8"}));
@@ -947,7 +992,9 @@ function openDialog(error) {
       <button class="outline" data-action="pick-folder">选择文件夹</button></div>
     </div>${error ? `<p class="red">${esc(error)}</p>` : ""}
     <p class="muted">${icon("lock-keyhole", 14)} 本机文件限 256 MiB。请先关闭正在编辑的 .eprj2 数据库。</p>
-    <p class="muted">.epro2 自动在本机展开，无需切换 EDA 模式或新建云工程。</p>`);
+    <p class="muted">.epro2 自动在本机展开，无需切换 EDA 模式或新建云工程。</p>
+    <p class="eda-hint ${db.edaAvailable ? "muted" : "amber"}">${edaHint()}</p>
+    ${hasDemo() ? guideButton("demo", "不导入，先试用 R1 示例", "flask-conical") : ""}`);
 }
 async function readEntry(entry, prefix, result) {
   if (entry.isFile) {
@@ -1041,7 +1088,8 @@ function runDialog(only, archiveId) {
       <p>${desc}</p>
       ${t.skipped ? `<p class="caution">索引中另有 ${t.skipped} 个空 PCB，未纳入检查，不计为通过。</p>` : ""}
       ${only && items.filter(x => x.kind === "pcb").length > 16 ? '<p class="muted">此工程超过 16 块 PCB，请逐块检查。</p>' : ""}
-      <p class="muted">检查需要嘉立创 EDA 专业版桌面端。不会执行修复或创建云工程。</p>`;
+      <p class="muted">检查需要嘉立创 EDA 专业版桌面端。不会执行修复或创建云工程。</p>
+      ${db.edaAvailable ? "" : `<p class="eda-hint amber">${edaHint()}</p>`}`;
     const existing = t.kind === "schematic" ? db.sheets.findIndex(s => s.sha === t.sha && s.uuid === t.pcb)
       : canDesign && t.kind === "pcb" ? db.boards.findIndex(b =>
       b.id === t.sha + ":" + t.pcb && b.report.pin_check.status !== "UNKNOWN") : -1;
@@ -1157,6 +1205,7 @@ function showLayerChoices() {
 }
 function action(el) {
   const {action: name, key} = el.dataset, index = Number(key);
+  if (name.startsWith("guide-") && db.token) return guideAction(el, name.slice(6), key);
   if (name.startsWith("mcp-") && db.mcp) return mcpAction(el, name.slice(4), key);
   if (name.startsWith("lab-")) return designAction(el, name.slice(4), key);
   if (name.startsWith("save-")) { closePop(); exportFile(name.slice(5)); return; }
@@ -1175,7 +1224,7 @@ function action(el) {
     case "pick-folder": $("projectFolder").click(); break;
     case "projects": return projectPicker();
     case "reload": return location.reload();
-    case "switch": return openView(index);
+    case "switch": return openView(index, "issues", el.dataset.design === "true");
     case "sheet": $("dialog").close(); return openWorksheet(index);
     case "reuse": $("dialog").close(); return openView(index, "issues", true);
     case "tab":
@@ -1230,7 +1279,17 @@ function action(el) {
       state.variant = key; renderCase(); detail(); footer();
       if (state.design) return startDesign();
       return;
+    case "sch-content":
+      state.focusCase = !state.focusCase; state.schZoom = 1;
+      return renderCase();
     case "sch-in": case "sch-out": case "sch-fit":
+      if ($("sheet")?.classList.contains("circuit-focus")) {
+        state.focusCase = false;
+        state.schZoom = name === "sch-in" ? 2 : 1;
+        renderCase();
+        $("sheet").scrollTop = $("sheet").scrollHeight * 0.32 - $("sheet").clientHeight / 2;
+        return;
+      }
       state.schZoom = name === "sch-fit" ? 1 : clamp(state.schZoom * (name === "sch-in" ? 1.4 : 1 / 1.4), 1, 9);
       return resizeSheet();
   }
@@ -1255,8 +1314,7 @@ document.addEventListener("click", e => {
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $("dialog").close();
   }
 });
-document.addEventListener("pointerover", e => {
-  if (e.pointerType !== "mouse") return;
+function showHint(e) {
   const target = e.target.closest("[data-tip]");
   const tip = $("tip");
   tip.hidden = true;
@@ -1265,13 +1323,17 @@ document.addEventListener("pointerover", e => {
   const r = target.getBoundingClientRect();
   tip.style.left = clamp(r.left + r.width / 2 - tip.offsetWidth / 2, 5, innerWidth - tip.offsetWidth - 5) + "px";
   tip.style.top = Math.max(5, r.bottom + tip.offsetHeight + 8 > innerHeight ? r.top - tip.offsetHeight - 7 : r.bottom + 7) + "px";
-});
+}
+document.addEventListener("pointerover", e => { if (e.pointerType === "mouse") showHint(e); });
+document.addEventListener("focusin", e => { if (e.target.matches(":focus-visible")) showHint(e); });
+document.addEventListener("focusout", () => { $("tip").hidden = true; });
 document.addEventListener("pointerout", e => {
   if (!e.relatedTarget || !e.target.closest("[data-tip]")?.contains(e.relatedTarget)) $("tip").hidden = true;
 });
 document.addEventListener("keydown", e => {
   if ($("dialog").open || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.key === "Escape") {
+    $("tip").hidden = true;
     if (popAnchor) closePop();
     else if ($("app").classList.contains("expanded")) expand();
     return;

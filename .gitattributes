@@ -3,3 +3,4 @@
 *.ecfg -text
 *.epcb2 -text
 *.epan2 -text
+*.cmd text eol=crlf
